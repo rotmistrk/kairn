@@ -3,15 +3,16 @@
 use std::path::Path;
 use std::sync::Arc;
 
+use txv_core::view::View;
 use txv_widgets::tiled_workspace::types::{PanelConfig, PanelPosition, SplitNode};
 use txv_widgets::tiled_workspace::TiledWorkspace;
 
 use crate::git_watcher::{GitWatcher, WatchHandle};
-use crate::settings::GitKeys;
+use crate::settings::{AppSettings, GitKeys};
 use crate::slots::{insert_tab, SlotId, PANEL_COUNT};
 use crate::views::git_changes::GitChangesView;
 use crate::views::problems::ProblemsView;
-use crate::views::terminal::new_shell_terminal;
+use crate::views::terminal::{new_shell_terminal, new_shell_terminal_with_config};
 use crate::views::todo_tree::TodoTreeView;
 use crate::views::tree::FileTreeView;
 use crate::views::welcome::WelcomeView;
@@ -61,7 +62,19 @@ fn configure_keymap(ws: &mut TiledWorkspace) {
 }
 
 /// Build the standard kairn workspace with tree, welcome, and terminal.
+/// The shell uses default terminal settings; use [`build_workspace_for`] at startup.
 pub fn build_workspace(root_dir: &Path, git_keys: GitKeys) -> TiledWorkspace {
+    build_workspace_with_terminal(root_dir, git_keys, new_shell_terminal())
+}
+
+/// Build the workspace with the initial shell configured from `settings`
+/// (`terminal.cursor-area`, scrollback size).
+pub fn build_workspace_for(root_dir: &Path, settings: &AppSettings) -> TiledWorkspace {
+    let term = new_shell_terminal_with_config(settings.scrollback_lines(), settings.cursor_area_lines());
+    build_workspace_with_terminal(root_dir, settings.git_keys().clone(), term)
+}
+
+fn build_workspace_with_terminal(root_dir: &Path, git_keys: GitKeys, term: Box<dyn View>) -> TiledWorkspace {
     let mut ws = create_workspace_shell();
 
     let watcher = GitWatcher::new(root_dir).map(Arc::new);
@@ -84,7 +97,6 @@ pub fn build_workspace(root_dir: &Path, git_keys: GitKeys) -> TiledWorkspace {
     let welcome = WelcomeView::new(root_dir.to_path_buf());
     insert_tab(&mut ws, SlotId::Center, "Welcome", Box::new(welcome));
 
-    let term = new_shell_terminal();
     insert_tab(&mut ws, SlotId::Tools, "Shell:0", term);
 
     let problems = ProblemsView::new(root_dir);

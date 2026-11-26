@@ -11,14 +11,12 @@ use txv_core::view::{HandleResult, View};
 
 pub use txv_widgets::PtyTerminal as TerminalView;
 
-/// Create a shell terminal, falling back to a placeholder on failure.
-pub fn new_shell_terminal() -> Box<dyn View> {
-    new_shell_terminal_with_config(2000, 3)
-}
+use crate::settings::AppSettings;
 
-/// Create a shell terminal with custom scrollback, falling back to a placeholder on failure.
-pub fn new_shell_terminal_with_scrollback(scrollback_lines: u16) -> Box<dyn View> {
-    new_shell_terminal_with_config(scrollback_lines, 3)
+/// Create a shell terminal with the default scrollback and cursor area.
+pub fn new_shell_terminal() -> Box<dyn View> {
+    let defaults = AppSettings::default();
+    new_shell_terminal_with_config(defaults.scrollback_lines(), defaults.cursor_area_lines())
 }
 
 /// Create a shell terminal with custom scrollback and cursor area.

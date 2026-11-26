@@ -7,7 +7,7 @@ use txv_core::program::Program;
 use txv_widgets::sidekick_manager::SidekickManager;
 use txv_widgets::tiled_workspace;
 
-use crate::build_desktop::build_workspace;
+use crate::build_desktop::{build_workspace, build_workspace_for};
 use crate::commands::register_commands;
 use crate::completer::AppCompleter;
 use crate::config::load_config;
@@ -29,11 +29,10 @@ pub fn build_app(root_dir: &Path) -> (Program, AppState) {
     });
 
     let settings = load_config(root_dir);
-    let git_keys = settings.git_keys().clone();
     let mut app_state = AppState::with_settings(root_dir.to_path_buf(), settings);
     configure_app_state(&mut app_state, root_dir);
 
-    let mut desktop = build_workspace(root_dir, git_keys);
+    let mut desktop = build_workspace_for(root_dir, app_state.settings());
     desktop.set_wide_threshold(app_state.settings().layout_wide_threshold());
     desktop.set_focus_subpanels(true);
     apply_tree_icons(&mut desktop, &app_state);
