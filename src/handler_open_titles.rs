@@ -1,46 +1,29 @@
 //! Immediate title sync for file open.
 
-use std::path::MAIN_SEPARATOR;
+use std::collections::HashSet;
 
-use txv_core::disambiguate::{disambiguate, Side};
 use txv_widgets::tab_panel::TabPanel;
+use txv_widgets::tiled_workspace::TiledWorkspace;
 
-use crate::views::editor::EditorView;
+use crate::handler_badges::disambiguate_panel;
+use crate::slots::SlotId;
 
-pub(crate) fn sync_titles_immediate(
-    desktop: &mut txv_widgets::tiled_workspace::TiledWorkspace,
-    root: &std::path::Path,
-) {
-    use crate::slots::SlotId;
+/// Disambiguate center tab titles now (same rules as the tick-based sync).
+/// Titles are matched to tabs by index, so tabs without a file (CSV/JSON
+/// views come first, Welcome, Help) never receive another tab's title.
+pub(crate) fn sync_titles_immediate(desktop: &mut TiledWorkspace, root: &std::path::Path) {
     let Some(sp) = desktop.split_panel_mut(SlotId::Center as usize) else {
         return;
     };
+    let mut open_set = HashSet::new();
     for child_idx in 0..sp.child_count() {
-        let Some(child) = sp.child_mut(child_idx) else {
+        let Some(panel) = sp
+            .child_mut(child_idx)
+            .and_then(|c| c.as_any_mut())
+            .and_then(|a| a.downcast_mut::<TabPanel>())
+        else {
             continue;
         };
-        let Some(panel) = child.as_any_mut().and_then(|a| a.downcast_mut::<TabPanel>()) else {
-            continue;
-        };
-        let paths: Vec<String> = (0..panel.tab_count())
-            .filter_map(|i| {
-                let view = panel.view_at_mut(i)?;
-                let any = view.as_any_mut()?;
-                any.downcast_ref::<EditorView>().map(|ev| {
-                    ev.path()
-                        .strip_prefix(root)
-                        .unwrap_or(ev.path())
-                        .to_string_lossy()
-                        .to_string()
-                })
-            })
-            .collect();
-        let refs: Vec<&str> = paths.iter().map(|s| s.as_str()).collect();
-        let labels = disambiguate(&refs, MAIN_SEPARATOR, Side::Right);
-        for (i, label) in labels.iter().enumerate() {
-            if !label.is_empty() {
-                panel.set_title(i, label);
-            }
-        }
+        disambiguate_panel(panel, root, &mut open_set);
     }
 }

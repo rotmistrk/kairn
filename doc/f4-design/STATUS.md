@@ -67,7 +67,7 @@
 | Git branch in status bar | ✅ | Reads .git/HEAD directly |
 | Message view (F6) | ✅ | Bottom slot, scrollable |
 | Welcome view | ✅ | Returns when center empty |
-| File broker (no duplicates) | ✅ | Notified on close |
+| One tab per file (no duplicates) | ✅ | Tabs are the record of open files (`open_files.rs`); canonical paths |
 | Wide char rendering | ✅ | visual_positions in txv-core |
 | Tab completion (:e, M-x) | ✅ | File paths + commands |
 | AppSettings + EditorSettings | ✅ | 3-tier (global/defaults/instance) |

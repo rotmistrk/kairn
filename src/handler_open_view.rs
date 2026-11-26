@@ -9,6 +9,7 @@ use txv_core::prelude::*;
 use crate::commands::*;
 use crate::desktop::SlotId;
 use crate::handler::{downcast_desktop, AppState};
+use crate::handler_close::{closed_tab_at, on_tab_removed};
 use crate::handler_evict::try_insert_tab;
 use crate::structured::json_doc::JsonDoc;
 use crate::structured::jsonl_doc::JsonlDoc;
@@ -122,18 +123,16 @@ pub(crate) fn open_as_csv(desktop: &mut dyn View, sink: &EventSink, state: &mut 
     let Ok(content) = fs::read_to_string(&path) else {
         return;
     };
-    let abs_key = path.to_string_lossy().to_string();
     let title = path
         .file_name()
         .and_then(|n| n.to_str())
         .unwrap_or("untitled")
         .to_string();
-    let panel = d.panel_mut(SlotId::Center as usize);
-    if let Some(p) = panel {
+    if let Some(p) = d.panel_mut(SlotId::Center as usize) {
+        let closed = closed_tab_at(p, p.active_index());
         p.close_active();
+        on_tab_removed(state, &closed);
     }
-    state.workspace_mut().broker_mut().close(&abs_key);
-    let _ = state.workspace_mut().broker_mut().open(&abs_key, SlotId::Center, 0);
     let mut csv = CsvView::new(&path, &content);
     csv.set_clipboard(state.editor().clipboard().clone());
     let view: Box<dyn View> = Box::new(csv);

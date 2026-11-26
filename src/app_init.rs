@@ -12,6 +12,7 @@ use crate::commands::register_commands;
 use crate::completer::AppCompleter;
 use crate::config::load_config;
 use crate::handler::AppState;
+use crate::open_files::file_key;
 use crate::settings::GitKeys;
 use crate::startup::configure_app_state;
 use crate::status::build_status_bar;
@@ -27,6 +28,10 @@ pub fn build_app(root_dir: &Path) -> (Program, AppState) {
         tiled_workspace::register_commands();
         register_commands();
     });
+    // Same root as main() (which canonicalizes the CLI path), so tests and the
+    // app see identical paths: editors hold canonical paths (open_files.rs).
+    let canonical_root = file_key(root_dir);
+    let root_dir = canonical_root.as_path();
 
     let settings = load_config(root_dir);
     let mut app_state = AppState::with_settings(root_dir.to_path_buf(), settings);

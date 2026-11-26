@@ -20,7 +20,6 @@ use txv_widgets::tiled_workspace::TiledWorkspace;
 
 use crate::completer::refresh_commands;
 use crate::config_colors::apply_chrome_config;
-use crate::desktop::SlotId;
 use crate::handler::AppState;
 use crate::handler_exec_misc::refresh_completer_roots;
 use crate::handler_lsp_cmd::refresh_lsp_languages;
@@ -152,12 +151,6 @@ pub fn restore_saved_session(
         app_state.current_syntax_theme(),
         app_state.settings().max_tabs() as usize,
     );
-    for tab in sess.editor_tabs() {
-        let p = Path::new(tab.path());
-        if p.is_absolute() && p.is_file() {
-            app_state.broker_open(tab.path(), SlotId::Center, 0);
-        }
-    }
     patch_editor_clipboard(desktop, app_state);
     let kiro_settings = app_state.settings().kiro().clone();
     let cursor_area = app_state.settings().cursor_area_lines();

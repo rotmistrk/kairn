@@ -120,14 +120,15 @@ fn poll_advance_warming_up(state: &mut AppState, sink: &EventSink) {
     }
 }
 
+/// Send didOpen for files opened while the server for `lang` was starting.
 fn send_pending_did_opens(state: &mut AppState, lang: &str) {
     let paths: Vec<PathBuf> = state
-        .workspace()
-        .broker()
-        .open_paths()
+        .lsp_sub_mut()
+        .registry_mut()
+        .pending_opens_mut()
         .iter()
-        .map(|p| PathBuf::from(*p))
-        .filter(|p| language_id(p) == lang)
+        .filter(|(l, _)| l == lang)
+        .map(|(_, p)| p.clone())
         .collect();
     for path in &paths {
         let key = path.to_string_lossy().to_string();

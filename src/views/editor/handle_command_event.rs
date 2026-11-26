@@ -1,5 +1,7 @@
 //! Command event dispatch for KairnDelegate.
 
+use std::path::Path;
+
 use txv_core::event::CommandId;
 use txv_core::prelude::HandleResult;
 
@@ -11,6 +13,7 @@ use crate::commands::{
 use crate::editor::Editor;
 use crate::lsp::diagnostics::Diagnostic;
 use crate::lsp::requests::CompletionItem;
+use crate::open_files::file_key;
 use txv_widgets::sidekick::CM_SIDEKICK_RESULT;
 
 impl KairnDelegate {
@@ -115,8 +118,10 @@ impl KairnDelegate {
     fn handle_diagnostic(&mut self, data: &Option<Box<dyn std::any::Any + Send>>) -> HandleResult {
         if let Some(boxed) = data.as_ref() {
             if let Some((uri, diags)) = boxed.downcast_ref::<(String, Vec<Diagnostic>)>() {
-                let self_path = self.path.to_string_lossy();
-                if *uri == self_path.as_ref() {
+                // Same file, however it is spelled (symlinks, /var vs /private/var).
+                let same_file = *uri == self.path.to_string_lossy().as_ref()
+                    || file_key(Path::new(uri.as_str())) == file_key(&self.path);
+                if same_file {
                     self.diagnostics = Some(diags.clone());
                     self.dirty = true;
                     return HandleResult::Consumed;

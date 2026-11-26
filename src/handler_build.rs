@@ -7,6 +7,7 @@ use crate::commands::{OpenFileRequest, CM_OPEN_FILE_FOCUS};
 use crate::desktop::{close_tab_by_title, SlotId};
 use crate::handler::{downcast_desktop, AppState};
 use crate::handler_evict::try_insert_tab;
+use crate::open_files::active_file;
 use crate::views::editor::EditorView;
 use crate::views::results::ResultsView;
 use crate::views::terminal::new_shell_with_command;
@@ -56,14 +57,12 @@ pub fn handle_test(ctx: &mut CommandContext, state: &mut AppState) {
     spawn_task(ctx, state, &cmd, "Test");
 }
 
-/// Handle :test-file — test current file.
+/// Handle :test-file — test the file in the active tab.
 pub fn handle_test_file(ctx: &mut CommandContext, state: &mut AppState) {
-    let file = state
-        .workspace_mut()
-        .broker_mut()
-        .last_opened()
-        .unwrap_or("")
-        .to_string();
+    let file = downcast_desktop(ctx.desktop_mut())
+        .and_then(active_file)
+        .map(|p| p.to_string_lossy().to_string())
+        .unwrap_or_default();
     let Some(cmd) = build::resolve_test_file_cmd(state.root_dir(), &file) else {
         report_no_cmd(ctx, "test-file");
         return;

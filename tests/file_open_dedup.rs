@@ -1,9 +1,11 @@
 //! Tests: file open deduplication — no code path may create duplicate tabs.
 
+mod fixtures;
 mod helpers;
 
 use std::path::PathBuf;
 
+use fixtures::tabs::{center_tabs, tabs_for};
 use helpers::{temp_project, TestHarness};
 use kairn::commands::{OpenFileRequest, CM_OPEN_FILE};
 use kairn::session;
@@ -26,13 +28,17 @@ fn open_file_twice_via_command_no_duplicate() {
     let req = OpenFileRequest::new(abs.clone());
     h.dispatch_command(CM_OPEN_FILE, Some(Box::new(req)));
     h.run_cycles(2);
-    assert_eq!(h.state.broker_open_count(), 1);
+    assert_eq!(tabs_for(&center_tabs(&mut h), &abs), 1);
 
     // Open same file again — must NOT create duplicate
     let req2 = OpenFileRequest::new(abs);
     h.dispatch_command(CM_OPEN_FILE, Some(Box::new(req2)));
     h.run_cycles(2);
-    assert_eq!(h.state.broker_open_count(), 1, "duplicate tab created!");
+    assert_eq!(
+        tabs_for(&center_tabs(&mut h), &dir.path().join("src/main.rs")),
+        1,
+        "duplicate tab created!"
+    );
 }
 
 #[test]
@@ -50,7 +56,11 @@ fn open_file_with_position_no_duplicate() {
     let req2 = OpenFileRequest::at(abs, 2, 0);
     h.dispatch_command(CM_OPEN_FILE, Some(Box::new(req2)));
     h.run_cycles(2);
-    assert_eq!(h.state.broker_open_count(), 1, "position open created duplicate!");
+    assert_eq!(
+        tabs_for(&center_tabs(&mut h), &dir.path().join("lib.rs")),
+        1,
+        "position open created duplicate!"
+    );
 }
 
 // ─── Tree open deduplication ──────────────────────────────────────────────────
@@ -62,14 +72,18 @@ fn open_from_tree_twice_no_duplicate() {
     // Open from tree
     h.inject_key(KeyCode::Enter, KeyMod::default());
     h.run_cycles(2);
-    assert_eq!(h.state.broker_open_count(), 1);
+    assert_eq!(tabs_for(&center_tabs(&mut h), &dir.path().join("only.rs")), 1);
 
     // Focus tree, open same file again
     h.inject_key(KeyCode::F(2), KeyMod::default());
     h.run_cycles(1);
     h.inject_key(KeyCode::Enter, KeyMod::default());
     h.run_cycles(2);
-    assert_eq!(h.state.broker_open_count(), 1, "tree open created duplicate!");
+    assert_eq!(
+        tabs_for(&center_tabs(&mut h), &dir.path().join("only.rs")),
+        1,
+        "tree open created duplicate!"
+    );
 }
 
 // ─── Edit command deduplication ───────────────────────────────────────────────
@@ -86,7 +100,7 @@ fn edit_command_twice_no_duplicate() {
     h.inject_str("edit foo.rs");
     h.inject_key(KeyCode::Enter, KeyMod::default());
     h.run_cycles(2);
-    assert_eq!(h.state.broker_open_count(), 1);
+    assert_eq!(tabs_for(&center_tabs(&mut h), &dir.path().join("foo.rs")), 1);
 
     // Edit same file again
     h.inject_key(KeyCode::Char('x'), ALT);
@@ -94,7 +108,11 @@ fn edit_command_twice_no_duplicate() {
     h.inject_str("edit foo.rs");
     h.inject_key(KeyCode::Enter, KeyMod::default());
     h.run_cycles(2);
-    assert_eq!(h.state.broker_open_count(), 1, "edit command created duplicate!");
+    assert_eq!(
+        tabs_for(&center_tabs(&mut h), &dir.path().join("foo.rs")),
+        1,
+        "edit command created duplicate!"
+    );
 }
 
 // ─── Session restore ──────────────────────────────────────────────────────────
@@ -131,18 +149,15 @@ fn session_restore_then_open_no_duplicate() {
     h.run_cycles(1);
 
     let abs = dir.path().join("bar.rs");
-    let abs_str = abs.to_string_lossy().to_string();
-
     let req = OpenFileRequest::new(abs.clone());
     h.dispatch_command(CM_OPEN_FILE, Some(Box::new(req)));
     h.run_cycles(2);
 
-    // Broker must know about it
-    assert!(h.state.broker_is_open(&abs_str), "broker must track opened file");
+    assert_eq!(tabs_for(&center_tabs(&mut h), &abs), 1, "file must be open in a tab");
 
     // Opening again must not duplicate
-    let req2 = OpenFileRequest::new(abs);
+    let req2 = OpenFileRequest::new(abs.clone());
     h.dispatch_command(CM_OPEN_FILE, Some(Box::new(req2)));
     h.run_cycles(2);
-    assert_eq!(h.state.broker_open_count(), 1, "file duplicated on re-open!");
+    assert_eq!(tabs_for(&center_tabs(&mut h), &abs), 1, "file duplicated on re-open!");
 }

@@ -10,6 +10,7 @@ use txv_core::prelude::*;
 use txv_widgets::tiled_workspace::commands::CM_TW_FOCUS_PANEL;
 
 use crate::commands::{OpenFileRequest, CM_OPEN_FILE, CM_TAB_CLOSE};
+use crate::open_files::file_key;
 
 pub use super::result_entry::ResultEntry;
 use super::scroll_util::ensure_visible;
@@ -53,11 +54,13 @@ impl ResultsView {
 
     pub fn with_root(mut self, root: &Path) -> Self {
         self.root = root.to_path_buf();
+        normalize_under_root(&mut self.entries, &self.root);
         self
     }
 
     /// Append entries from async grep. Mark done when search completes.
-    pub fn append(&mut self, entries: Vec<ResultEntry>, done: bool) {
+    pub fn append(&mut self, mut entries: Vec<ResultEntry>, done: bool) {
+        normalize_under_root(&mut entries, &self.root);
         self.entries.extend(entries);
         self.done = done;
         self.state.mark_dirty();
@@ -156,6 +159,18 @@ impl ResultsView {
         };
         self.state.buffer_mut().hline(0, status_y, w, ' ', status_style);
         self.state.buffer_mut().print(0, status_y, &status, status_style);
+    }
+}
+
+/// Rewrite entry paths that are not under `root` to their canonical form, so
+/// the relative display works however the path was spelled (symlinks,
+/// /var vs /private/var). Entries already under root are left untouched.
+fn normalize_under_root(entries: &mut [ResultEntry], root: &Path) {
+    if root.as_os_str().is_empty() {
+        return;
+    }
+    for entry in entries.iter_mut().filter(|e| !e.path.starts_with(root)) {
+        entry.path = file_key(&entry.path);
     }
 }
 

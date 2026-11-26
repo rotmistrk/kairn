@@ -5,8 +5,9 @@ use std::path::PathBuf;
 use txv_core::program::CommandContext;
 
 use crate::commands::*;
-use crate::handler::AppState;
+use crate::handler::{downcast_desktop, AppState};
 use crate::lsp::pending::JdtRequest;
+use crate::open_files::active_file;
 
 use super::pending::PendingKind;
 use super::send::start_lsp;
@@ -14,7 +15,7 @@ use super::send_helpers;
 use super::{protocol, requests};
 
 pub(super) fn send_format(ctx: &mut CommandContext, state: &mut AppState) {
-    let Some((path, range, tab_size)) = extract_format_params(ctx, state) else {
+    let Some((path, range, tab_size)) = extract_format_params(ctx) else {
         return;
     };
 
@@ -51,22 +52,14 @@ pub(super) fn send_format(ctx: &mut CommandContext, state: &mut AppState) {
 
 type FormatParams = (PathBuf, Option<(u32, u32)>, u32);
 
-fn extract_format_params(ctx: &mut CommandContext, state: &mut AppState) -> Option<FormatParams> {
+fn extract_format_params(ctx: &mut CommandContext) -> Option<FormatParams> {
     if let Some(boxed) = ctx.data().as_ref() {
         boxed
             .downcast_ref::<FormatParams>()
             .map(|(p, r, t)| (p.clone(), *r, *t))
     } else {
-        let (_, lang_str) = send_helpers::current_file_info(state);
-        if lang_str.is_empty() {
-            return None;
-        }
-        let path = state
-            .workspace_mut()
-            .broker_mut()
-            .last_opened()
-            .map(PathBuf::from)
-            .unwrap_or_default();
+        // No explicit target: format the active tab's file.
+        let path = downcast_desktop(ctx.desktop_mut()).and_then(active_file)?;
         Some((path, None, 4))
     }
 }

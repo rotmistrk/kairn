@@ -6,12 +6,12 @@ use std::path::Path;
 use txv_core::prelude::*;
 use txv_core::program::CommandContext;
 
-use crate::broker::OpenResult;
 use crate::commands::*;
-use crate::desktop::{close_tab_by_title, focus_editor_by_path, SlotId};
+use crate::desktop::{close_tab_by_title, SlotId};
 use crate::handler::{downcast_desktop, AppState};
 use crate::handler_evict::try_insert_tab;
 use crate::handler_open_titles::sync_titles_immediate;
+use crate::open_files::{file_key, focus_open_file};
 use crate::views::results::{ResultEntry, ResultsView};
 /// Initial tab label — just the filename. `sync_tab_titles` will disambiguate.
 fn initial_title(path: &Path) -> String {
@@ -26,7 +26,7 @@ use crate::views::editor::{build as editor_build, EditorView, EditorViewExt};
 
 /// Handle Ctrl+P file finder submit — convert relative path to OpenFileRequest.
 pub(crate) fn handle_open_file(ctx: &mut CommandContext, state: &mut AppState, focus_center: bool) {
-    let req = {
+    let mut req = {
         let Some(boxed) = ctx.data().as_ref() else {
             log::warn!("CM_OPEN_FILE with no data");
             return;
@@ -37,44 +37,23 @@ pub(crate) fn handle_open_file(ctx: &mut CommandContext, state: &mut AppState, f
         };
         r.clone()
     };
-    let path = &req.path;
-    let abs_key = path.to_string_lossy().to_string();
-    log::info!("Open file: {abs_key} (broker check)");
-
-    match state.workspace_mut().broker_mut().open(&abs_key, SlotId::Center, 0) {
-        OpenResult::AlreadyOpen { .. } => handle_already_open(ctx, state, &req, &abs_key, focus_center),
-        OpenResult::Opened => handle_fresh_open(ctx, state, &req, &abs_key, focus_center),
+    req.path = file_key(&req.path);
+    log::info!("Open file: {}", req.path.display());
+    let already_open = downcast_desktop(ctx.desktop_mut()).is_some_and(|d| focus_open_file(d, &req.path));
+    if already_open {
+        handle_already_open(ctx, &req, focus_center);
+    } else {
+        handle_fresh_open(ctx, state, &req, focus_center);
     }
 }
 
-fn handle_already_open(
-    ctx: &mut CommandContext,
-    state: &mut AppState,
-    req: &OpenFileRequest,
-    abs_key: &str,
-    focus_center: bool,
-) {
-    let sink = ctx.sink().clone();
+/// The file's tab is already active (see `focus_open_file`): apply the
+/// requested position and diff mode.
+fn handle_already_open(ctx: &mut CommandContext, req: &OpenFileRequest, focus_center: bool) {
     let Some(desktop) = downcast_desktop(ctx.desktop_mut()) else {
         return;
     };
-    if !focus_editor_by_path(desktop, abs_key) {
-        state.workspace_mut().broker_mut().close(abs_key);
-        let path = &req.path;
-        let title = initial_title(path);
-        let view: Box<dyn View> = try_open_structured(path, Some(state.editor().clipboard().clone()))
-            .unwrap_or_else(|| open_editor(path, state, req));
-        try_insert_tab(desktop, state, &sink, SlotId::Center, title, view);
-        if focus_center {
-            desktop.focus_panel(SlotId::Center as usize);
-        }
-        sink.push_command(
-            txv_widgets::CM_STATUS_MESSAGE,
-            Some(Box::new(Message::info("editor", format!("Opened: {abs_key}")))),
-        );
-    } else {
-        goto_in_active_editor(desktop, req);
-    }
+    goto_in_active_editor(desktop, req);
     if req.diff || focus_center {
         desktop.focus_panel(SlotId::Center as usize);
     }
@@ -101,13 +80,7 @@ fn goto_in_active_editor(desktop: &mut dyn View, req: &OpenFileRequest) {
     }
 }
 
-fn handle_fresh_open(
-    ctx: &mut CommandContext,
-    state: &mut AppState,
-    req: &OpenFileRequest,
-    _abs_key: &str,
-    focus_center: bool,
-) {
+fn handle_fresh_open(ctx: &mut CommandContext, state: &mut AppState, req: &OpenFileRequest, focus_center: bool) {
     let sink = ctx.sink().clone();
     if let Some(desktop) = downcast_desktop(ctx.desktop_mut()) {
         close_tab_by_title(desktop, SlotId::Center, "Welcome");
@@ -128,36 +101,27 @@ fn handle_fresh_open(
 }
 
 pub(crate) fn handle_edit_file(desktop: &mut dyn View, sink: &EventSink, state: &mut AppState, arg: &str) {
-    let path = state.root_dir().join(arg);
+    let path = file_key(&state.root_dir().join(arg));
     if path.is_dir() || (path.exists() && File::open(&path).is_err()) {
         let msg = Message::warn("edit", format!("Cannot open: {arg}"));
         sink.push_command(txv_widgets::CM_STATUS_MESSAGE, Some(Box::new(msg)));
         return;
     }
-    let abs_key = path.to_string_lossy().to_string();
-    let title = initial_title(&path);
-    match state.workspace_mut().broker_mut().open(&abs_key, SlotId::Center, 0) {
-        OpenResult::AlreadyOpen { .. } => {
-            if let Some(d) = downcast_desktop(desktop) {
-                focus_editor_by_path(d, &abs_key);
-            }
-        }
-        OpenResult::Opened => {
-            let view: Box<dyn View> = try_open_structured(&path, Some(state.editor().clipboard().clone()))
-                .unwrap_or_else(|| create_editor_view(&path, state));
-            if let Some(d) = downcast_desktop(desktop) {
-                try_insert_tab(d, state, sink, SlotId::Center, title, view);
-                d.focus_panel(SlotId::Center as usize);
-                state.ui_mut().set_tab_titles_dirty(true);
-            }
-        }
+    let Some(d) = downcast_desktop(desktop) else {
+        return;
+    };
+    if !focus_open_file(d, &path) {
+        let title = initial_title(&path);
+        let view: Box<dyn View> = try_open_structured(&path, Some(state.editor().clipboard().clone()))
+            .unwrap_or_else(|| create_editor_view(&path, state));
+        try_insert_tab(d, state, sink, SlotId::Center, title, view);
+        state.ui_mut().set_tab_titles_dirty(true);
     }
+    d.focus_panel(SlotId::Center as usize);
     // Sync titles immediately (don't wait for next tick)
     if state.ui().tab_titles_dirty() {
-        if let Some(d) = downcast_desktop(desktop) {
-            sync_titles_immediate(d, state.root_dir());
-            state.ui_mut().set_tab_titles_dirty(false);
-        }
+        sync_titles_immediate(d, state.root_dir());
+        state.ui_mut().set_tab_titles_dirty(false);
     }
 }
 

@@ -13,6 +13,7 @@ use crate::app_palette::app_palette;
 use crate::commands::CM_OPEN_FILES_CHANGED;
 use crate::desktop::{close_tab_by_title, SlotId};
 use crate::handler::{downcast_desktop, AppState};
+use crate::open_files::view_file;
 use crate::views::diff_view::DiffView;
 use crate::views::editor::EditorView;
 use crate::views::struct_view::StructuredView;
@@ -181,7 +182,7 @@ pub fn sync_tab_titles(ctx: &mut CommandContext, state: &mut AppState) {
 }
 
 /// Disambiguate tab titles within a single TabPanel.
-fn disambiguate_panel(panel: &mut TabPanel, root: &std::path::Path, open_set: &mut HashSet<PathBuf>) {
+pub(crate) fn disambiguate_panel(panel: &mut TabPanel, root: &std::path::Path, open_set: &mut HashSet<PathBuf>) {
     let rel_paths: Vec<String> = collect_rel_paths(panel, root, open_set);
     let unique: Vec<&str> = {
         let mut seen = HashSet::new();
@@ -207,17 +208,14 @@ fn disambiguate_panel(panel: &mut TabPanel, root: &std::path::Path, open_set: &m
 }
 
 /// Collect relative paths for each tab, inserting absolute paths into open_set.
+/// Tabs without a file (Welcome, Help, results) map to an empty string, so
+/// index `i` in the result is always tab `i`.
 fn collect_rel_paths(panel: &mut TabPanel, root: &std::path::Path, open_set: &mut HashSet<PathBuf>) -> Vec<String> {
     (0..panel.tab_count())
         .map(|i| {
             panel
                 .view_at_mut(i)
-                .and_then(|v| v.as_any_mut())
-                .and_then(|any| {
-                    any.downcast_ref::<EditorView>()
-                        .map(|ev| ev.path().to_path_buf())
-                        .or_else(|| any.downcast_ref::<StructuredView>().map(|sv| sv.path.clone()))
-                })
+                .and_then(view_file)
                 .map(|p| {
                     open_set.insert(p.clone());
                     p.strip_prefix(root).unwrap_or(&p).to_string_lossy().to_string()

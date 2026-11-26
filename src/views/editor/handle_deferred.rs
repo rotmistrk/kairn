@@ -6,7 +6,7 @@ use std::path::PathBuf;
 use txv_core::message::Message;
 
 use super::delegate::KairnDelegate;
-use crate::commands::{CM_DIFF_OPEN_VIEW, CM_FILE_CLOSED, CM_FS_CHANGED, CM_TAB_CLOSE};
+use crate::commands::{CM_DIFF_OPEN_VIEW, CM_FS_CHANGED, CM_TAB_CLOSE};
 use crate::editor::Editor;
 use crate::views::editor::diff_model::{is_change, DiffLine, DiffState};
 
@@ -27,8 +27,7 @@ impl KairnDelegate {
         }
         self.force_close = false;
         editor.buf().mark_saved();
-        let p = self.path.to_string_lossy().to_string();
-        self.emit(CM_FILE_CLOSED, Some(Box::new(p)));
+        // CM_TAB_CLOSE removes the tab and reports it (CM_FILE_CLOSED) once.
         self.emit(CM_TAB_CLOSE, None);
     }
 

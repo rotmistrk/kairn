@@ -7,9 +7,10 @@ use txv_core::prelude::*;
 use txv_core::program::CommandContext;
 
 use crate::deferred_lsp_request::DeferredLspRequest;
-use crate::handler::AppState;
+use crate::handler::{downcast_desktop, AppState};
 use crate::handler_script_util::fire_lsp_start_hook;
 use crate::lsp::client::LspClient;
+use crate::open_files::active_file;
 
 use super::pending::PendingKind;
 use super::protocol;
@@ -137,14 +138,13 @@ pub(super) fn emit_last_error(ctx: &mut CommandContext, state: &mut AppState) {
     }
 }
 
-pub(super) fn current_file_info(state: &AppState) -> (String, String) {
-    if let Some(path) = state.workspace().broker().last_opened() {
-        let p = Path::new(path);
-        let uri = protocol::path_to_uri(p);
-        let lang = protocol::language_id(p).to_string();
-        (uri, lang)
-    } else {
-        (String::new(), String::new())
+/// URI and language id of the file in the active center tab (the file the
+/// user is looking at, not the most recently opened one).
+pub(super) fn current_file_info(ctx: &mut CommandContext) -> (String, String) {
+    let file = downcast_desktop(ctx.desktop_mut()).and_then(active_file);
+    match file {
+        Some(p) => (protocol::path_to_uri(&p), protocol::language_id(&p).to_string()),
+        None => (String::new(), String::new()),
     }
 }
 

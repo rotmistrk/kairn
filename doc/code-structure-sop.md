@@ -52,7 +52,7 @@ AppState (and similar large state holders) MUST be decomposed into sub-structs:
 
 | Struct | File | Fields | Purpose |
 |--------|------|--------|---------|
-| `Workspace` | `workspace_state.rs` | broker, buffers, root_dir, roots, settings | Core file/project state |
+| `Workspace` | `workspace_state.rs` | buffers, root_dir, roots, settings | Core file/project state (open files = tabs, see `open_files.rs`) |
 | `LspSubsystem` | `lsp_subsystem.rs` | lsp, lsp_pending, lsp_state, lsp_languages | LSP lifecycle |
 | `BuildState` | `build_state.rs` | errors, error_idx, pending | Build/test results |
 | `ScriptState` | `script_state.rs` | script, pending_hooks, plugins, command_list, completer_roots | Scripting + completions |

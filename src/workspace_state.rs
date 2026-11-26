@@ -1,15 +1,14 @@
-//! Workspace-related state: broker, buffers, root directory, roots, settings.
+//! Workspace-related state: buffers, root directory, roots, settings.
+//! (Open files are not stored here: the tabs are the record, see open_files.rs.)
 
 use std::path::PathBuf;
 
-use crate::broker::FileBroker;
 use crate::buffer_registry::BufferRegistry;
 use crate::settings::AppSettings;
 use crate::workspace_roots::WorkspaceRoots;
 
-/// Workspace state: file broker, buffers, root paths, and settings.
+/// Workspace state: buffers, root paths, and settings.
 pub(crate) struct WorkspaceState {
-    broker: FileBroker,
     buffers: BufferRegistry,
     root_dir: PathBuf,
     roots: WorkspaceRoots,
@@ -19,20 +18,11 @@ pub(crate) struct WorkspaceState {
 impl WorkspaceState {
     pub(crate) fn new(root_dir: PathBuf, settings: AppSettings) -> Self {
         Self {
-            broker: FileBroker::new(),
             buffers: BufferRegistry::new(),
             roots: WorkspaceRoots::new(root_dir.clone()),
             root_dir,
             settings,
         }
-    }
-
-    pub(crate) fn broker(&self) -> &FileBroker {
-        &self.broker
-    }
-
-    pub(crate) fn broker_mut(&mut self) -> &mut FileBroker {
-        &mut self.broker
     }
 
     pub(crate) fn buffers(&self) -> &BufferRegistry {

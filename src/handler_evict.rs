@@ -6,6 +6,7 @@ use crate::app_state::AppState;
 use crate::commands::{ConfirmContext, CM_CONFIRM, CM_SET_CONFIRM_CONTEXT};
 use crate::desktop::SlotId;
 use crate::eviction::PendingTab;
+use crate::handler_close::{closed_tab_at, on_tab_removed};
 use crate::views::editor::{EditorView, EditorViewExt};
 use txv_widgets::tiled_workspace::TiledWorkspace;
 
@@ -73,15 +74,9 @@ fn evict_and_insert(
         autosave_tab(desktop, slot, lru_idx);
     }
     if let Some(panel) = desktop.panel_mut(slot as usize) {
-        let abs_path = panel
-            .view_at_mut(lru_idx)
-            .and_then(|v| v.as_any_mut())
-            .and_then(|a| a.downcast_ref::<EditorView>())
-            .map(|ev| ev.path().to_string_lossy().to_string());
-        if let Some(p) = abs_path {
-            state.workspace_mut().broker_mut().close(&p);
-        }
+        let closed = closed_tab_at(panel, lru_idx);
         panel.remove_tab(lru_idx);
+        on_tab_removed(state, &closed);
     }
     desktop.insert_tab(slot as usize, &title, view);
 }
@@ -121,7 +116,8 @@ fn trigger_close_prompt(desktop: &mut TiledWorkspace, sink: &EventSink, slot: Sl
     }
 }
 
-/// Called from CM_FILE_CLOSED handler.
+/// Remove the tab the user just confirmed closing (it was made active by
+/// `try_insert_tab`) and insert the pending tab in its place.
 pub fn complete_pending_insert(desktop: &mut TiledWorkspace, state: &mut AppState) {
     let Some(pending) = state.pending_mut().take_pending_tab() else {
         return;
@@ -129,7 +125,9 @@ pub fn complete_pending_insert(desktop: &mut TiledWorkspace, state: &mut AppStat
     let slot = pending.slot;
     if let Some(panel) = desktop.panel_mut(slot as usize) {
         let active = panel.active_index();
+        let closed = closed_tab_at(panel, active);
         panel.remove_tab(active);
+        on_tab_removed(state, &closed);
     }
     desktop.insert_tab(slot as usize, &pending.title, pending.view);
 }

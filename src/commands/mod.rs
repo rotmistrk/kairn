@@ -1,6 +1,7 @@
 //! Kairn-specific command identifiers.
 //! Core commands (CM_QUIT, CM_CLOSE, etc.) live in txv_core::commands.
 
+mod closed_tab;
 mod content_changed;
 mod context;
 mod data;
@@ -10,6 +11,7 @@ mod roots_changed_data;
 mod split_request;
 mod view_context_builder;
 
+pub use closed_tab::ClosedTab;
 pub use content_changed::ContentChanged;
 pub use context::ViewContext;
 pub use data::ConfirmContext;
@@ -35,7 +37,7 @@ pub const CM_OPEN_FILE_FOCUS: CommandId = CM_APP_BASE + 6;
 pub const CM_SHOW_HELP: CommandId = CM_APP_BASE + 30;
 pub const CM_SHOW_MESSAGES: CommandId = CM_APP_BASE + 31;
 
-// Tab close (app-level: notifies broker, handles save prompts)
+// Tab close (app-level: save prompts, then CM_FILE_CLOSED with a ClosedTab)
 pub const CM_TAB_CLOSE: CommandId = CM_APP_BASE + 17;
 
 // Command mode

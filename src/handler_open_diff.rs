@@ -4,11 +4,11 @@ use txv_core::prelude::*;
 
 use crate::desktop::SlotId;
 use crate::handler::{downcast_desktop, AppState};
+use crate::handler_close::{closed_tab_at, on_tab_removed};
 use crate::handler_evict::try_insert_tab;
 use crate::handler_open_view::{open_editor_view, try_open_structured};
-use crate::views::csv_view::CsvView;
+use crate::open_files::active_file;
 use crate::views::editor::{EditorView, EditorViewDiffExt};
-use crate::views::struct_view::StructuredView;
 use txv_widgets::tiled_workspace::TiledWorkspace;
 
 pub(crate) use crate::handler_open_view::open_as_csv;
@@ -40,30 +40,18 @@ pub(crate) fn toggle_view_mode(desktop: &mut dyn View, sink: &EventSink, state: 
     let Some(d) = downcast_desktop(desktop) else {
         return;
     };
-    let abs_path = d
-        .panel_mut(SlotId::Center as usize)
-        .and_then(|p| p.active_view_mut())
-        .and_then(|v| v.as_any_mut())
-        .and_then(|a| {
-            a.downcast_ref::<EditorView>()
-                .map(|ev| ev.path().to_path_buf())
-                .or_else(|| a.downcast_ref::<StructuredView>().map(|sv| sv.path.clone()))
-                .or_else(|| a.downcast_ref::<CsvView>().map(|cv| cv.path().to_path_buf()))
-        });
-    let Some(path) = abs_path else {
+    let Some(path) = active_file(d) else {
         return;
     };
     if !path.is_file() {
         return;
     }
-    let abs_key = path.to_string_lossy().to_string();
     let title = initial_title(&path);
-    let panel = d.panel_mut(SlotId::Center as usize);
-    if let Some(p) = panel {
+    if let Some(p) = d.panel_mut(SlotId::Center as usize) {
+        let closed = closed_tab_at(p, p.active_index());
         p.close_active();
+        on_tab_removed(state, &closed);
     }
-    state.workspace_mut().broker_mut().close(&abs_key);
-    let _ = state.workspace_mut().broker_mut().open(&abs_key, SlotId::Center, 0);
     let view: Box<dyn View> = if to_structured {
         try_open_structured(&path, Some(state.editor().clipboard().clone()))
             .unwrap_or_else(|| open_editor_view(&path, state))

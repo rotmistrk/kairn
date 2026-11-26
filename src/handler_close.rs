@@ -1,9 +1,8 @@
 //! Close and quit handlers — checks unsaved buffers before closing/quitting.
 
-use std::any::Any;
-
 use txv_core::prelude::*;
 use txv_core::program::CommandContext;
+use txv_widgets::tab_panel::TabPanel;
 use txv_widgets::tiled_workspace::commands::CM_TW_CLOSE_SUBPANEL;
 use txv_widgets::tiled_workspace::TiledWorkspace;
 
@@ -99,15 +98,37 @@ fn close_active_tab(ctx: &mut CommandContext, panel_id: usize) {
     let Some(desktop) = downcast_desktop(ctx.desktop_mut()) else {
         return;
     };
-    let title = desktop.panel(panel_id).and_then(|p| p.active_title().map(String::from));
-    if let Some(panel) = desktop.panel_mut(panel_id) {
-        panel.close_active();
-        // If subpanel is now empty, close it
-        if panel.tab_count() == 0 {
-            sink.push_command(CM_TW_CLOSE_SUBPANEL, None);
-        }
+    let Some(panel) = desktop.panel_mut(panel_id) else {
+        return;
+    };
+    let closed = closed_tab_at(panel, panel.active_index());
+    panel.close_active();
+    // If subpanel is now empty, close it
+    if panel.tab_count() == 0 {
+        sink.push_command(CM_TW_CLOSE_SUBPANEL, None);
     }
-    sink.push_command(CM_FILE_CLOSED, title.map(|t| Box::new(t) as Box<dyn Any + Send>));
+    sink.push_command(CM_FILE_CLOSED, Some(Box::new(closed)));
+}
+
+/// Describe tab `idx` before it is removed (see [`on_tab_removed`]).
+pub(crate) fn closed_tab_at(panel: &mut TabPanel, idx: usize) -> ClosedTab {
+    let title = panel.tab_title(idx).unwrap_or_default().to_string();
+    let buffer = panel
+        .view_at_mut(idx)
+        .and_then(|v| v.as_any_mut())
+        .and_then(|a| a.downcast_ref::<EditorView>())
+        .and_then(|ev| ev.buffer_id());
+    ClosedTab::new(title, buffer)
+}
+
+/// Bookkeeping for a removed tab. Every code path that removes a tab calls
+/// this exactly once (directly, or via CM_FILE_CLOSED).
+pub(crate) fn on_tab_removed(state: &mut AppState, closed: &ClosedTab) {
+    state.kiro_registry.remove(closed.title());
+    state.ui_mut().set_tab_titles_dirty(true);
+    if let Some(id) = closed.buffer() {
+        state.workspace_mut().buffers_mut().release(id);
+    }
 }
 
 /// Check if any editor tab in the center panel has unsaved changes.
@@ -152,29 +173,17 @@ pub(crate) fn save_all_dirty(desktop: &mut TiledWorkspace) {
     }
 }
 
-/// Handle CM_FILE_CLOSED: unregister from broker, release buffer, show Welcome if empty.
+/// Handle CM_FILE_CLOSED: bookkeeping for the removed tab, Welcome if empty.
 pub(crate) fn handle_file_closed(ctx: &mut CommandContext, state: &mut AppState) {
-    use crate::handler_evict::complete_pending_insert;
     use crate::slots::insert_tab;
     use crate::views::welcome::WelcomeView;
 
-    if let Some(boxed) = ctx.data().as_ref() {
-        if let Some(path) = boxed.downcast_ref::<String>() {
-            state.workspace_mut().broker_mut().close(path);
-            state.kiro_registry.remove(path);
-            state.ui_mut().set_tab_titles_dirty(true);
-            let full = state.root_dir().join(path);
-            if let Some(id) = state
-                .workspace_mut()
-                .buffers_mut()
-                .find_by_path(&full.canonicalize().unwrap_or(full))
-            {
-                state.workspace_mut().buffers_mut().release(id);
-            }
-        }
+    let closed = ctx.data().as_ref().and_then(|b| b.downcast_ref::<ClosedTab>()).cloned();
+    match closed {
+        Some(closed) => on_tab_removed(state, &closed),
+        None => log::warn!("CM_FILE_CLOSED without a ClosedTab payload"),
     }
     if let Some(desktop) = downcast_desktop(ctx.desktop_mut()) {
-        complete_pending_insert(desktop, state);
         let empty = desktop
             .panel(SlotId::Center as usize)
             .is_none_or(|p| p.tab_count() == 0);

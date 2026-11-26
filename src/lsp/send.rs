@@ -74,14 +74,12 @@ pub(super) fn send_signature_help(ctx: &mut CommandContext, state: &mut AppState
 }
 
 pub(super) fn send_rename(ctx: &mut CommandContext, state: &mut AppState) {
-    let Some(boxed) = ctx.data().as_ref() else {
+    let Some(new_name) = ctx.data().as_ref().and_then(|b| b.downcast_ref::<String>()).cloned() else {
         return;
     };
-    let Some(new_name) = boxed.downcast_ref::<String>() else {
-        return;
-    };
+    let new_name = new_name.as_str();
 
-    let (uri, lang) = send_helpers::current_file_info(state);
+    let (uri, lang) = send_helpers::current_file_info(ctx);
     let root = state.root_dir().clone();
     start_lsp(state, &lang, &root);
     let (line, col) = state.cursor_pos;
@@ -97,7 +95,7 @@ pub(super) fn send_rename(ctx: &mut CommandContext, state: &mut AppState) {
 }
 
 pub(super) fn send_code_action(ctx: &mut CommandContext, state: &mut AppState) {
-    let (uri, lang) = send_helpers::current_file_info(state);
+    let (uri, lang) = send_helpers::current_file_info(ctx);
     let root = state.root_dir().clone();
     start_lsp(state, &lang, &root);
     let (line, col) = state.cursor_pos;

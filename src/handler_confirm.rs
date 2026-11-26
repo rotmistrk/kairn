@@ -86,15 +86,16 @@ fn save_and_close(ctx: &mut CommandContext, state: &mut AppState, path: &str) {
         if let Ok(()) = result {
             editor.editor().buf().mark_saved();
         }
-        emit_save_result(&sink, result, state, path);
+        emit_save_result(&sink, result, state);
         break;
     }
 }
 
-fn emit_save_result(sink: &txv_core::prelude::EventSink, result: std::io::Result<()>, state: &AppState, path: &str) {
+fn emit_save_result(sink: &txv_core::prelude::EventSink, result: std::io::Result<()>, state: &AppState) {
     match result {
         Ok(()) => {
-            sink.push_command(CM_FILE_CLOSED, Some(Box::new(path.to_string())));
+            // The tab close (CM_TAB_CLOSE, or complete_pending_insert for an
+            // eviction) reports the removal; don't report it here as well.
             if state.pending().pending_tab().is_none() {
                 sink.push_command(CM_TAB_CLOSE, None);
             }
@@ -128,7 +129,6 @@ fn discard_and_close(ctx: &mut CommandContext, state: &mut AppState, path: &str)
             continue;
         }
         editor.editor().buf().mark_saved();
-        sink.push_command(CM_FILE_CLOSED, Some(Box::new(path.to_string())));
         if state.pending().pending_tab().is_none() {
             sink.push_command(CM_TAB_CLOSE, None);
         }

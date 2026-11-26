@@ -5,7 +5,6 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use crate::build_state::BuildState;
-use crate::desktop::SlotId;
 use crate::editor_shared::EditorShared;
 use crate::eviction::PendingTab;
 use crate::kiro_registry::KiroTabRegistry;
@@ -65,15 +64,6 @@ impl AppState {
         &mut self.build
     }
 
-    pub fn broker_open(&mut self, path: &str, slot: SlotId, idx: usize) -> crate::broker::OpenResult {
-        self.workspace.broker_mut().open(path, slot, idx)
-    }
-    pub fn broker_is_open(&self, path: &str) -> bool {
-        self.workspace.broker().is_open(path)
-    }
-    pub fn broker_open_count(&self) -> usize {
-        self.workspace.broker().open_paths().len()
-    }
     pub fn root_dir(&self) -> &PathBuf {
         self.workspace.root_dir()
     }
