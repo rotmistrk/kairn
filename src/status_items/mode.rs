@@ -1,9 +1,25 @@
 //! CtxModeItem — displays editor mode in status bar.
 
 use txv_core::prelude::*;
+use txv_edit::editor::keymap::EditorMode;
 
 use super::helpers::{draw_label, indicator_state, sync_bounds};
 use crate::commands::{ViewContext, CM_CONTEXT_UPDATE, CM_MODE_CHANGED};
+
+/// Short status-bar label for an editor mode.
+///
+/// The single source for the mode indicator text: both the immediate
+/// `CM_MODE_CHANGED` notification and the periodic context update use it,
+/// so the label never flips between two spellings.
+pub fn mode_indicator(mode: EditorMode) -> &'static str {
+    match mode {
+        EditorMode::Normal => "NOR",
+        EditorMode::Insert => "INS",
+        EditorMode::Visual | EditorMode::VisualLine | EditorMode::VisualBlock => "VIS",
+        EditorMode::Command | EditorMode::Search => "CMD",
+        EditorMode::Replace => "REP",
+    }
+}
 
 /// Displays editor mode: "NOR", "INS", "VIS", etc.
 pub struct CtxModeItem {

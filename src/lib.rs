@@ -53,6 +53,7 @@ pub mod grep;
 pub mod gutter_signs;
 pub mod handler;
 pub mod handler_badges;
+pub mod handler_badges_pty;
 pub mod handler_build;
 pub mod handler_clipboard;
 pub mod handler_close;

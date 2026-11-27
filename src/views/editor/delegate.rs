@@ -191,15 +191,8 @@ impl EditorViewDelegate for KairnDelegate {
         _editor: &Editor,
     ) {
         use crate::commands::CM_MODE_CHANGED;
-        use txv_edit::editor::keymap::EditorMode;
-        let name = match new {
-            EditorMode::Normal => "NOR",
-            EditorMode::Insert => "INS",
-            EditorMode::Visual | EditorMode::VisualLine | EditorMode::VisualBlock => "VIS",
-            EditorMode::Command | EditorMode::Search => "CMD",
-            _ => "REP",
-        };
-        self.emit(CM_MODE_CHANGED, Some(Box::new(name.to_string())));
+        use crate::status_items::mode_indicator;
+        self.emit(CM_MODE_CHANGED, Some(Box::new(mode_indicator(new).to_string())));
     }
 
     fn title(&self, _editor: &Editor) -> Option<&str> {

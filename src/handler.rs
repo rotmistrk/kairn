@@ -8,9 +8,8 @@ use txv_widgets::tiled_workspace::TiledWorkspace;
 
 pub use crate::app_state::AppState;
 use crate::commands::*;
-use crate::handler_badges::{
-    auto_close_exited_terminals, sync_dirty_badges, sync_pty_badges, sync_root_badges, sync_tab_titles,
-};
+use crate::handler_badges::{auto_close_exited_terminals, sync_dirty_badges, sync_root_badges, sync_tab_titles};
+use crate::handler_badges_pty::sync_pty_badges;
 use crate::handler_build::{
     handle_build, handle_next_error, handle_prev_error, handle_run, handle_test, handle_test_at_cursor,
     handle_test_file,

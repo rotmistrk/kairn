@@ -12,8 +12,8 @@ use txv_widgets::tiled_workspace::types::SplitDir;
 use crate::app_state::AppState;
 use crate::commands::{ViewContext, CM_CONTEXT_UPDATE};
 use crate::desktop::{active_tab_title, slot_from, SlotId};
-use crate::editor::keymap::Keymap;
 use crate::handler::downcast_desktop;
+use crate::status_items::mode_indicator;
 use crate::views::editor::{EditorView, EditorViewExt};
 
 /// Collect context from the focused view and broadcast it.
@@ -140,7 +140,7 @@ fn fill_from_editor(editor: &EditorView, state: &AppState, vc: &mut ViewContext)
     vc.line = e.cursor_line() as u32 + 1;
     vc.col = e.cursor_col() as u32 + 1;
     vc.total_lines = e.buf().line_count() as u32;
-    vc.mode = e.keymap().mode_label(e.mode()).to_string();
+    vc.mode = mode_indicator(e.mode()).to_string();
     vc.modified = e.buf().is_dirty();
     vc.language = editor.language().to_string();
     vc.file = Some(

@@ -1,15 +1,14 @@
-//! Badge sync — dirty indicators and PTY activity badges.
+//! Badge sync — dirty indicators, tab titles, root colors, exited terminals.
+//!
+//! PTY activity badges live in `handler_badges_pty`.
 
 use std::collections::{HashMap, HashSet};
 use std::path::{PathBuf, MAIN_SEPARATOR};
-use std::time::{Duration, Instant};
 
 use txv_core::disambiguate::{disambiguate, Side};
 use txv_core::program::CommandContext;
-use txv_widgets::pty_terminal::PtyTerminal;
 use txv_widgets::tab_panel::TabPanel;
 
-use crate::app_palette::app_palette;
 use crate::commands::CM_OPEN_FILES_CHANGED;
 use crate::desktop::{close_tab_by_title, SlotId};
 use crate::handler::{downcast_desktop, AppState};
@@ -73,82 +72,6 @@ pub fn auto_close_exited_terminals(ctx: &mut CommandContext, state: &mut AppStat
             .collect();
         for title in titles {
             close_tab_by_title(desktop, slot, &title);
-        }
-    }
-}
-
-/// Animated spinner frames for busy terminals.
-const SPINNER: &[char] = &['◐', '◑', '◒', '◓'];
-
-/// Sync PTY activity badges on terminal tabs in the tools panel.
-/// Running: animated spinner (green), Idle: ○ (yellow), Exited: ● (red).
-pub fn sync_pty_badges(ctx: &mut CommandContext, state: &mut AppState) {
-    let idle_secs = state.settings().terminal_idle_timeout();
-    let now = Instant::now();
-    let idle_dur = Duration::from_secs(idle_secs);
-    let frame = (state.mcp().tick() / 16) as usize % SPINNER.len();
-
-    let Some(desktop) = downcast_desktop(ctx.desktop_mut()) else {
-        return;
-    };
-    let Some(panel) = desktop.panel_mut(SlotId::Tools as usize) else {
-        return;
-    };
-    for i in 0..panel.tab_count() {
-        update_pty_output_timestamp(panel, state, i, now);
-        apply_pty_badge(panel, state, i, now, idle_dur, frame);
-    }
-}
-
-fn update_pty_output_timestamp(
-    panel: &mut txv_widgets::tab_panel::TabPanel,
-    state: &mut AppState,
-    i: usize,
-    now: Instant,
-) {
-    let has_output = panel
-        .view_at_mut(i)
-        .and_then(|v| v.as_any_mut())
-        .and_then(|a| a.downcast_mut::<PtyTerminal>())
-        .is_some_and(|pty| {
-            let fresh = pty.has_fresh_output();
-            pty.clear_output_flag();
-            fresh
-        });
-    if has_output {
-        state.ui_mut().record_pty_output(i, now);
-    }
-}
-
-fn apply_pty_badge(
-    panel: &mut txv_widgets::tab_panel::TabPanel,
-    state: &AppState,
-    i: usize,
-    now: Instant,
-    idle_dur: Duration,
-    frame: usize,
-) {
-    let palette = &app_palette();
-    let title = panel.tab_title(i).unwrap_or_default().to_string();
-    if title.contains("[exited]") {
-        panel
-            .bar_mut()
-            .set_badge_styled(i, Some(" ●".to_string()), Some(palette.badge().exited()));
-    } else {
-        let is_busy = state
-            .ui()
-            .pty_last_output()
-            .get(&i)
-            .is_some_and(|&last| now.duration_since(last) <= idle_dur);
-        if is_busy {
-            let ch = SPINNER[frame];
-            panel
-                .bar_mut()
-                .set_badge_styled(i, Some(format!(" {ch}")), Some(palette.badge().busy()));
-        } else if state.ui().pty_last_output().contains_key(&i) {
-            panel
-                .bar_mut()
-                .set_badge_styled(i, Some(" ○".to_string()), Some(palette.badge().idle()));
         }
     }
 }

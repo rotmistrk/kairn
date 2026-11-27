@@ -26,11 +26,14 @@ fn insert_session_undoes_as_one_group() {
     // Single undo should remove ALL inserted chars at once
     h.inject_key(KeyCode::Char('u'), KeyMod::default());
     h.run_cycles(1);
-    // After one undo, buffer should be back to original "hello"
-    // (not "ABhello" which would mean only last char was undone)
+    // After one undo, the line must be back to the original "hello"
+    // (not "ABhello", which would mean only the last char was undone).
+    // Check the editor line, not the whole screen: the status bar shows
+    // words like "All" that contain these letters.
     assert!(
-        h.contains("hello") && !h.contains("A") && !h.contains("B"),
-        "single undo should remove entire insert session"
+        h.content_contains("1  hello") && !h.content_contains("ABhello") && !h.content_contains("Ahello"),
+        "single undo should remove entire insert session:\n{}",
+        h.screen_text()
     );
 }
 
