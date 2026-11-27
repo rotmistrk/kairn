@@ -4,11 +4,9 @@ use std::path::PathBuf;
 
 use txv_core::message::Message;
 use txv_core::program::CommandContext;
-use txv_core::run::Waker;
 
 use crate::commands::*;
 use crate::desktop::{focus_tab_by_title, next_tab_name, SlotId};
-use crate::grep::{grep_async, grep_async_roots};
 use crate::handler::{downcast_desktop, AppState};
 use crate::handler_evict::try_insert_tab;
 use crate::handler_log::open_git_log;
@@ -19,7 +17,6 @@ use crate::lsp::config_commands::format_lsp_status;
 use crate::scripting::hooks::HookEvent;
 use crate::views::help::HelpView;
 use crate::views::problems::ProblemsView;
-use crate::views::results::ResultsView;
 use crate::views::terminal::new_shell_terminal_with_config;
 
 pub(crate) fn cmd_blame(ctx: &mut CommandContext, _state: &mut AppState, _arg: &str) {
@@ -75,36 +72,6 @@ pub(crate) fn cmd_git_unstage(ctx: &mut CommandContext, _state: &mut AppState, a
 
 pub(crate) fn cmd_git_untrack(ctx: &mut CommandContext, _state: &mut AppState, arg: &str) {
     ctx.sink().push_command(CM_GIT_UNTRACK, Some(Box::new(arg.to_string())));
-}
-
-pub(crate) fn cmd_grep(ctx: &mut CommandContext, state: &mut AppState, arg: &str) {
-    let sink = ctx.sink().clone();
-    if arg.is_empty() {
-        push_status(ctx, Message::warn("grep", "Usage: :grep [-a] <pattern>"));
-        return;
-    }
-    let (all_roots, pattern) = if let Some(rest) = arg.strip_prefix("-a ") {
-        (true, rest.trim_start())
-    } else {
-        (false, arg)
-    };
-    let root = state.root_dir().clone();
-    let waker = state.ui().waker().clone().unwrap_or_else(Waker::noop);
-    let grep_state = if all_roots && state.roots().len() > 1 {
-        let roots: Vec<_> = state.roots().all().iter().map(|r| r.path.clone()).collect();
-        grep_async_roots(pattern, &roots, waker)
-    } else {
-        grep_async(pattern, &root, waker)
-    };
-    state
-        .pending_mut()
-        .set_grep_pending(Some((format!("grep:{pattern}"), grep_state, root.clone())));
-    let title = format!("grep:{pattern}");
-    let view = ResultsView::searching(&title, &root);
-    if let Some(desktop) = downcast_desktop(ctx.desktop_mut()) {
-        try_insert_tab(desktop, state, &sink, SlotId::Tools, title, Box::new(view));
-        desktop.focus_panel(SlotId::Tools as usize);
-    }
 }
 
 pub(crate) fn cmd_replace(ctx: &mut CommandContext, state: &mut AppState, arg: &str) {

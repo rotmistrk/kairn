@@ -203,9 +203,11 @@ fn help_commands_core() -> &'static str {
   code-action     Show code actions (LSP)
   paste           Paste from system clipboard
   messages        Show messages window
-  grep <pattern>  Search files for pattern
-  grep -a <pat>   Search all workspace roots
-  replace /p/r/   Find & replace across project (confirm each)
+  grep <pattern>  Search all workspace roots (-i -w -F); results stream in,
+                  tab badge shows time and matches/lines; Ctrl-C stops,
+                  closing the tab cancels
+  replace /p/r/   Find & replace across all roots: Enter applies one,
+                  A applies all, Ctrl-C stops the search
   add-root <path> Add workspace root directory
   remove-root <p> Remove workspace root
 

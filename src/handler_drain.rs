@@ -19,17 +19,6 @@ use crate::views::results::{ResultEntry, ResultsView};
 use crate::views::todo_tree::model::{get_item_mut, load_todo_file, save_todo_file};
 use crate::views::todo_tree::TodoTreeView;
 
-/// Drain grep results from background thread into the ResultsView.
-pub fn drain_grep(ctx: &mut CommandContext, state: &mut AppState) {
-    let Some(pending) = state.pending_mut().take_grep_pending() else {
-        return;
-    };
-    let put_back = drain_task(ctx, state, &pending, "grep", |_, _, _| {});
-    if put_back {
-        state.pending_mut().set_grep_pending(Some(pending));
-    }
-}
-
 /// Drain build/test results from background thread into the ResultsView.
 pub fn drain_build(ctx: &mut CommandContext, state: &mut AppState) {
     let Some(pending) = state.build_mut().take_pending() else {

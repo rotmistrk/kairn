@@ -9,9 +9,7 @@ use txv_widgets::tab_panel::TabPanel;
 use crate::app_palette::app_palette;
 use crate::desktop::SlotId;
 use crate::handler::{downcast_desktop, AppState};
-
-/// Animated spinner frames for busy terminals.
-const SPINNER: &[char] = &['◐', '◑', '◒', '◓'];
+use crate::spinner::spinner_frame;
 
 /// Sync PTY activity badges on terminal tabs in the tools panel.
 /// Running: animated spinner (green), Idle: ○ (yellow), Exited: ● (red).
@@ -19,7 +17,7 @@ pub fn sync_pty_badges(ctx: &mut CommandContext, state: &mut AppState) {
     let idle_secs = state.settings().terminal_idle_timeout();
     let now = Instant::now();
     let idle_dur = Duration::from_secs(idle_secs);
-    let frame = (state.mcp().tick() / 16) as usize % SPINNER.len();
+    let spinner = spinner_frame(state.mcp().tick());
 
     let Some(desktop) = downcast_desktop(ctx.desktop_mut()) else {
         return;
@@ -32,7 +30,7 @@ pub fn sync_pty_badges(ctx: &mut CommandContext, state: &mut AppState) {
             continue;
         }
         update_pty_output_timestamp(panel, state, i, now);
-        apply_pty_badge(panel, state, i, now, idle_dur, frame);
+        apply_pty_badge(panel, state, i, now, idle_dur, spinner);
     }
 }
 
@@ -59,7 +57,7 @@ fn update_pty_output_timestamp(panel: &mut TabPanel, state: &mut AppState, i: us
     }
 }
 
-fn apply_pty_badge(panel: &mut TabPanel, state: &AppState, i: usize, now: Instant, idle_dur: Duration, frame: usize) {
+fn apply_pty_badge(panel: &mut TabPanel, state: &AppState, i: usize, now: Instant, idle_dur: Duration, spinner: char) {
     let palette = &app_palette();
     let title = panel.tab_title(i).unwrap_or_default().to_string();
     if title.contains("[exited]") {
@@ -73,10 +71,9 @@ fn apply_pty_badge(panel: &mut TabPanel, state: &AppState, i: usize, now: Instan
             .get(&i)
             .is_some_and(|&last| now.duration_since(last) <= idle_dur);
         if is_busy {
-            let ch = SPINNER[frame];
             panel
                 .bar_mut()
-                .set_badge_styled(i, Some(format!(" {ch}")), Some(palette.badge().busy()));
+                .set_badge_styled(i, Some(format!(" {spinner}")), Some(palette.badge().busy()));
         } else if state.ui().pty_last_output().contains_key(&i) {
             panel
                 .bar_mut()

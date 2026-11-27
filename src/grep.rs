@@ -1,20 +1,19 @@
 //! Grep — pure Rust async project search. No external tools.
 //! Uses `ignore` crate (respects .gitignore) + `regex` for matching.
 //! Supports POSIX-style flags: -i (case-insensitive), -E (extended/default),
-//! -F (fixed string), -w (word boundary), -l (files only), -n (line numbers, default).
+//! -F (fixed string), -w (word boundary); -a, -l, -n, -H are accepted and
+//! ignored (every root is searched, results always show file and line).
 //! Quoting: "Few Words" or 'single quotes' for patterns with spaces.
 
-use std::fs::File;
-use std::io::{BufRead, BufReader};
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::sync::Arc;
+use std::thread;
 
-use ignore::WalkBuilder;
 use regex::RegexBuilder;
 use txv_core::run::Waker;
 
+use crate::grep_worker;
 use crate::task_output::TaskOutput;
-use crate::views::results::ResultEntry;
 
 /// Parsed grep options.
 struct GrepOpts {
@@ -46,7 +45,8 @@ fn parse_grep_args(input: &str) -> Result<GrepOpts, String> {
                 'E' => {} // extended regex is default
                 'F' => fixed_string = true,
                 'w' => word_boundary = true,
-                'n' | 'l' | 'H' => {} // accepted but no-op (always show lines+files)
+                // -a (all roots) is the default; results always show file and line.
+                'a' | 'n' | 'l' | 'H' => {}
                 _ => return Err(format!("Unknown flag: -{ch}")),
             }
         }
@@ -83,122 +83,28 @@ fn build_regex(opts: &GrepOpts) -> Result<regex::Regex, String> {
         .map_err(|e| format!("Invalid regex: {e}"))
 }
 
-/// GrepState is now TaskOutput (shared with build).
-pub type GrepState = TaskOutput;
-
-/// Spawn async grep. Parses POSIX flags from the input string.
+/// Parse a grep command line into the regex it searches for.
 /// Example inputs: `-i "hello world"`, `-iF fixed`, `-w MyStruct`
-pub fn grep_async(input: &str, root: &Path, waker: Waker) -> Arc<GrepState> {
-    grep_async_roots(input, &[root.to_path_buf()], waker)
+pub fn parse_pattern(input: &str) -> Result<regex::Regex, String> {
+    build_regex(&parse_grep_args(input)?)
 }
 
-/// Grep across multiple root directories.
-pub fn grep_async_roots(input: &str, roots: &[PathBuf], waker: Waker) -> Arc<GrepState> {
-    let state = TaskOutput::new();
-    let state_clone = state.clone();
-    let input = input.to_string();
+/// Start a search for a grep command line. Bad flags or an invalid pattern
+/// are reported here, before anything runs.
+pub fn grep_async(input: &str, roots: &[PathBuf], waker: Waker) -> Result<Arc<TaskOutput>, String> {
+    grep_regex(parse_pattern(input)?, roots, waker)
+}
+
+/// Start a search for `re` across `roots` on a worker thread.
+pub fn grep_regex(re: regex::Regex, roots: &[PathBuf], waker: Waker) -> Result<Arc<TaskOutput>, String> {
+    let out = TaskOutput::new();
+    let worker_out = out.clone();
     let roots = roots.to_vec();
-
-    std::thread::spawn(move || {
-        grep_thread_multi(&input, &roots, &state_clone, &waker);
-    });
-
-    state
-}
-
-fn grep_thread_multi(input: &str, roots: &[PathBuf], state: &Arc<TaskOutput>, waker: &Waker) {
-    let opts = match parse_grep_args(input) {
-        Ok(o) => o,
-        Err(e) => {
-            state.set_error(e);
-            state.mark_done();
-            waker.wake();
-            return;
-        }
-    };
-
-    let re = match build_regex(&opts) {
-        Ok(r) => r,
-        Err(e) => {
-            state.set_error(e);
-            state.mark_done();
-            waker.wake();
-            return;
-        }
-    };
-
-    for root in roots {
-        search_files(root, &re, state, waker);
-    }
-    state.mark_done();
-    waker.wake();
-}
-
-fn search_files(root: &Path, re: &regex::Regex, state: &Arc<TaskOutput>, waker: &Waker) {
-    // Sorted walk: results come out in path order on every filesystem and run.
-    let walker = WalkBuilder::new(root)
-        .hidden(true)
-        .git_ignore(true)
-        .git_global(true)
-        .sort_by_file_name(|a, b| a.cmp(b))
-        .build();
-
-    let mut count = 0;
-    let mut batch = Vec::with_capacity(16);
-
-    for entry in walker.flatten() {
-        if !entry.file_type().map(|ft| ft.is_file()).unwrap_or(false) {
-            continue;
-        }
-        let path = entry.path();
-        let file = match File::open(path) {
-            Ok(f) => f,
-            Err(_) => continue,
-        };
-        count += search_file(path, file, re, &mut batch, state, waker);
-        if count >= 1000 {
-            break;
-        }
-    }
-
-    if !batch.is_empty() {
-        state.push_entries(&mut batch);
-    }
-}
-
-fn search_file(
-    path: &Path,
-    file: File,
-    re: &regex::Regex,
-    batch: &mut Vec<ResultEntry>,
-    state: &Arc<TaskOutput>,
-    waker: &Waker,
-) -> usize {
-    let reader = BufReader::new(file);
-    let mut file_matches = 0;
-
-    for (line_idx, line) in reader.lines().enumerate() {
-        let Ok(line) = line else {
-            break;
-        };
-        if re.is_match(&line) {
-            batch.push(ResultEntry {
-                path: path.to_path_buf(),
-                line: line_idx as u32,
-                col: 0,
-                text: line.chars().take(200).collect(),
-            });
-            file_matches += 1;
-            if file_matches >= 10 {
-                break;
-            }
-            if batch.len() >= 16 {
-                state.push_entries(batch);
-                waker.wake();
-            }
-        }
-    }
-    file_matches
+    thread::Builder::new()
+        .name("grep".to_string())
+        .spawn(move || grep_worker::run(&re, &roots, &worker_out, &waker))
+        .map_err(|e| format!("cannot start grep thread: {e}"))?;
+    Ok(out)
 }
 
 #[cfg(test)]

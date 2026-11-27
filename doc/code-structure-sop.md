@@ -58,5 +58,5 @@ AppState (and similar large state holders) MUST be decomposed into sub-structs:
 | `ScriptState` | `script_state.rs` | script, pending_hooks, plugins, command_list, completer_roots | Scripting + completions |
 | `EditorShared` | `editor_shared.rs` | shared_register, clipboard, command_history, search_history, linked_scroll | Cross-editor state |
 | `UiChrome` | `ui_chrome.rs` | waker, tty_file, last_window_title, pty_last_output, tab_titles_dirty, show_messages_on_start, key_bindings, theme_state | Terminal/window chrome |
-| `PendingOps` | `pending_ops.rs` | grep_pending, pending_tab, confirm_context, todo_note_path | Transient async ops |
+| `PendingOps` | `pending_ops.rs` | pending_tab, confirm_context, todo_note_path | Transient async ops (a search belongs to its results view: `task_handle.rs`) |
 | *(AppState top-level)* | `app_state.rs` | workspace, lsp, build, scripting, editor, ui, pending, cursor_pos, messages, kiro_registry, mcp, diff_base | Composition root |

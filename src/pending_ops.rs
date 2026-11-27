@@ -1,15 +1,10 @@
 //! Transient pending operations state.
 
-use std::path::PathBuf;
-use std::sync::Arc;
-
 use crate::commands::ConfirmContext;
 use crate::eviction::PendingTab;
-use crate::grep::GrepState;
 
 /// Transient async operations awaiting completion.
 pub(crate) struct PendingOps {
-    grep_pending: Option<(String, Arc<GrepState>, PathBuf)>,
     pending_tab: Option<PendingTab>,
     confirm_context: Option<ConfirmContext>,
     todo_note_path: Option<Vec<usize>>,
@@ -18,23 +13,10 @@ pub(crate) struct PendingOps {
 impl PendingOps {
     pub(crate) fn new() -> Self {
         Self {
-            grep_pending: None,
             pending_tab: None,
             confirm_context: None,
             todo_note_path: None,
         }
-    }
-
-    pub(crate) fn grep_pending(&self) -> &Option<(String, Arc<GrepState>, PathBuf)> {
-        &self.grep_pending
-    }
-
-    pub(crate) fn set_grep_pending(&mut self, val: Option<(String, Arc<GrepState>, PathBuf)>) {
-        self.grep_pending = val;
-    }
-
-    pub(crate) fn take_grep_pending(&mut self) -> Option<(String, Arc<GrepState>, PathBuf)> {
-        self.grep_pending.take()
     }
 
     pub(crate) fn pending_tab(&self) -> &Option<PendingTab> {

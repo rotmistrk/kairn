@@ -139,11 +139,15 @@ Paths are dot-separated indices (e.g., `0.2.1` = first item → third child → 
 
 | Command | Description |
 |---------|-------------|
-| `grep <pattern>` | Search project files, open results tab |
-| `grep -a <pattern>` | Search all workspace roots |
+| `grep <pattern>` | Search all workspace roots, open a results tab |
+| `grep -a <pattern>` | Same (all roots is the default; `-a` is accepted) |
 | `grep -i <pattern>` | Case-insensitive search |
 | `grep -w <pattern>` | Word-boundary match |
 | `grep -F <pattern>` | Fixed string (no regex) |
+
+The search runs in the background and reports every match. Its tab badge
+shows elapsed time and matches/lines checked; Ctrl-C in the results tab
+stops it, and closing the tab cancels it.
 
 ### keymap
 

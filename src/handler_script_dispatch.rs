@@ -4,12 +4,11 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use txv_core::program::CommandContext;
-use txv_core::run::Waker;
 
 use crate::app_state::AppState;
 use crate::commands::*;
-use crate::grep;
 use crate::handler_exec_misc::refresh_completer_roots;
+use crate::handler_grep::open_grep_tab;
 use crate::handler_script_util::lsp_cmd;
 use crate::mcp::commands::McpAction;
 use crate::scripting::ScriptCommand;
@@ -43,7 +42,10 @@ pub(crate) fn dispatch_extended(cmd: ScriptCommand, ctx: &mut CommandContext, st
         | ScriptCommand::SplitOpen { .. }
         | ScriptCommand::SplitLinked { .. }
         | ScriptCommand::DiffRevert => dispatch_split(cmd, ctx),
-        ScriptCommand::Grep { pattern } => dispatch_grep(state, &pattern),
+        ScriptCommand::Grep { pattern } => {
+            open_grep_tab(ctx, state, &pattern);
+            true
+        }
         ScriptCommand::LspStart { .. }
         | ScriptCommand::LspRestart { .. }
         | ScriptCommand::LspStop { .. }
@@ -76,26 +78,6 @@ fn dispatch_root(cmd: ScriptCommand, ctx: &mut CommandContext, state: &mut AppSt
         let data = RootsChangedData::from_roots(state.roots());
         ctx.sink().push_broadcast(CM_ROOTS_CHANGED, Some(Box::new(data)));
     }
-    true
-}
-
-fn dispatch_grep(state: &mut AppState, pattern: &str) -> bool {
-    let (all, pat) = if let Some(rest) = pattern.strip_prefix("-a ") {
-        (true, rest)
-    } else {
-        (false, pattern)
-    };
-    let root = state.root_dir().clone();
-    let waker = state.ui().waker().clone().unwrap_or_else(Waker::noop);
-    let grep_state = if all && state.roots().len() > 1 {
-        let roots: Vec<_> = state.roots().all().iter().map(|r| r.path.clone()).collect();
-        grep::grep_async_roots(pat, &roots, waker)
-    } else {
-        grep::grep_async(pat, &root, waker)
-    };
-    state
-        .pending_mut()
-        .set_grep_pending(Some((format!("grep:{pat}"), grep_state, root)));
     true
 }
 

@@ -127,7 +127,7 @@ pub static TABLE_PART1: &[ExecEntry] = &[
         names: &["grep"],
         description: "Search project files for pattern",
         requires_arg: false,
-        handler: crate::handler_exec_edit::cmd_grep,
+        handler: crate::handler_grep::open_grep_tab,
     },
     ExecEntry {
         names: &["grow"],
