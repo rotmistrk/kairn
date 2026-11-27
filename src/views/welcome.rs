@@ -1,6 +1,7 @@
 //! WelcomeView — shown when center slot has no tabs.
 
 use std::path::PathBuf;
+use std::sync::mpsc::{Receiver, TryRecvError};
 use std::sync::Arc;
 
 use txv_core::cell::Style;
@@ -14,22 +15,38 @@ use crate::tool_check::{self, ToolStatus};
 
 pub struct WelcomeView {
     state: ViewState,
-    root_dir: PathBuf,
     tools: Option<Vec<ToolStatus>>,
+    /// Tool check running in the background; None once its result is in.
+    pending_tools: Option<Receiver<Vec<ToolStatus>>>,
 }
 
 impl WelcomeView {
+    /// Starts checking the installed tools (LSP servers, kiro-cli) right away;
+    /// every Welcome tab checks afresh, so newly installed tools show up.
     pub fn new(root_dir: PathBuf) -> Self {
         Self {
             state: ViewState::default(),
-            root_dir,
             tools: None,
+            pending_tools: tool_check::check_all_tools_async(&root_dir),
         }
     }
 
-    fn ensure_tools(&mut self) {
-        if self.tools.is_none() {
-            self.tools = Some(tool_check::check_all_tools(&self.root_dir));
+    /// Show the tool check result once it has arrived.
+    fn take_tools(&mut self) {
+        let Some(rx) = &self.pending_tools else {
+            return;
+        };
+        match rx.try_recv() {
+            Ok(tools) => {
+                self.tools = Some(tools);
+                self.pending_tools = None;
+                self.state.mark_dirty();
+            }
+            Err(TryRecvError::Empty) => {}
+            Err(TryRecvError::Disconnected) => {
+                log::warn!("tool check ended without a result");
+                self.pending_tools = None;
+            }
         }
     }
 
@@ -114,9 +131,10 @@ impl View for WelcomeView {
     }
 
     fn handle(&mut self, event: &Event) -> HandleResult {
-        // Lazy detection on first event (draw is &self, so we do it here)
-        self.ensure_tools();
-
+        if let Event::Tick = event {
+            self.take_tools();
+            return HandleResult::Ignored;
+        }
         if let Event::Key(key) = event {
             if key.code() == KeyCode::Char(':') {
                 self.state.put_command(CM_COMMAND_MODE, None);

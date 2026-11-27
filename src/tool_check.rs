@@ -2,6 +2,8 @@
 
 use std::path::Path;
 use std::process::Command;
+use std::sync::mpsc::{self, Receiver};
+use std::thread;
 
 pub struct ToolStatus {
     pub(crate) name: &'static str,
@@ -97,6 +99,26 @@ pub fn check_all_tools(root_dir: &Path) -> Vec<ToolStatus> {
         }
     }
     results
+}
+
+/// Run `check_all_tools` on a worker thread; the result arrives on the
+/// returned channel. Probing starts language servers with `--version`,
+/// which can take a while, so it must not run on the UI thread.
+pub fn check_all_tools_async(root_dir: &Path) -> Option<Receiver<Vec<ToolStatus>>> {
+    let (tx, rx) = mpsc::channel();
+    let root = root_dir.to_path_buf();
+    let spawned = thread::Builder::new().name("tool-check".to_string()).spawn(move || {
+        if tx.send(check_all_tools(&root)).is_err() {
+            log::debug!("tool check: the view closed before the results arrived");
+        }
+    });
+    match spawned {
+        Ok(_) => Some(rx),
+        Err(e) => {
+            log::warn!("tool check: cannot start thread: {e}");
+            None
+        }
+    }
 }
 
 /// Determine which tools are relevant based on file extensions in the project.
