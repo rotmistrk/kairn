@@ -16,6 +16,7 @@ use crate::handler_mcp_build::{mcp_get_build_errors, mcp_run_build, mcp_search_p
 use crate::handler_mcp_clipboard::*;
 use crate::handler_mcp_edit::{mcp_edit_buffer, mcp_get_diagnostics, mcp_insert_text, mcp_save_file, mcp_set_cursor};
 use crate::handler_mcp_helpers::*;
+use crate::handler_undo::History;
 use crate::mcp::commands::McpAction;
 use crate::views::todo_tree::TodoTreeView;
 
@@ -83,8 +84,8 @@ fn dispatch_mcp_action(
         McpAction::RunBuild { command } => mcp_run_build(desktop, state, sink, command),
         McpAction::DiffRevert { name } => mcp_diff_revert(desktop, name),
         McpAction::SendTerminalInput { name, input } => mcp_send_terminal_input(desktop, name, input),
-        McpAction::Undo { name } => mcp_undo_redo(desktop, name, true),
-        McpAction::Redo { name } => mcp_undo_redo(desktop, name, false),
+        McpAction::Undo { name } => mcp_undo_redo(desktop, name, History::Undo),
+        McpAction::Redo { name } => mcp_undo_redo(desktop, name, History::Redo),
         McpAction::EvalTcl { script } => mcp_eval_tcl(state, script),
         McpAction::ListRoots => mcp_list_roots(state),
         McpAction::AddRoot { path } => mcp_add_root(state, sink, path),

@@ -29,8 +29,9 @@ pub(super) fn handle_add_row(view: &mut CsvView) {
         let vis = view.cursor_row.min(view.visible_rows.len().saturating_sub(1));
         view.visible_rows[vis] + 1
     };
+    view.save_undo_point();
     view.rows.insert(insert_pos, new_row);
-    view.dirty = true;
+    view.data_changed();
     view.refilter();
     if let Some(new_vis) = view.visible_rows.iter().position(|&i| i == insert_pos) {
         view.cursor_row = new_vis;
@@ -63,12 +64,13 @@ pub fn execute_delete(view: &mut CsvView) {
         .collect();
     data_indices.sort_unstable();
     data_indices.dedup();
+    view.save_undo_point();
     for &idx in data_indices.iter().rev() {
         if idx < view.rows.len() {
             view.rows.remove(idx);
         }
     }
-    view.dirty = true;
+    view.data_changed();
     view.visual_anchor = None;
     view.refilter();
     view.cursor_row = view.cursor_row.min(view.visible_rows.len().saturating_sub(1));
@@ -110,10 +112,11 @@ pub(super) fn handle_paste(view: &mut CsvView) {
         let vis = view.cursor_row.min(view.visible_rows.len().saturating_sub(1));
         view.visible_rows[vis] + 1
     };
+    view.save_undo_point();
     for (i, row) in view.yanked_rows.iter().enumerate() {
         view.rows.insert(insert_pos + i, row.clone());
     }
-    view.dirty = true;
+    view.data_changed();
     view.refilter();
     if let Some(new_vis) = view.visible_rows.iter().position(|&i| i == insert_pos) {
         view.cursor_row = new_vis;

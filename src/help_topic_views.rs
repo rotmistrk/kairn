@@ -97,6 +97,7 @@ pub(crate) fn help_csv() -> String {
   d               Delete row (confirm)
   v               Visual select
   y / p           Yank / paste
+  u / Ctrl-R      Undo / redo (also :undo / :redo)
 
 See also:
   → :help keys        All key bindings

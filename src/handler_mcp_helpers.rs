@@ -11,6 +11,7 @@ use crate::desktop::SlotId;
 use crate::handler::AppState;
 use crate::handler_close::{closed_tab_at, on_tab_removed};
 use crate::handler_evict::try_insert_tab;
+use crate::handler_undo::{undo_redo_view, History};
 use crate::open_files::{file_key, focus_open_file};
 use crate::views::editor::{build as editor_build, EditorView, EditorViewDiffExt, EditorViewExt};
 use crate::views::terminal::TerminalView;
@@ -170,26 +171,23 @@ pub(crate) fn mcp_send_terminal_input(
     Err(format!("Terminal tab not found: {name}"))
 }
 
-pub(crate) fn mcp_undo_redo(desktop: &mut TiledWorkspace, name: &str, undo: bool) -> Result<serde_json::Value, String> {
-    let editor = if name.is_empty() {
-        let Some(panel) = desktop.panel_mut(SlotId::Center as usize) else {
-            return Err("Panel not found".to_string());
-        };
-        panel
-            .active_view_mut()
-            .and_then(|v| v.as_any_mut())
-            .and_then(|a| a.downcast_mut::<EditorView>())
-            .ok_or("No active editor")?
+/// MCP undo/redo: the named editor, or the active center view (editor,
+/// table or tree) when no name is given.
+pub(crate) fn mcp_undo_redo(
+    desktop: &mut TiledWorkspace,
+    name: &str,
+    step: History,
+) -> Result<serde_json::Value, String> {
+    let label = if name.is_empty() {
+        let view = desktop
+            .panel_mut(SlotId::Center as usize)
+            .and_then(|p| p.active_view_mut())
+            .ok_or("No active view")?;
+        undo_redo_view(view, step)?
     } else {
-        find_editor(desktop, name)?
+        undo_redo_view(find_editor(desktop, name)?, step)?
     };
-    if undo {
-        editor.undo();
-        Ok(serde_json::json!({"action": "undo"}))
-    } else {
-        editor.redo();
-        Ok(serde_json::json!({"action": "redo"}))
-    }
+    Ok(serde_json::json!({"action": label}))
 }
 
 pub(crate) fn mcp_eval_tcl(state: &mut AppState, script: &str) -> Result<serde_json::Value, String> {

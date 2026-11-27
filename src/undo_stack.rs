@@ -1,19 +1,20 @@
-//! Snapshot-based undo/redo stack for StructuredView.
+//! Snapshot-based undo/redo stack, used by the structured (JSON tree) view
+//! and the CSV table view. `T` is one snapshot of the document.
 //!
 //! Stores document states. Position points to the state matching the current doc.
 //! save_state() is called BEFORE a mutation with the current (pre-mutation) state.
 //! After mutation, the doc diverges from the stack until next save_state or undo.
 
-/// Undo stack storing serialized document snapshots.
-pub struct UndoStack {
+/// Undo stack storing document snapshots.
+pub struct UndoStack<T> {
     /// History of document states.
-    snapshots: Vec<String>,
+    snapshots: Vec<T>,
     /// Points past the last saved "before" state. Undo goes back from here.
     position: usize,
     max_size: usize,
 }
 
-impl UndoStack {
+impl<T: Clone> UndoStack<T> {
     pub fn new() -> Self {
         Self {
             snapshots: Vec::new(),
@@ -23,9 +24,9 @@ impl UndoStack {
     }
 
     /// Save the current state before a mutation. Truncates redo history.
-    pub fn save_state(&mut self, state: &str) {
+    pub fn save_state(&mut self, state: T) {
         self.snapshots.truncate(self.position);
-        self.snapshots.push(state.to_string());
+        self.snapshots.push(state);
         self.position = self.snapshots.len();
         // Cap size
         if self.snapshots.len() > self.max_size {
@@ -36,16 +37,16 @@ impl UndoStack {
     }
 
     /// Called before the first undo to bookmark the current (post-mutation) state.
-    pub fn bookmark_current(&mut self, state: &str) {
+    pub fn bookmark_current(&mut self, state: T) {
         // Only bookmark if we're at the end (no redo available)
         if self.position == self.snapshots.len() {
-            self.snapshots.push(state.to_string());
+            self.snapshots.push(state);
             // Don't advance position — position stays pointing before the bookmark
         }
     }
 
     /// Move back, return the previous state.
-    pub fn undo(&mut self) -> Option<&str> {
+    pub fn undo(&mut self) -> Option<&T> {
         if self.position == 0 {
             return None;
         }
@@ -54,7 +55,7 @@ impl UndoStack {
     }
 
     /// Move forward, return the next state.
-    pub fn redo(&mut self) -> Option<&str> {
+    pub fn redo(&mut self) -> Option<&T> {
         if self.position >= self.snapshots.len().saturating_sub(1) {
             return None;
         }
@@ -73,5 +74,11 @@ impl UndoStack {
     pub fn clear(&mut self) {
         self.snapshots.clear();
         self.position = 0;
+    }
+}
+
+impl<T: Clone> Default for UndoStack<T> {
+    fn default() -> Self {
+        Self::new()
     }
 }

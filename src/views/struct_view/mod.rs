@@ -5,7 +5,6 @@
 mod edit;
 mod handle;
 pub(crate) mod source;
-pub(crate) mod undo;
 mod view_impl;
 
 use std::fs;
@@ -16,8 +15,8 @@ use txv_widgets::TreeTableView;
 
 use crate::structured::{NodeId, StructuredDoc};
 
+use crate::undo_stack::UndoStack;
 use source::StructDocSource;
-use undo::UndoStack;
 
 /// Which column currently has focus (0=key/tree, 1=value, 2=meta).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -54,7 +53,7 @@ pub struct StructuredView {
     pub(crate) edit_target: EditTarget,
     pub(crate) editing_row: Option<usize>,
     pub(crate) dirty: bool,
-    pub(crate) undo_stack: UndoStack,
+    pub(crate) undo_stack: UndoStack<String>,
     pub(crate) filtering: bool,
     pub(crate) last_sort_node: Option<NodeId>,
     pub(crate) last_sort_asc: bool,
@@ -154,13 +153,13 @@ impl StructuredView {
 
     pub(crate) fn save_undo_point(&mut self) {
         let snapshot = self.inner_mut().data_mut().doc().snapshot();
-        self.undo_stack.save_state(&snapshot);
+        self.undo_stack.save_state(snapshot);
     }
 
     pub(crate) fn apply_undo(&mut self) {
         let current = self.inner_mut().data_mut().doc().snapshot();
-        self.undo_stack.bookmark_current(&current);
-        let Some(snapshot) = self.undo_stack.undo().map(|s| s.to_string()) else {
+        self.undo_stack.bookmark_current(current);
+        let Some(snapshot) = self.undo_stack.undo().cloned() else {
             return;
         };
         if self.inner_mut().data_mut().doc_mut().restore(&snapshot).is_ok() {
@@ -171,7 +170,7 @@ impl StructuredView {
     }
 
     pub(crate) fn apply_redo(&mut self) {
-        let Some(snapshot) = self.undo_stack.redo().map(|s| s.to_string()) else {
+        let Some(snapshot) = self.undo_stack.redo().cloned() else {
             return;
         };
         if self.inner_mut().data_mut().doc_mut().restore(&snapshot).is_ok() {

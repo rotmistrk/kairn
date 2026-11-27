@@ -150,7 +150,7 @@ fn help_csv_view() -> &'static str {
   f  Filter column | F  Clear filter | Ctrl-F  Clear all
   a  Add row | d  Delete (confirm) | v  Visual select
   Shift+↓/↑  Extend visual | y  Yank | p  Paste
-  Esc  Cancel visual | :  Command mode
+  u  Undo | Ctrl-R  Redo | Esc  Cancel visual | :  Command mode
 
 "
 }
@@ -184,6 +184,8 @@ fn help_commands_core() -> &'static str {
   edit <path>     Open file in editor (creates if new)
   e <path>        Short for edit
   save            Save current file
+  undo / u        Undo in the focused editor, table or tree
+  redo / red      Redo in the focused editor, table or tree
   close           Close current tab
   tab-rename <n>  Rename tool tab
   shell           New shell tab

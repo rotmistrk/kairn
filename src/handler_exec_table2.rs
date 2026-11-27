@@ -58,6 +58,12 @@ pub static TABLE_PART2: &[ExecEntry] = &[
         handler: crate::handler_exec_edit::cmd_quit,
     },
     ExecEntry {
+        names: &["redo", "red"],
+        description: "Redo in the focused editor, table or tree",
+        requires_arg: false,
+        handler: crate::handler_undo::cmd_redo,
+    },
+    ExecEntry {
         names: &["remove-root"],
         description: "Remove workspace root",
         requires_arg: true,
@@ -182,6 +188,12 @@ pub static TABLE_PART2: &[ExecEntry] = &[
         description: "Show/hide tree panel",
         requires_arg: false,
         handler: crate::handler_exec_nav::cmd_toggle_tree,
+    },
+    ExecEntry {
+        names: &["undo", "u"],
+        description: "Undo in the focused editor, table or tree",
+        requires_arg: false,
+        handler: crate::handler_undo::cmd_undo,
     },
     ExecEntry {
         names: &["vsplit"],

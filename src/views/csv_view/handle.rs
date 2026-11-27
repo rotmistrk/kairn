@@ -23,6 +23,7 @@ pub fn handle_csv_event(view: &mut CsvView, event: &Event) -> HandleResult {
         KeyCode::Char('k') if key.modifiers().ctrl() => handle_scale_key(view, 'k'),
         KeyCode::Char('K') if key.modifiers().ctrl() => handle_scale_key(view, 'K'),
         KeyCode::Char('f') if key.modifiers().ctrl() => handle_clear_all_filters(view),
+        KeyCode::Char('r') if key.modifiers().ctrl() => view.apply_redo(),
         _ => {
             if let Some(r) = handle_csv_nav_or_action(view, key) {
                 return r;
@@ -62,6 +63,7 @@ fn handle_csv_nav_or_action(view: &mut CsvView, key: &KeyEvent) -> Option<Handle
         KeyCode::Char('v') => row_ops::handle_toggle_visual(view),
         KeyCode::Char('y') => row_ops::handle_yank(view),
         KeyCode::Char('p') => row_ops::handle_paste(view),
+        KeyCode::Char('u') => view.apply_undo(),
         KeyCode::Esc => return Some(handle_esc(view)),
         KeyCode::Char(':') => view.group.put_command(CM_COMMAND_MODE, None),
         _ => return None,
@@ -135,11 +137,12 @@ fn commit_cell(view: &mut CsvView, text: &str) {
     if data_idx >= view.rows.len() {
         return;
     }
+    view.save_undo_point();
     while view.rows[data_idx].len() <= view.cursor_col {
         view.rows[data_idx].push(String::new());
     }
     view.rows[data_idx][view.cursor_col] = text.to_string();
-    view.dirty = true;
+    view.data_changed();
     if view.cursor_row + 1 < view.visible_rows.len() {
         view.cursor_row += 1;
         ensure_visible(view);
