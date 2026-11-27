@@ -3,7 +3,7 @@
 use txv_core::message::Message;
 
 use super::ResultsView;
-use crate::task_progress::TaskProgress;
+use crate::task_progress::{TaskKind, TaskProgress};
 
 impl ResultsView {
     /// Move results the worker produced since the last tick into the view.
@@ -19,7 +19,11 @@ impl ResultsView {
         let done = task.is_done();
         let (entries, error) = task.poll();
         if let Some(e) = error {
-            let msg = Message::error("grep", e);
+            let origin = match self.kind {
+                TaskKind::Search => "grep",
+                TaskKind::Build => "build",
+            };
+            let msg = Message::error(origin, e);
             self.state
                 .put_command(txv_widgets::CM_STATUS_MESSAGE, Some(Box::new(msg)));
         }
@@ -33,8 +37,8 @@ impl ResultsView {
         }
     }
 
-    /// Progress of the owned search, for the status line and the tab badge.
-    pub fn task_progress(&self) -> Option<TaskProgress> {
-        self.task.as_ref().map(|t| t.progress())
+    /// Progress of the owned task and what kind it is, for the status line and the tab badge.
+    pub fn task_status(&self) -> Option<(TaskProgress, TaskKind)> {
+        self.task.as_ref().map(|t| (t.progress(), self.kind))
     }
 }

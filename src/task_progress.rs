@@ -12,6 +12,15 @@ pub enum TaskState {
     Stopped,
 }
 
+/// What a background task does; decides how its progress reads.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum TaskKind {
+    /// grep / replace: matches found in lines checked.
+    Search,
+    /// build / test / run: output lines and the exit code.
+    Build,
+}
+
 /// Counters of a background task at one moment.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct TaskProgress {
@@ -19,6 +28,7 @@ pub struct TaskProgress {
     matches: u64,
     lines: u64,
     elapsed: Duration,
+    exit_code: Option<i32>,
 }
 
 impl TaskProgress {
@@ -28,14 +38,24 @@ impl TaskProgress {
             matches,
             lines,
             elapsed,
+            exit_code: None,
         }
+    }
+
+    /// The process exit code of a finished build.
+    pub fn with_exit_code(self, exit_code: Option<i32>) -> Self {
+        Self { exit_code, ..self }
+    }
+
+    pub fn exit_code(&self) -> Option<i32> {
+        self.exit_code
     }
 
     pub fn state(&self) -> TaskState {
         self.state
     }
 
-    /// Results found so far.
+    /// Results found so far (a build: output lines).
     pub fn matches(&self) -> u64 {
         self.matches
     }

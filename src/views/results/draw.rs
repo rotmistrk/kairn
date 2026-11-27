@@ -4,7 +4,7 @@ use txv_core::cell::Style;
 use txv_core::palette::{palette, StyleId};
 
 use super::ResultsView;
-use crate::task_format::status_text;
+use crate::task_format::{is_failure, status_text};
 use crate::task_progress::TaskState;
 
 impl ResultsView {
@@ -42,12 +42,7 @@ impl ResultsView {
                 normal
             };
             self.state.buffer_mut().hline(0, y, w, ' ', style);
-            let path_str = entry
-                .path
-                .strip_prefix(&self.root)
-                .unwrap_or(&entry.path)
-                .to_string_lossy();
-            let loc = format!("{}:{}:", path_str, entry.line + 1);
+            let loc = format!("{}:{}:", self.roots.display(&entry.path), entry.line + 1);
             self.state.buffer_mut().print(
                 0,
                 y,
@@ -75,13 +70,13 @@ impl ResultsView {
 
     /// Status text and its style: from the owned search, else from `done` (builds, LSP lists).
     fn status(&self) -> (String, StyleId) {
-        if let Some(p) = self.task_progress() {
+        if let Some((p, kind)) = self.task_status() {
             let style = match p.state() {
                 TaskState::Running | TaskState::Stopped => StyleId::StateWarning,
-                TaskState::Done if p.matches() == 0 => StyleId::StateError,
+                TaskState::Done if is_failure(&p, kind) => StyleId::StateError,
                 TaskState::Done => StyleId::StateSuccess,
             };
-            return (status_text(&p), style);
+            return (status_text(&p, kind), style);
         }
         if !self.done {
             (

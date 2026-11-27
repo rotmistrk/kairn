@@ -2,38 +2,61 @@
 
 use std::time::Duration;
 
-use crate::task_progress::{TaskProgress, TaskState};
+use crate::task_progress::{TaskKind, TaskProgress, TaskState};
 
-/// Tab badge while the task runs: spinner, elapsed time, matches / lines
-/// checked. `None` once it has ended (the view's status line has the totals).
-pub fn badge_text(p: &TaskProgress, spinner: char) -> Option<String> {
-    (p.state() == TaskState::Running).then(|| {
-        format!(
-            " {spinner} {} {}/{}",
-            elapsed(p.elapsed()),
-            compact(p.matches()),
-            compact(p.lines())
-        )
+/// Tab badge while the task runs: spinner, elapsed time, and matches / lines
+/// checked (search) or output lines (build). `None` once it has ended (the
+/// view's status line has the totals).
+pub fn badge_text(p: &TaskProgress, kind: TaskKind, spinner: char) -> Option<String> {
+    if p.state() != TaskState::Running {
+        return None;
+    }
+    let time = elapsed(p.elapsed());
+    Some(match kind {
+        TaskKind::Search => format!(" {spinner} {time} {}/{}", compact(p.matches()), compact(p.lines())),
+        TaskKind::Build => format!(" {spinner} {time} {}", compact(p.matches())),
     })
 }
 
 /// One-line summary for the view's status line.
-pub fn status_text(p: &TaskProgress) -> String {
+pub fn status_text(p: &TaskProgress, kind: TaskKind) -> String {
+    match kind {
+        TaskKind::Search => search_status(p),
+        TaskKind::Build => build_status(p),
+    }
+}
+
+fn search_status(p: &TaskProgress) -> String {
+    let time = elapsed(p.elapsed());
     let counts = format!(
-        "{} matches in {} lines ({})",
+        "{} matches in {} lines ({time})",
         grouped(p.matches()),
-        grouped(p.lines()),
-        elapsed(p.elapsed())
+        grouped(p.lines())
     );
     match p.state() {
         TaskState::Running => format!("⟳ Searching… {counts}   Ctrl-C: stop"),
-        TaskState::Done if p.matches() == 0 => format!(
-            "✗ No matches in {} lines ({})",
-            grouped(p.lines()),
-            elapsed(p.elapsed())
-        ),
+        TaskState::Done if p.matches() == 0 => format!("✗ No matches in {} lines ({time})", grouped(p.lines())),
         TaskState::Done => format!("✓ {counts}"),
         TaskState::Stopped => format!("■ Stopped: {counts}"),
+    }
+}
+
+fn build_status(p: &TaskProgress) -> String {
+    let output = format!("{} lines of output ({})", grouped(p.matches()), elapsed(p.elapsed()));
+    match (p.state(), p.exit_code()) {
+        (TaskState::Running, _) => format!("⟳ Running… {output}   Ctrl-C: stop"),
+        (TaskState::Stopped, _) => format!("■ Stopped: {output}"),
+        (TaskState::Done, Some(0)) => format!("✓ Exit 0: {output}"),
+        (TaskState::Done, Some(code)) => format!("✗ Exit {code}: {output}"),
+        (TaskState::Done, None) => format!("✗ Failed: {output}"),
+    }
+}
+
+/// Whether the ended task should read as a failure (red status line).
+pub fn is_failure(p: &TaskProgress, kind: TaskKind) -> bool {
+    match kind {
+        TaskKind::Search => p.state() == TaskState::Done && p.matches() == 0,
+        TaskKind::Build => p.state() == TaskState::Done && p.exit_code() != Some(0),
     }
 }
 

@@ -14,10 +14,12 @@ use std::time::{Duration, Instant};
 
 use fixtures::tabs::desktop;
 use helpers::TestHarness;
+use kairn::root_paths::RootPaths;
 use kairn::slots::SlotId;
 use kairn::task_format::grouped;
 use kairn::task_handle::TaskHandle;
 use kairn::task_output::TaskOutput;
+use kairn::task_progress::TaskKind;
 use kairn::views::results::{ResultEntry, ResultsView};
 use txv_core::event::{KeyCode, KeyMod};
 
@@ -82,7 +84,8 @@ fn wait_for_screen(h: &mut TestHarness, text: &str) {
 /// Open a results tab fed by a TaskOutput the test controls, focused.
 fn manual_search(h: &mut TestHarness, root: &Path) -> Arc<TaskOutput> {
     let out = TaskOutput::new();
-    let view = ResultsView::for_task("grep:manual", root, TaskHandle::new(out.clone()));
+    let roots = RootPaths::from_paths(vec![root.to_path_buf()]);
+    let view = ResultsView::for_task("grep:manual", roots, TaskHandle::new(out.clone()), TaskKind::Search);
     desktop(h).insert_tab(SlotId::Tools as usize, "grep:manual", Box::new(view));
     key(h, KeyCode::F(4), KeyMod::default());
     out

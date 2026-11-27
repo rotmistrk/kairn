@@ -11,18 +11,14 @@ use crate::commands::*;
 use crate::handler_badges::{auto_close_exited_terminals, sync_dirty_badges, sync_root_badges, sync_tab_titles};
 use crate::handler_badges_pty::sync_pty_badges;
 use crate::handler_badges_task::sync_task_badges;
-use crate::handler_build::{
-    handle_build, handle_next_error, handle_prev_error, handle_run, handle_test, handle_test_at_cursor,
-    handle_test_file,
-};
+use crate::handler_build::{handle_build, handle_run, handle_test, handle_test_at_cursor, handle_test_file};
+use crate::handler_build_errors::{handle_next_error, handle_prev_error};
 use crate::handler_clipboard::{handle_clipboard_commands, update_problems_view};
 use crate::handler_close::{handle_app_quit, handle_file_closed, handle_save_all, handle_tab_close};
 use crate::handler_confirm::{handle_confirm_response, handle_set_confirm_context};
 use crate::handler_context::{broadcast_context, handle_cursor_moved, update_window_title};
 use crate::handler_diff_view::{handle_diff_exit, handle_diff_open_view, handle_diff_revert};
-use crate::handler_drain::{
-    drain_build, handle_todo_action, open_todo_note, refresh_plugins, save_todo_note, update_todo_note,
-};
+use crate::handler_drain::{handle_todo_action, open_todo_note, refresh_plugins, save_todo_note, update_todo_note};
 use crate::handler_exec::handle_execute_command;
 use crate::handler_exec_nav::handle_file_finder_open;
 use crate::handler_git::{
@@ -79,7 +75,6 @@ fn run_background_tasks(ctx: &mut CommandContext, state: &mut AppState) {
         let sink = ctx.sink().clone();
         poll_lsp(state, &sink);
     }
-    drain_build(ctx, state);
     drain_mcp(ctx, state);
     drain_renames(ctx, state);
     auto_close_exited_terminals(ctx, state);

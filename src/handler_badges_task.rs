@@ -1,5 +1,5 @@
-//! Running-search badges: spinner, elapsed time and matches / lines checked
-//! on tool tabs whose view owns a background search (grep, replace).
+//! Running-task badges: spinner, elapsed time and progress counts on tool
+//! tabs whose view owns a background task (grep, replace, build).
 
 use txv_core::program::CommandContext;
 use txv_core::view::View;
@@ -10,7 +10,7 @@ use crate::desktop::SlotId;
 use crate::handler::{downcast_desktop, AppState};
 use crate::spinner::spinner_frame;
 use crate::task_format::badge_text;
-use crate::task_progress::TaskProgress;
+use crate::task_progress::{TaskKind, TaskProgress};
 use crate::views::results::ResultsView;
 use crate::views::search_replace::SearchReplaceView;
 
@@ -24,15 +24,15 @@ pub fn sync_task_badges(ctx: &mut CommandContext, state: &AppState) {
         return;
     };
     for i in 0..panel.tab_count() {
-        let Some(progress) = panel.view_at_mut(i).and_then(task_progress_of) else {
+        let Some((progress, kind)) = panel.view_at_mut(i).and_then(task_status_of) else {
             continue;
         };
-        apply_task_badge(panel, i, &progress, spinner);
+        apply_task_badge(panel, i, badge_text(&progress, kind, spinner));
     }
 }
 
-fn apply_task_badge(panel: &mut TabPanel, i: usize, progress: &TaskProgress, spinner: char) {
-    match badge_text(progress, spinner) {
+fn apply_task_badge(panel: &mut TabPanel, i: usize, badge: Option<String>) {
+    match badge {
         Some(text) => {
             let style = app_palette().badge().busy();
             panel.bar_mut().set_badge_styled(i, Some(text), Some(style));
@@ -41,12 +41,12 @@ fn apply_task_badge(panel: &mut TabPanel, i: usize, progress: &TaskProgress, spi
     }
 }
 
-/// Progress of the search a view owns, if it is a view that owns one.
-fn task_progress_of(view: &mut dyn View) -> Option<TaskProgress> {
+/// Progress of the task a view owns, if it is a view that owns one.
+fn task_status_of(view: &mut dyn View) -> Option<(TaskProgress, TaskKind)> {
     let any = view.as_any_mut()?;
     if let Some(rv) = any.downcast_ref::<ResultsView>() {
-        return rv.task_progress();
+        return rv.task_status();
     }
     any.downcast_ref::<SearchReplaceView>()
-        .and_then(SearchReplaceView::task_progress)
+        .and_then(SearchReplaceView::task_status)
 }

@@ -21,7 +21,10 @@ impl SearchReplaceView {
 
     fn draw_header(&mut self, w: u16) {
         let applied = self.matches.iter().filter(|m| m.2).count();
-        let search = self.task_progress().map(|p| status_text(&p)).unwrap_or_default();
+        let search = self
+            .task_status()
+            .map(|(p, kind)| status_text(&p, kind))
+            .unwrap_or_default();
         let header = format!(
             " /{}/{}/ {applied}/{} applied   {search}   [Enter n A q]",
             self.pattern,
@@ -46,8 +49,7 @@ impl SearchReplaceView {
         } else {
             Style::default()
         };
-        let rel = m.0.path.strip_prefix(&self.root).unwrap_or(&m.0.path);
-        let prefix = format!("{}:{}: ", rel.display(), m.0.line + 1);
+        let prefix = format!("{}:{}: ", self.roots.display(&m.0.path), m.0.line + 1);
         let text = if m.2 {
             format!("{prefix}✓ {}", m.1)
         } else {

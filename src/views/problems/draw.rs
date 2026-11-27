@@ -85,7 +85,6 @@ fn draw_entries(view: &mut ProblemsView, w: u16, h: usize) {
     let base = palette();
     let normal = base.style(StyleId::Text);
     let cursor_style = base.style(StyleId::CursorFocused);
-    let root_str = view.root.to_string_lossy();
 
     let mut y: usize = 0;
     let mut idx = view.scroll;
@@ -98,12 +97,7 @@ fn draw_entries(view: &mut ProblemsView, w: u16, h: usize) {
         };
         let entry = &view.entries[idx];
 
-        let path_str = entry.path.to_string_lossy();
-        let rel = path_str
-            .strip_prefix(root_str.as_ref())
-            .and_then(|s| s.strip_prefix('/'))
-            .unwrap_or(&path_str);
-        let prefix = format!(" {}:{} ", rel, entry.line + 1);
+        let prefix = format!(" {}:{} ", view.roots.display(&entry.path), entry.line + 1);
 
         if selected {
             y += draw_expanded(&mut view.state, entry, &prefix, style, w, y, h);

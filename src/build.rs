@@ -1,90 +1,129 @@
 //! Build/test async runner — spawns shell command, parses errors into TaskOutput.
 
-use std::io::{BufRead, BufReader};
+use std::io::{BufRead, BufReader, Read};
+#[cfg(unix)]
+use std::os::unix::process::CommandExt;
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
 use std::sync::Arc;
+use std::thread::{self, JoinHandle};
+use std::time::{Duration, Instant};
 
 use txv_core::run::Waker;
 
+use crate::build_signal::{signal_group, Signal};
 use crate::task_output::TaskOutput;
 use crate::views::results::ResultEntry;
 
-/// A parsed error location from build output (kept for backward compat).
-#[derive(Debug, Clone, PartialEq)]
-pub struct ErrorLocation {
-    pub(crate) file: String,
-    pub(crate) line: u32,
-    pub(crate) col: u32,
-    pub(crate) message: String,
-}
+/// How long a stopped build gets to exit on SIGTERM before SIGKILL.
+const TERM_GRACE: Duration = Duration::from_secs(2);
+/// How often the build thread checks for exit or cancellation.
+const POLL: Duration = Duration::from_millis(20);
 
 /// Spawn an async build/test command. Parses output lines for errors.
 /// Returns immediately; results accumulate in the returned TaskOutput.
-pub fn run_async(cmd: &str, root: &Path, waker: Waker) -> Arc<TaskOutput> {
-    let state = TaskOutput::new();
-    let state_clone = state.clone();
+/// Cancelling the output stops the command and everything it started.
+pub fn run_async(cmd: &str, root: &Path, waker: Waker) -> Result<Arc<TaskOutput>, String> {
+    let out = TaskOutput::new();
+    let worker_out = out.clone();
     let cmd = cmd.to_string();
     let root = root.to_path_buf();
-
-    std::thread::spawn(move || {
-        run_inner(&cmd, &root, &state_clone, &waker);
-    });
-
-    state
+    thread::Builder::new()
+        .name("build".to_string())
+        .spawn(move || run_inner(&cmd, &root, &worker_out, &waker))
+        .map_err(|e| format!("cannot start build thread: {e}"))?;
+    Ok(out)
 }
 
-fn run_inner(cmd: &str, root: &PathBuf, state: &Arc<TaskOutput>, waker: &Waker) {
-    let child = Command::new("sh")
+fn run_inner(cmd: &str, root: &Path, out: &Arc<TaskOutput>, waker: &Waker) {
+    let mut command = Command::new("sh");
+    command
         .arg("-c")
         .arg(cmd)
         .current_dir(root)
         .stdout(Stdio::piped())
-        .stderr(Stdio::piped())
-        .spawn();
-
-    let mut child = match child {
-        Ok(c) => c,
-        Err(e) => {
-            state.set_error(format!("Failed to spawn: {e}"));
-            state.mark_done();
-            waker.wake();
-            return;
+        .stderr(Stdio::piped());
+    // Own process group, so stopping reaches the tools the shell started.
+    #[cfg(unix)]
+    command.process_group(0);
+    match command.spawn() {
+        Ok(mut child) => {
+            let readers = spawn_readers(&mut child, root, out, waker);
+            let exit = wait_or_stop(&mut child, out);
+            if let Some(code) = exit {
+                out.set_exit_code(code);
+            }
+            finish_readers(readers, out);
         }
-    };
-
-    collect_output(&mut child, root, state, waker);
-
-    let exit_code = child.wait().map(|s| s.code().unwrap_or(-1)).unwrap_or(-1);
-    state.set_exit_code(exit_code);
-    state.mark_done();
+        Err(e) => out.set_error(format!("Failed to spawn: {e}")),
+    }
+    out.mark_done();
     waker.wake();
 }
 
-#[allow(clippy::ptr_arg)]
-fn collect_output(child: &mut std::process::Child, root: &PathBuf, state: &Arc<TaskOutput>, waker: &Waker) {
-    let stdout = child.stdout.take();
-    let stderr = child.stderr.take();
-
-    let state2 = state.clone();
-    let root2 = root.clone();
-    let waker2 = waker.clone();
-    let stderr_handle = stderr.map(|se| {
-        std::thread::spawn(move || {
-            read_lines(se, &root2, &state2, &waker2);
+/// Read stdout and stderr on their own threads.
+fn spawn_readers(child: &mut Child, root: &Path, out: &Arc<TaskOutput>, waker: &Waker) -> Vec<JoinHandle<()>> {
+    let streams: Vec<Box<dyn Read + Send>> = [
+        child.stdout.take().map(|s| Box::new(s) as Box<dyn Read + Send>),
+        child.stderr.take().map(|s| Box::new(s) as Box<dyn Read + Send>),
+    ]
+    .into_iter()
+    .flatten()
+    .collect();
+    streams
+        .into_iter()
+        .filter_map(|stream| {
+            let (root, out, waker) = (root.to_path_buf(), out.clone(), waker.clone());
+            thread::Builder::new()
+                .name("build-output".to_string())
+                .spawn(move || read_lines(stream, &root, &out, &waker))
+                .map_err(|e| log::warn!("build: cannot start output reader: {e}"))
+                .ok()
         })
-    });
+        .collect()
+}
 
-    if let Some(so) = stdout {
-        read_lines(so, root, state, waker);
-    }
-
-    if let Some(h) = stderr_handle {
-        let _ = h.join();
+/// Wait for the build to exit; stop its process group once cancelled.
+/// Returns the exit code (None when killed by a signal).
+fn wait_or_stop(child: &mut Child, out: &TaskOutput) -> Option<i32> {
+    let mut terminated_at: Option<Instant> = None;
+    loop {
+        match child.try_wait() {
+            Ok(Some(status)) => return status.code(),
+            Ok(None) => {}
+            Err(e) => {
+                log::warn!("build: waiting for process {}: {e}", child.id());
+                return None;
+            }
+        }
+        if out.is_cancelled() {
+            match terminated_at {
+                None => {
+                    signal_group(child, Signal::Term);
+                    terminated_at = Some(Instant::now());
+                }
+                Some(t) if t.elapsed() >= TERM_GRACE => signal_group(child, Signal::Kill),
+                Some(_) => {}
+            }
+        }
+        thread::sleep(POLL);
     }
 }
 
-fn read_lines<R: std::io::Read>(reader: R, root: &Path, state: &TaskOutput, waker: &Waker) {
+/// After a normal exit, wait for the readers so all output is in. After a
+/// stop, leave them: they end when the last process holding the pipes exits.
+fn finish_readers(readers: Vec<JoinHandle<()>>, out: &TaskOutput) {
+    if out.is_cancelled() {
+        return;
+    }
+    for reader in readers {
+        if reader.join().is_err() {
+            log::warn!("build: output reader panicked");
+        }
+    }
+}
+
+fn read_lines<R: Read>(reader: R, root: &Path, state: &TaskOutput, waker: &Waker) {
     let reader = BufReader::new(reader);
     let mut batch: Vec<ResultEntry> = Vec::with_capacity(16);
 

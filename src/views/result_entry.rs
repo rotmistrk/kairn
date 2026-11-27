@@ -20,4 +20,9 @@ impl ResultEntry {
             text: text.into(),
         }
     }
+
+    /// The output or matching line shown for this entry.
+    pub fn text(&self) -> &str {
+        &self.text
+    }
 }

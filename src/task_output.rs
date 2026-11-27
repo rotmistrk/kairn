@@ -89,6 +89,7 @@ impl TaskOutput {
             self.lines.load(Ordering::Relaxed),
             self.elapsed(),
         )
+        .with_exit_code(self.exit_code())
     }
 
     fn elapsed(&self) -> Duration {

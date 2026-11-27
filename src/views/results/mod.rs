@@ -7,14 +7,16 @@
 mod draw;
 mod task;
 
-use std::path::{Path, PathBuf};
+use std::path::Path;
 
 use txv_core::prelude::*;
 use txv_widgets::tiled_workspace::commands::CM_TW_FOCUS_PANEL;
 
 use crate::commands::{OpenFileRequest, CM_OPEN_FILE, CM_TAB_CLOSE};
 use crate::open_files::file_key;
+use crate::root_paths::RootPaths;
 use crate::task_handle::TaskHandle;
+use crate::task_progress::TaskKind;
 
 use super::list_window::ListWindow;
 pub use super::result_entry::ResultEntry;
@@ -27,53 +29,50 @@ pub struct ResultsView {
     cursor: usize,
     scroll: usize,
     title: String,
-    root: PathBuf,
+    /// Workspace roots: how locations are shown (`rootName:path` with several).
+    roots: RootPaths,
     done: bool,
-    /// The search feeding this view, if it owns one (grep).
+    /// The task feeding this view, if it owns one (grep, build).
     task: Option<TaskHandle>,
+    kind: TaskKind,
 }
 
 impl ResultsView {
     pub fn new(title: &str, entries: Vec<ResultEntry>) -> Self {
-        Self::build(title, PathBuf::new(), entries, None)
-    }
-
-    /// Create an empty view in searching state, fed through `append` (builds).
-    pub fn searching(title: &str, root: &Path) -> Self {
-        let mut view = Self::build(title, root.to_path_buf(), Vec::new(), None);
-        view.done = false;
-        view
+        Self::build(title, RootPaths::default(), entries, None)
     }
 
     /// Create an empty view that owns `task` and shows its results as they arrive.
-    pub fn for_task(title: &str, root: &Path, task: TaskHandle) -> Self {
-        let mut view = Self::build(title, root.to_path_buf(), Vec::new(), Some(task));
+    pub fn for_task(title: &str, roots: RootPaths, task: TaskHandle, kind: TaskKind) -> Self {
+        let mut view = Self::build(title, roots, Vec::new(), Some(task));
         view.done = false;
+        view.kind = kind;
         view
     }
 
-    fn build(title: &str, root: PathBuf, entries: Vec<ResultEntry>, task: Option<TaskHandle>) -> Self {
+    fn build(title: &str, roots: RootPaths, entries: Vec<ResultEntry>, task: Option<TaskHandle>) -> Self {
         Self {
             state: ViewState::default(),
             entries,
             cursor: 0,
             scroll: 0,
             title: title.to_string(),
-            root,
+            roots,
             done: true,
             task,
+            kind: TaskKind::Search,
         }
     }
 
-    pub fn with_root(mut self, root: &Path) -> Self {
-        self.root = root.to_path_buf();
-        normalize_under_root(&mut self.entries, &self.root);
+    pub fn with_roots(mut self, roots: RootPaths) -> Self {
+        self.roots = roots;
+        normalize_outside_roots(&mut self.entries, &self.roots);
         self
     }
 
     /// Append entries from a background task. Mark done when it completes.
     pub fn append(&mut self, mut entries: Vec<ResultEntry>, done: bool) {
-        normalize_under_root(&mut entries, &self.root);
+        normalize_outside_roots(&mut entries, &self.roots);
         self.entries.extend(entries);
         self.done = done;
         self.state.mark_dirty();
@@ -155,14 +154,15 @@ impl ResultsView {
     }
 }
 
-/// Rewrite entry paths that are not under `root` to their canonical form, so
-/// the relative display works however the path was spelled (symlinks,
-/// /var vs /private/var). Entries already under root are left untouched.
-fn normalize_under_root(entries: &mut [ResultEntry], root: &Path) {
-    if root.as_os_str().is_empty() {
+/// Rewrite entry paths that are under no root to their canonical form, so
+/// the root-relative display works however the path was spelled (symlinks,
+/// /var vs /private/var). Entries already under a root are left untouched.
+fn normalize_outside_roots(entries: &mut [ResultEntry], roots: &RootPaths) {
+    if roots.paths().next().is_none() {
         return;
     }
-    for entry in entries.iter_mut().filter(|e| !e.path.starts_with(root)) {
+    let outside = |p: &Path| !roots.paths().any(|r| p.starts_with(r));
+    for entry in entries.iter_mut().filter(|e| outside(&e.path)) {
         entry.path = file_key(&entry.path);
     }
 }
@@ -185,7 +185,12 @@ impl View for ResultsView {
                 HandleResult::Ignored
             }
             Event::Key(key) => self.handle_key(key),
-            _ => HandleResult::Ignored,
+            _ => {
+                if self.roots.update_from(event) {
+                    self.state.mark_dirty();
+                }
+                HandleResult::Ignored
+            }
         }
     }
 }

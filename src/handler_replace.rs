@@ -12,6 +12,7 @@ use crate::handler::{downcast_desktop, AppState};
 use crate::handler_evict::try_insert_tab;
 use crate::handler_exec_edit::push_status;
 use crate::handler_grep::start_search;
+use crate::root_paths::RootPaths;
 use crate::views::search_replace::SearchReplaceView;
 
 pub(crate) fn cmd_replace(ctx: &mut CommandContext, state: &mut AppState, arg: &str) {
@@ -30,7 +31,7 @@ pub(crate) fn cmd_replace(ctx: &mut CommandContext, state: &mut AppState, arg: &
             return;
         }
     };
-    let view = SearchReplaceView::new(&pattern, re, &replacement, state.root_dir(), task);
+    let view = SearchReplaceView::new(&pattern, re, &replacement, RootPaths::from_roots(state.roots()), task);
     let sink = ctx.sink().clone();
     if let Some(desktop) = downcast_desktop(ctx.desktop_mut()) {
         let title = format!("replace:{pattern}");

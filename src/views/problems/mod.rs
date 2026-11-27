@@ -13,6 +13,7 @@ use txv_widgets::tiled_workspace::commands::CM_TW_FOCUS_PANEL;
 
 use crate::commands::{OpenFileRequest, CM_OPEN_FILE, CM_TAB_CLOSE};
 use crate::lsp::diagnostics::{Diagnostic, Severity};
+use crate::root_paths::RootPaths;
 use crate::views::list_window::ListWindow;
 
 use draw::Entry;
@@ -25,7 +26,10 @@ pub struct ProblemsView {
     entries: Vec<Entry>,
     cursor: usize,
     scroll: usize,
+    /// Primary root: MCP output stays relative to it.
     root: PathBuf,
+    /// Workspace roots: how locations are shown (`rootName:path` with several).
+    roots: RootPaths,
 }
 
 impl ProblemsView {
@@ -37,7 +41,13 @@ impl ProblemsView {
             cursor: 0,
             scroll: 0,
             root: root.to_path_buf(),
+            roots: RootPaths::from_paths(vec![root.to_path_buf()]),
         }
+    }
+
+    pub fn with_roots(mut self, roots: RootPaths) -> Self {
+        self.roots = roots;
+        self
     }
 
     /// Update diagnostics for a file URI. Called by the handler.
@@ -133,7 +143,12 @@ impl View for ProblemsView {
     fn handle(&mut self, event: &Event) -> HandleResult {
         match event {
             Event::Key(key) => self.handle_key(key),
-            _ => HandleResult::Ignored,
+            _ => {
+                if self.roots.update_from(event) {
+                    self.state.mark_dirty();
+                }
+                HandleResult::Ignored
+            }
         }
     }
 }

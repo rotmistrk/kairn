@@ -1,10 +1,10 @@
 //! Data payload for CM_ROOTS_CHANGED broadcast.
 
-use std::path::{PathBuf, MAIN_SEPARATOR};
+use std::path::PathBuf;
 
 use txv_core::cell::Color;
-use txv_core::disambiguate::{disambiguate, Side};
 
+use crate::root_paths::root_labels;
 use crate::workspace_roots::WorkspaceRoots;
 
 /// Payload for CM_ROOTS_CHANGED: paths + badge colors + disambiguated labels.
@@ -21,9 +21,7 @@ impl RootsChangedData {
     }
     pub fn from_roots(roots: &WorkspaceRoots) -> Self {
         let paths: Vec<PathBuf> = roots.paths().iter().map(|p| p.to_path_buf()).collect();
-        let path_strs: Vec<String> = paths.iter().map(|p| p.to_string_lossy().to_string()).collect();
-        let refs: Vec<&str> = path_strs.iter().map(|s| s.as_str()).collect();
-        let labels = disambiguate(&refs, MAIN_SEPARATOR, Side::Right);
+        let labels = root_labels(&paths);
         Self {
             paths,
             colors: roots.all().iter().map(|r| r.color()).collect(),

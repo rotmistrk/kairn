@@ -3,7 +3,7 @@
 use txv_core::message::Message;
 
 use super::SearchReplaceView;
-use crate::task_progress::TaskProgress;
+use crate::task_progress::{TaskKind, TaskProgress};
 
 impl SearchReplaceView {
     /// Turn matches found since the last tick into replacement previews.
@@ -28,7 +28,7 @@ impl SearchReplaceView {
     }
 
     /// Progress of the owned search, for the header and the tab badge.
-    pub fn task_progress(&self) -> Option<TaskProgress> {
-        Some(self.task.progress())
+    pub fn task_status(&self) -> Option<(TaskProgress, TaskKind)> {
+        Some((self.task.progress(), TaskKind::Search))
     }
 }

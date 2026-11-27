@@ -7,12 +7,11 @@ mod apply;
 mod draw;
 mod task;
 
-use std::path::{Path, PathBuf};
-
 use regex::Regex;
 use txv_core::prelude::*;
 
 use crate::commands::{OpenFileRequest, CM_OPEN_FILE, CM_TAB_CLOSE};
+use crate::root_paths::RootPaths;
 use crate::task_handle::TaskHandle;
 use crate::views::list_window::ListWindow;
 use crate::views::result_entry::ResultEntry;
@@ -30,14 +29,15 @@ pub struct SearchReplaceView {
     cursor: usize,
     scroll: usize,
     title: String,
-    root: PathBuf,
+    /// Workspace roots: how locations are shown (`rootName:path` with several).
+    roots: RootPaths,
     task: TaskHandle,
     done: bool,
 }
 
 impl SearchReplaceView {
     /// `task` searches for `re`; `pattern` is how the user typed it.
-    pub fn new(pattern: &str, re: Regex, replacement: &str, root: &Path, task: TaskHandle) -> Self {
+    pub fn new(pattern: &str, re: Regex, replacement: &str, roots: RootPaths, task: TaskHandle) -> Self {
         Self {
             state: ViewState::default(),
             matches: Vec::new(),
@@ -47,7 +47,7 @@ impl SearchReplaceView {
             cursor: 0,
             scroll: 0,
             title: format!("replace:{pattern}"),
-            root: root.to_path_buf(),
+            roots,
             task,
             done: false,
         }
@@ -140,7 +140,12 @@ impl View for SearchReplaceView {
                 HandleResult::Ignored
             }
             Event::Key(key) => self.handle_key(key),
-            _ => HandleResult::Ignored,
+            _ => {
+                if self.roots.update_from(event) {
+                    self.state.mark_dirty();
+                }
+                HandleResult::Ignored
+            }
         }
     }
 }

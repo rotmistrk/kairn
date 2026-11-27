@@ -14,6 +14,7 @@ use crate::handler_lsp_cmd::handle_lsp_command as handle_lsp_cmd;
 use crate::handler_open::{handle_edit_file, open_as_csv, toggle_view_mode};
 use crate::handler_script_util::fire_hooks_for_event;
 use crate::lsp::config_commands::format_lsp_status;
+use crate::root_paths::RootPaths;
 use crate::scripting::hooks::HookEvent;
 use crate::views::help::HelpView;
 use crate::views::problems::ProblemsView;
@@ -130,7 +131,7 @@ pub(crate) fn cmd_problems(ctx: &mut CommandContext, state: &mut AppState, _arg:
     let sink = ctx.sink().clone();
     if let Some(desktop) = downcast_desktop(ctx.desktop_mut()) {
         if !focus_tab_by_title(desktop, SlotId::Tools, "Problems") {
-            let problems = ProblemsView::new(state.root_dir());
+            let problems = ProblemsView::new(state.root_dir()).with_roots(RootPaths::from_roots(state.roots()));
             try_insert_tab(
                 desktop,
                 state,

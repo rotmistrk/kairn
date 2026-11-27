@@ -12,6 +12,7 @@ use crate::handler::{downcast_desktop, AppState};
 use crate::handler_evict::try_insert_tab;
 use crate::handler_open_titles::sync_titles_immediate;
 use crate::open_files::{file_key, focus_open_file};
+use crate::root_paths::RootPaths;
 use crate::views::results::{ResultEntry, ResultsView};
 /// Initial tab label — just the filename. `sync_tab_titles` will disambiguate.
 fn initial_title(path: &Path) -> String {
@@ -177,7 +178,7 @@ pub(crate) fn handle_show_results(ctx: &mut CommandContext, state: &mut AppState
     };
     let sink = ctx.sink().clone();
     if let Some(desktop) = downcast_desktop(ctx.desktop_mut()) {
-        let view = ResultsView::new(&title, entries).with_root(state.root_dir());
+        let view = ResultsView::new(&title, entries).with_roots(RootPaths::from_roots(state.roots()));
         try_insert_tab(desktop, state, &sink, SlotId::Tools, title, Box::new(view));
         desktop.focus_panel(SlotId::Tools as usize);
     }

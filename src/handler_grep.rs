@@ -13,7 +13,9 @@ use crate::grep::{grep_regex, parse_pattern};
 use crate::handler::{downcast_desktop, AppState};
 use crate::handler_evict::try_insert_tab;
 use crate::handler_exec_edit::push_status;
+use crate::root_paths::RootPaths;
 use crate::task_handle::TaskHandle;
+use crate::task_progress::TaskKind;
 use crate::views::results::ResultsView;
 
 /// Start a search for `re` over all workspace roots, owned by the returned handle.
@@ -32,7 +34,7 @@ pub(crate) fn open_grep_tab(ctx: &mut CommandContext, state: &mut AppState, arg:
         }
     };
     let title = format!("grep:{}", arg.trim());
-    let view = ResultsView::for_task(&title, state.root_dir(), task);
+    let view = ResultsView::for_task(&title, RootPaths::from_roots(state.roots()), task, TaskKind::Search);
     let sink = ctx.sink().clone();
     if let Some(desktop) = downcast_desktop(ctx.desktop_mut()) {
         try_insert_tab(desktop, state, &sink, SlotId::Tools, title, Box::new(view));

@@ -1,54 +1,40 @@
-use std::path::PathBuf;
-use std::sync::Arc;
+//! Build-related state: which results tab holds the latest build, and where
+//! next-error / prev-error are in it.
+//!
+//! The build itself belongs to its results tab (like a grep); the errors are
+//! read from that tab, so there is one list, gone when the tab is closed.
 
-use crate::build::ErrorLocation;
-use crate::task_output::TaskOutput;
-
-/// Build-related state (errors, navigation index, pending task).
+/// Latest build/test results tab and the error navigation position.
 pub(crate) struct BuildState {
-    errors: Vec<ErrorLocation>,
-    error_idx: usize,
-    pending: Option<(String, Arc<TaskOutput>, PathBuf)>,
+    results_title: Option<String>,
+    /// Error last jumped to; None until the first :next-error / :prev-error.
+    error_idx: Option<usize>,
 }
 
 impl BuildState {
     pub(crate) fn new() -> Self {
         Self {
-            errors: Vec::new(),
-            error_idx: 0,
-            pending: None,
+            results_title: None,
+            error_idx: None,
         }
     }
 
-    pub(crate) fn errors(&self) -> &[ErrorLocation] {
-        &self.errors
+    /// Title of the tools tab showing the latest build or test run.
+    pub(crate) fn results_title(&self) -> Option<&str> {
+        self.results_title.as_deref()
     }
 
-    pub(crate) fn errors_mut(&mut self) -> &mut Vec<ErrorLocation> {
-        &mut self.errors
+    /// A new run: its tab becomes the error list, navigation restarts.
+    pub(crate) fn start(&mut self, title: &str) {
+        self.results_title = Some(title.to_string());
+        self.error_idx = None;
     }
 
-    pub(crate) fn error_idx(&self) -> usize {
+    pub(crate) fn error_idx(&self) -> Option<usize> {
         self.error_idx
     }
 
     pub(crate) fn set_error_idx(&mut self, idx: usize) {
-        self.error_idx = idx;
-    }
-
-    pub(crate) fn pending(&self) -> &Option<(String, Arc<TaskOutput>, PathBuf)> {
-        &self.pending
-    }
-
-    pub(crate) fn pending_mut(&mut self) -> &mut Option<(String, Arc<TaskOutput>, PathBuf)> {
-        &mut self.pending
-    }
-
-    pub(crate) fn take_pending(&mut self) -> Option<(String, Arc<TaskOutput>, PathBuf)> {
-        self.pending.take()
-    }
-
-    pub(crate) fn set_pending(&mut self, val: Option<(String, Arc<TaskOutput>, PathBuf)>) {
-        self.pending = val;
+        self.error_idx = Some(idx);
     }
 }

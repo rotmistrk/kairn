@@ -191,7 +191,8 @@ fn help_commands_core() -> &'static str {
   struct          Switch to structured view (JSON/CSV/TSV)
   text            Switch to plain text editor
   tab             Open current file as CSV/TSV table
-  build           Run build command
+  build           Run build command in the Build tab; Ctrl-C there stops
+                  it, closing the tab or building again stops the old run
   run             Run project
   test            Run tests
   test-file       Test current file

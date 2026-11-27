@@ -1,13 +1,19 @@
 //! Build/run/test command handlers — async execution with ResultsView output.
 
+use txv_core::message::Message;
 use txv_core::program::CommandContext;
+use txv_core::run::Waker;
+use txv_core::view::EventSink;
+use txv_widgets::tiled_workspace::TiledWorkspace;
 
 use crate::build;
-use crate::commands::{OpenFileRequest, CM_OPEN_FILE_FOCUS};
 use crate::desktop::{close_tab_by_title, SlotId};
 use crate::handler::{downcast_desktop, AppState};
 use crate::handler_evict::try_insert_tab;
 use crate::open_files::active_file;
+use crate::root_paths::RootPaths;
+use crate::task_handle::TaskHandle;
+use crate::task_progress::TaskKind;
 use crate::views::editor::EditorView;
 use crate::views::results::ResultsView;
 use crate::views::terminal::new_shell_with_command;
@@ -80,24 +86,36 @@ pub fn handle_test_at_cursor(ctx: &mut CommandContext, state: &mut AppState) {
     spawn_task(ctx, state, &cmd, "Test");
 }
 
-/// Spawn an async build/test task and open a ResultsView.
+/// :build / :test variants: start `cmd` in its results tab, report failures.
 fn spawn_task(ctx: &mut CommandContext, state: &mut AppState, cmd: &str, title: &str) {
     let sink = ctx.sink().clone();
-    let Some(waker) = state.ui().waker().clone() else {
+    let Some(desktop) = downcast_desktop(ctx.desktop_mut()) else {
         return;
     };
-    let root = state.root_dir().clone();
-    let task = build::run_async(cmd, &root, waker);
-    state.build_mut().set_pending(Some((title.to_string(), task, root)));
-    state.build_mut().errors_mut().clear();
-    state.build_mut().set_error_idx(0);
-
-    if let Some(desktop) = downcast_desktop(ctx.desktop_mut()) {
-        close_tab_by_title(desktop, SlotId::Tools, title);
-        let view = ResultsView::searching(title, state.root_dir());
-        try_insert_tab(desktop, state, &sink, SlotId::Tools, title.to_string(), Box::new(view));
-        desktop.focus_panel(SlotId::Tools as usize);
+    if let Err(e) = open_build_tab(desktop, state, &sink, cmd, title) {
+        let msg = Message::error("build", e);
+        sink.push_command(txv_widgets::CM_STATUS_MESSAGE, Some(Box::new(msg)));
     }
+}
+
+/// Run `cmd` in a results tab titled `title`. A previous run in that tab is
+/// replaced and stopped; the tab owns the build, so closing it (or Ctrl-C in
+/// it) stops the build and everything it started.
+pub(crate) fn open_build_tab(
+    desktop: &mut TiledWorkspace,
+    state: &mut AppState,
+    sink: &EventSink,
+    cmd: &str,
+    title: &str,
+) -> Result<(), String> {
+    let waker = state.ui().waker().clone().unwrap_or_else(Waker::noop);
+    let task = TaskHandle::new(build::run_async(cmd, state.root_dir(), waker)?);
+    close_tab_by_title(desktop, SlotId::Tools, title);
+    let view = ResultsView::for_task(title, RootPaths::from_roots(state.roots()), task, TaskKind::Build);
+    try_insert_tab(desktop, state, sink, SlotId::Tools, title.to_string(), Box::new(view));
+    desktop.focus_panel(SlotId::Tools as usize);
+    state.build_mut().start(title);
+    Ok(())
 }
 
 fn report_no_cmd(ctx: &mut CommandContext, what: &str) {
@@ -154,38 +172,6 @@ fn extract_test_fn_name(line: &str) -> Option<String> {
         }
     }
     None
-}
-
-/// Handle :next-error — jump to next error location.
-pub fn handle_next_error(ctx: &mut CommandContext, state: &mut AppState) {
-    if state.build().errors().is_empty() {
-        return;
-    }
-    if state.build().error_idx() < state.build().errors().len() - 1 {
-        let new_idx = state.build().error_idx() + 1;
-        state.build_mut().set_error_idx(new_idx);
-    }
-    jump_to_error(ctx, state);
-}
-
-/// Handle :prev-error — jump to previous error location.
-pub fn handle_prev_error(ctx: &mut CommandContext, state: &mut AppState) {
-    if state.build().errors().is_empty() {
-        return;
-    }
-    if state.build().error_idx() > 0 {
-        let new_idx = state.build().error_idx() - 1;
-        state.build_mut().set_error_idx(new_idx);
-    }
-    jump_to_error(ctx, state);
-}
-
-fn jump_to_error(ctx: &mut CommandContext, state: &mut AppState) {
-    let idx = state.build().error_idx();
-    let err = &state.build().errors()[idx];
-    let path = state.root_dir().join(&err.file);
-    let req = OpenFileRequest::at(path, err.line.saturating_sub(1), err.col.saturating_sub(1));
-    ctx.sink().push_command(CM_OPEN_FILE_FOCUS, Some(Box::new(req)));
 }
 
 /// Try a Tcl proc override. Returns Some(cmd) if proc exists and returns non-empty.

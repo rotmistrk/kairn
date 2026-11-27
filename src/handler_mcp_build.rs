@@ -6,23 +6,24 @@ use std::path::Path;
 use ignore::WalkBuilder;
 use regex::RegexBuilder;
 use txv_core::prelude::*;
-use txv_core::run::Waker;
+use txv_widgets::tiled_workspace::TiledWorkspace;
 
-use crate::build::run_async;
 use crate::build_detect::detect;
 use crate::handler::AppState;
+use crate::handler_build::open_build_tab;
+use crate::handler_build_errors::build_errors;
 
-pub fn mcp_get_build_errors(state: &AppState) -> Result<serde_json::Value, String> {
-    let errors: Vec<serde_json::Value> = state
-        .build()
-        .errors()
+/// File locations in the latest build's results tab, relative to the primary root.
+pub fn mcp_get_build_errors(desktop: &mut TiledWorkspace, state: &AppState) -> Result<serde_json::Value, String> {
+    let root = state.root_dir();
+    let errors: Vec<serde_json::Value> = build_errors(desktop, state)
         .iter()
         .map(|e| {
             serde_json::json!({
-                "file": e.file,
-                "line": e.line,
-                "col": e.col,
-                "message": e.message,
+                "file": e.path.strip_prefix(root).unwrap_or(&e.path).to_string_lossy(),
+                "line": e.line + 1,
+                "col": e.col + 1,
+                "message": e.text,
             })
         })
         .collect();
@@ -82,7 +83,12 @@ fn search_file_lines(
     None
 }
 
-pub fn mcp_run_build(state: &mut AppState, sink: &EventSink, command: &str) -> Result<serde_json::Value, String> {
+pub fn mcp_run_build(
+    desktop: &mut TiledWorkspace,
+    state: &mut AppState,
+    sink: &EventSink,
+    command: &str,
+) -> Result<serde_json::Value, String> {
     let cmd = if command.is_empty() {
         detect(state.root_dir())
             .map(|bs| bs.build.to_string())
@@ -90,10 +96,7 @@ pub fn mcp_run_build(state: &mut AppState, sink: &EventSink, command: &str) -> R
     } else {
         command.to_string()
     };
-    let waker = state.ui().waker().clone().unwrap_or_else(Waker::noop);
-    let task = run_async(&cmd, state.root_dir(), waker);
-    let root = state.root_dir().clone();
-    state.build_mut().set_pending(Some((cmd.clone(), task, root)));
+    open_build_tab(desktop, state, sink, &cmd, "Build")?;
     sink.push_command(
         txv_widgets::CM_STATUS_MESSAGE,
         Some(Box::new(Message::info("build", format!("Running: {cmd}")))),
