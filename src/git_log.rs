@@ -80,7 +80,11 @@ fn compute_log(root: &Path, branch: Option<&str>, filter_path: Option<&Path>, ro
         Ok(r) => r,
         Err(e) => return LogState::Error(format!("Revwalk failed: {e}")),
     };
-    revwalk.set_sorting(Sort::TIME).ok();
+    // TIME alone leaves equal-timestamp commits (scripted commits, rebases)
+    // in arbitrary order; TOPOLOGICAL keeps children before parents like `git log`.
+    if let Err(e) = revwalk.set_sorting(Sort::TOPOLOGICAL | Sort::TIME) {
+        log::warn!("git log: revwalk sorting failed for {}: {e}", root.display());
+    }
 
     if let Err(e) = push_start(&repo, &mut revwalk, branch) {
         return LogState::Error(e);
