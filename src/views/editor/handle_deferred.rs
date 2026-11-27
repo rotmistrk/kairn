@@ -8,9 +8,9 @@ use txv_core::message::Message;
 use super::delegate::KairnDelegate;
 use crate::commands::{CM_DIFF_OPEN_VIEW, CM_FS_CHANGED, CM_TAB_CLOSE};
 use crate::editor::Editor;
-use crate::views::editor::diff_model::{is_change, DiffLine, DiffState};
+use crate::views::editor::diff_model::{is_change, DiffState};
 
-use super::hunk_ops::apply_hunk_to_buffer;
+use super::hunk_ops::revert_hunk_at;
 
 impl KairnDelegate {
     pub(crate) fn process_deferred(&mut self, editor: &mut Editor) {
@@ -71,47 +71,13 @@ impl KairnDelegate {
         let Some(ds) = &self.diff_state else {
             return;
         };
-        let cursor = ds.cursor;
-        if cursor >= ds.lines.len() || !is_change(&ds.lines[cursor]) {
-            return;
-        }
-        let (buf_lines, deleted_text, insert_line) = Self::collect_hunk(&ds.lines, cursor);
-        Self::apply_hunk(editor, &buf_lines, &deleted_text, insert_line);
-        self.diff_state = None;
-        self.dirty = true;
-    }
-
-    fn collect_hunk(lines: &[DiffLine], cursor: usize) -> (Vec<usize>, Vec<String>, usize) {
-        let mut s = cursor;
-        while s > 0 && is_change(&lines[s - 1]) {
-            s -= 1;
-        }
-        let mut e = cursor + 1;
-        while e < lines.len() && is_change(&lines[e]) {
-            e += 1;
-        }
-        let mut buf_lines: Vec<usize> = Vec::new();
-        let mut deleted_text: Vec<String> = Vec::new();
-        for line in &lines[s..e] {
-            match line {
-                DiffLine::Added { buf_line } => buf_lines.push(*buf_line),
-                DiffLine::Deleted { text, .. } => deleted_text.push(text.clone()),
-                _ => {}
+        match revert_hunk_at(editor, ds) {
+            Ok(_) => {
+                self.diff_state = None;
+                self.dirty = true;
             }
+            Err(e) => log::warn!("revert hunk in {}: {e}", self.path.display()),
         }
-        let insert_line = if buf_lines.is_empty() && s > 0 {
-            match &lines[s - 1] {
-                DiffLine::Context { buf_line, .. } | DiffLine::Added { buf_line } => buf_line + 1,
-                _ => 0,
-            }
-        } else {
-            0
-        };
-        (buf_lines, deleted_text, insert_line)
-    }
-
-    fn apply_hunk(editor: &mut Editor, buf_lines: &[usize], deleted_text: &[String], insert_line: usize) {
-        apply_hunk_to_buffer(editor, buf_lines, deleted_text, insert_line);
     }
 
     fn flush_nodiff(&mut self, editor: &mut Editor) {

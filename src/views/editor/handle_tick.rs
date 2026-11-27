@@ -39,7 +39,7 @@ impl KairnDelegate {
         HandleResult::Ignored
     }
 
-    fn sync_settings(&mut self, editor: &Editor) {
+    pub(crate) fn sync_settings(&mut self, editor: &Editor) {
         let opts = editor.options();
         self.settings.cursor_normal = opts.cursor_normal();
         self.settings.cursor_insert = opts.cursor_insert();
