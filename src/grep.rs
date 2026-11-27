@@ -135,10 +135,12 @@ fn grep_thread_multi(input: &str, roots: &[PathBuf], state: &Arc<TaskOutput>, wa
 }
 
 fn search_files(root: &Path, re: &regex::Regex, state: &Arc<TaskOutput>, waker: &Waker) {
+    // Sorted walk: results come out in path order on every filesystem and run.
     let walker = WalkBuilder::new(root)
         .hidden(true)
         .git_ignore(true)
         .git_global(true)
+        .sort_by_file_name(|a, b| a.cmp(b))
         .build();
 
     let mut count = 0;

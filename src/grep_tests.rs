@@ -108,3 +108,42 @@ fn parse_args_no_pattern() {
     let result = parse_grep_args("-i");
     assert!(result.is_err());
 }
+
+/// Results come out in path order regardless of the order files were created.
+#[test]
+fn grep_results_are_in_path_order() {
+    let dir = TempDir::new().unwrap();
+    let names = [
+        "src/zeta.rs",
+        "src/alpha.rs",
+        "docs/guide.md",
+        "src/mid/beta.rs",
+        "build.rs",
+    ];
+    for name in names {
+        let path = dir.path().join(name);
+        fs::create_dir_all(path.parent().unwrap()).unwrap();
+        fs::write(&path, "// TODO: tidy\nfn f() {}\n").unwrap();
+    }
+    let state = grep_async("TODO", dir.path(), Waker::noop());
+    let deadline = std::time::Instant::now() + Duration::from_secs(5);
+    while !state.is_done() {
+        assert!(std::time::Instant::now() < deadline, "grep did not finish");
+        thread::sleep(Duration::from_millis(10));
+    }
+    let found: Vec<String> = state
+        .take_entries()
+        .iter()
+        .map(|e| e.path.strip_prefix(dir.path()).unwrap().to_string_lossy().to_string())
+        .collect();
+    assert_eq!(
+        found,
+        [
+            "build.rs",
+            "docs/guide.md",
+            "src/alpha.rs",
+            "src/mid/beta.rs",
+            "src/zeta.rs"
+        ]
+    );
+}
