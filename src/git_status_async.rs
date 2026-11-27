@@ -10,10 +10,9 @@ use std::thread;
 use txv_core::run::Waker;
 
 use crate::app_palette::app_palette;
+use crate::git_repo::discover_git_roots;
 use crate::git_status_params::GitStatusParams;
-use crate::views::git_changes::builders::{
-    build_category_nodes, collect_diff_base_statuses, collect_statuses_flat, discover_git_roots,
-};
+use crate::views::git_changes::builders::{build_category_nodes, collect_diff_base_statuses, collect_statuses_flat};
 use crate::views::git_changes::change_node::ChangeNode;
 
 /// Shared state for an in-flight git status task.

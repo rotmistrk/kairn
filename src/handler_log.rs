@@ -23,12 +23,7 @@ pub fn open_git_log(ctx: &mut CommandContext, state: &mut AppState, arg: &str) {
             .and_then(|p| p.active_view_mut())
             .and_then(|v| v.as_any_mut())
             .and_then(|a| a.downcast_ref::<EditorView>())
-            .map(|e| {
-                e.path()
-                    .strip_prefix(state.root_dir())
-                    .unwrap_or(e.path())
-                    .to_path_buf()
-            })
+            .map(|e| e.path().to_path_buf())
     } else {
         None
     };

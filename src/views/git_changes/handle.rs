@@ -37,20 +37,20 @@ impl GitChangesView {
 
     pub(super) fn handle_git_key(&mut self, key: &KeyEvent) -> Option<HandleResult> {
         if *key == self.keys.stage {
-            if let Some(rel) = self.selected_rel_path() {
-                self.inner.state_mut().put_command(CM_GIT_STAGE, Some(Box::new(rel)));
+            if let Some(path) = self.selected_path() {
+                self.inner.state_mut().put_command(CM_GIT_STAGE, Some(Box::new(path)));
             }
             return Some(HandleResult::Consumed);
         }
         if *key == self.keys.unstage {
-            if let Some(rel) = self.selected_rel_path() {
-                self.inner.state_mut().put_command(CM_GIT_UNSTAGE, Some(Box::new(rel)));
+            if let Some(path) = self.selected_path() {
+                self.inner.state_mut().put_command(CM_GIT_UNSTAGE, Some(Box::new(path)));
             }
             return Some(HandleResult::Consumed);
         }
         if *key == self.keys.untrack {
-            if let Some(rel) = self.selected_rel_path() {
-                self.inner.state_mut().put_command(CM_GIT_UNTRACK, Some(Box::new(rel)));
+            if let Some(path) = self.selected_path() {
+                self.inner.state_mut().put_command(CM_GIT_UNTRACK, Some(Box::new(path)));
             }
             return Some(HandleResult::Consumed);
         }

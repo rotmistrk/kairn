@@ -10,8 +10,9 @@ use txv_widgets::tree_view::TreeData;
 use crate::app_palette::app_palette;
 use crate::git_status::FileStatus;
 
-use super::builders::{build_category_nodes, collect_diff_base_statuses, collect_statuses_flat, discover_git_roots};
+use super::builders::{build_category_nodes, collect_diff_base_statuses, collect_statuses_flat};
 use super::change_node::ChangeNode;
+use crate::git_repo::discover_git_roots;
 
 /// Data provider for the git changes tree.
 pub struct GitChangesData {

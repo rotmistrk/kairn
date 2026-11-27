@@ -1,7 +1,6 @@
 //! Builder helpers for git changes tree nodes.
 
 use std::collections::HashMap;
-use std::fs;
 use std::path::{Path, PathBuf};
 
 use git2::{Delta, Repository};
@@ -152,28 +151,4 @@ fn push_file_nodes(
             key: None,
         });
     }
-}
-
-/// Discover all git roots under the workspace root.
-pub(crate) fn discover_git_roots(root: &Path) -> Vec<PathBuf> {
-    let mut roots = Vec::new();
-    if root.join(".git").exists() {
-        roots.push(root.to_path_buf());
-    }
-    if let Ok(entries) = fs::read_dir(root) {
-        for entry in entries.flatten() {
-            let path = entry.path();
-            if path.is_dir() && path.join(".git").exists() && path != root {
-                roots.push(path);
-            }
-        }
-    }
-    if roots.is_empty() {
-        if let Ok(repo) = Repository::discover(root) {
-            if let Some(workdir) = repo.workdir() {
-                roots.push(workdir.to_path_buf());
-            }
-        }
-    }
-    roots
 }

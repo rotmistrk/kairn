@@ -8,6 +8,8 @@ use std::thread;
 use git2::{Oid, Repository, Sort};
 use txv_core::cell::Color;
 
+use crate::git_repo::{discover_git_roots, repo_for_file};
+
 /// A single commit entry for display.
 #[derive(Debug, Clone)]
 pub struct CommitEntry {
@@ -58,17 +60,49 @@ pub fn log_async_roots(roots: &[(PathBuf, Color)], branch: Option<&str>, filter_
 }
 
 fn compute_log_multi(roots: &[(PathBuf, Color)], branch: Option<&str>, filter_path: Option<&Path>) -> LogState {
+    if let Some(file) = filter_path {
+        return compute_file_log(roots, branch, file);
+    }
+    // Every repository each workspace root covers, in that root's color.
+    let repos: Vec<(PathBuf, Color)> = roots
+        .iter()
+        .flat_map(|(root, color)| discover_git_roots(root).into_iter().map(move |repo| (repo, *color)))
+        .collect();
+    if repos.is_empty() {
+        return LogState::Error("No git repository in the workspace".to_string());
+    }
     let mut all_entries = Vec::new();
-    for (root, color) in roots {
-        match compute_log(root, branch, filter_path, *color) {
+    for (repo, color) in &repos {
+        match compute_log(repo, branch, None, *color) {
             LogState::Ready(entries) => all_entries.extend(entries),
-            LogState::Error(e) if roots.len() == 1 => return LogState::Error(e),
+            LogState::Error(e) if repos.len() == 1 => return LogState::Error(e),
+            LogState::Error(e) => log::warn!("git log for {}: {e}", repo.display()),
             _ => {}
         }
     }
     all_entries.sort_by(|a, b| b.time_secs.cmp(&a.time_secs));
     all_entries.truncate(200);
     LogState::Ready(all_entries)
+}
+
+/// History of one file (`:log %`), from the repository that contains it,
+/// in the color of the workspace root it is under.
+fn compute_file_log(roots: &[(PathBuf, Color)], branch: Option<&str>, file: &Path) -> LogState {
+    let (repo, rel) = match repo_for_file(file) {
+        Ok(found) => found,
+        Err(e) => return LogState::Error(e),
+    };
+    let Some(workdir) = repo.workdir().map(Path::to_path_buf) else {
+        return LogState::Error(format!("{}: bare repository", file.display()));
+    };
+    let color = roots
+        .iter()
+        .filter(|(root, _)| file.starts_with(root))
+        .max_by_key(|(root, _)| root.as_os_str().len())
+        .or(roots.first())
+        .map(|(_, color)| *color)
+        .unwrap_or_default();
+    compute_log(&workdir, branch, Some(&rel), color)
 }
 
 fn compute_log(root: &Path, branch: Option<&str>, filter_path: Option<&Path>, root_color: Color) -> LogState {

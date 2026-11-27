@@ -4,6 +4,8 @@ use std::path::Path;
 
 use similar::{ChangeTag, TextDiff};
 
+use crate::git_repo::repo_for_file;
+
 /// Options for diff generation.
 pub struct DiffOptions {
     /// Number of context lines around changes (default 3).
@@ -56,11 +58,11 @@ pub fn unified_diff(old: &str, new: &str, old_label: &str, new_label: &str, opts
     result
 }
 
-/// Read file content at a given revspec from git.
+/// Read a file's content at a given revspec, from the repository that contains it.
 /// revspec examples: "HEAD", "main", "origin/main", "abc123", "HEAD~3"
-pub fn git_file_content(root: &Path, rel_path: &str, revspec: &str) -> Result<String, String> {
-    let repo = git2::Repository::discover(root).map_err(|e| format!("git: {e}"))?;
-    let spec = format!("{revspec}:{rel_path}");
+pub fn git_file_content(path: &Path, revspec: &str) -> Result<String, String> {
+    let (repo, rel) = repo_for_file(path)?;
+    let spec = format!("{revspec}:{}", rel.to_string_lossy());
     let obj = repo
         .revparse_single(&spec)
         .map_err(|e| format!("revparse '{spec}': {e}"))?;
@@ -142,7 +144,7 @@ mod tests {
     #[test]
     fn git_file_content_nonexistent_repo() {
         let dir = tempfile::tempdir().unwrap();
-        let result = git_file_content(dir.path(), "foo.txt", "HEAD");
+        let result = git_file_content(&dir.path().join("foo.txt"), "HEAD");
         assert!(result.is_err());
     }
 
@@ -163,7 +165,7 @@ mod tests {
         let sig = repo.signature().unwrap();
         repo.commit(Some("HEAD"), &sig, &sig, "init", &tree, &[]).unwrap();
 
-        let content = git_file_content(dir.path(), "f.txt", "HEAD").unwrap();
+        let content = git_file_content(&dir.path().join("f.txt"), "HEAD").unwrap();
         assert_eq!(content, "original\n");
     }
 }

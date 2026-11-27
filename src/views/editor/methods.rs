@@ -6,9 +6,7 @@ use std::path::PathBuf;
 use txv_edit::view::draw::compute_gutter_width;
 
 use super::EditorView;
-use crate::blame::blame_async;
 use crate::buffer_registry::BufferId;
-use crate::gutter_signs::compute_gutter_signs;
 
 pub trait EditorViewExt {
     fn buffer_id(&self) -> Option<BufferId>;
@@ -48,23 +46,8 @@ impl EditorViewExt for EditorView {
     }
 
     fn refresh_gutter_signs(&mut self) {
-        let d = self.delegate();
-        if !d.settings().gutter_signs() {
-            let dm = self.delegate_mut();
-            dm.gutter_signs.clear();
-            return;
-        }
-        let root = d.root_dir().clone();
-        let rel = self
-            .path()
-            .strip_prefix(&root)
-            .unwrap_or(self.path())
-            .to_string_lossy()
-            .to_string();
-        let content = self.editor().buf().content();
-        let signs = compute_gutter_signs(&root, &rel, &content);
-        let dm = self.delegate_mut();
-        dm.gutter_signs = signs;
+        let (delegate, editor) = self.delegate_and_editor_mut();
+        delegate.refresh_gutter_signs_from(editor);
     }
 
     fn save_now(&mut self) -> bool {
@@ -178,14 +161,7 @@ impl EditorViewExt for EditorView {
     }
 
     fn toggle_blame(&mut self) {
-        let d = self.delegate_mut();
-        if d.blame_state.is_some() {
-            d.blame_state = None;
-        } else {
-            let root = d.root_dir.clone();
-            let rel = d.path.strip_prefix(&root).unwrap_or(&d.path).to_path_buf();
-            d.blame_state = Some(blame_async(&root, &rel));
-        }
+        self.delegate_mut().toggle_blame_state();
         self.mark_dirty();
     }
 

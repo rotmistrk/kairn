@@ -4,7 +4,7 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 use std::thread;
 
-use git2::Repository;
+use crate::git_repo::repo_for_file;
 
 /// A single line's blame annotation.
 #[derive(Debug, Clone)]
@@ -26,15 +26,15 @@ pub enum BlameState {
 /// Shared blame result, written by background thread.
 pub type SharedBlame = Arc<Mutex<BlameState>>;
 
-/// Spawn a background thread to compute blame for a file.
-pub fn blame_async(root: &Path, rel_path: &Path) -> SharedBlame {
+/// Spawn a background thread to compute blame for the file at `path`, in
+/// the repository that contains it.
+pub fn blame_async(path: &Path) -> SharedBlame {
     let state: SharedBlame = Arc::new(Mutex::new(BlameState::Loading));
     let state_clone = Arc::clone(&state);
-    let root = root.to_path_buf();
-    let rel = rel_path.to_path_buf();
+    let path = path.to_path_buf();
 
     thread::spawn(move || {
-        let result = compute_blame(&root, &rel);
+        let result = compute_blame(&path);
         if let Ok(mut guard) = state_clone.lock() {
             *guard = result;
         }
@@ -43,11 +43,12 @@ pub fn blame_async(root: &Path, rel_path: &Path) -> SharedBlame {
     state
 }
 
-fn compute_blame(root: &Path, rel_path: &Path) -> BlameState {
-    let repo = match Repository::discover(root) {
-        Ok(r) => r,
-        Err(e) => return BlameState::Error(format!("Not a git repo: {e}")),
+fn compute_blame(path: &Path) -> BlameState {
+    let (repo, rel_path) = match repo_for_file(path) {
+        Ok(found) => found,
+        Err(e) => return BlameState::Error(e),
     };
+    let rel_path = rel_path.as_path();
     let blame = match repo.blame_file(rel_path, None) {
         Ok(b) => b,
         Err(e) => return BlameState::Error(format!("Blame failed: {e}")),

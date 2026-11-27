@@ -207,14 +207,12 @@ impl KairnDelegate {
         HandleResult::Consumed
     }
 
-    pub(super) fn toggle_blame_state(&mut self) {
+    pub(crate) fn toggle_blame_state(&mut self) {
         use crate::blame::blame_async;
         self.blame_state = if self.blame_state.is_some() {
             None
         } else {
-            let root = self.root_dir.clone();
-            let rel = self.path.strip_prefix(&root).unwrap_or(&self.path).to_path_buf();
-            Some(blame_async(&root, &rel))
+            Some(blame_async(&self.path))
         };
         self.dirty = true;
     }

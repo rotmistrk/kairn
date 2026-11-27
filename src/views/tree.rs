@@ -18,6 +18,7 @@ use crate::app_palette::app_palette;
 use crate::commands::{RootsChangedData, CM_COMMAND_PREFILL, CM_FS_CHANGED, CM_OPEN_FILES_CHANGED, CM_ROOTS_CHANGED};
 use txv_widgets::{CM_ACTIVATE_GROUP, CM_DEACTIVATE_GROUP};
 
+use crate::git_repo::discover_git_roots;
 use crate::git_status::{collect_git_status, FileStatus};
 use crate::git_watcher::WatchHandle;
 
@@ -32,7 +33,7 @@ pub struct FileTreeView {
     pub(super) refresh_counter: u16,
     pub(super) filter_active: bool,
     pub(super) marked: HashSet<PathBuf>,
-    pending_colors: Arc<Mutex<Option<HashMap<String, Color>>>>,
+    pending_colors: Arc<Mutex<Option<HashMap<PathBuf, Color>>>>,
 }
 
 impl FileTreeView {
@@ -85,10 +86,13 @@ impl FileTreeView {
             .collect();
         let slot = Arc::clone(&self.pending_colors);
         thread::spawn(move || {
-            let mut colors: HashMap<String, Color> = HashMap::new();
+            // Keyed by absolute path: every repository each root covers.
+            let mut colors: HashMap<PathBuf, Color> = HashMap::new();
             for root in &roots {
-                for (path, status) in collect_git_status(root) {
-                    colors.insert(path, status_color(status));
+                for repo in discover_git_roots(root) {
+                    for (rel, status) in collect_git_status(&repo) {
+                        colors.insert(repo.join(rel), status_color(status));
+                    }
                 }
             }
             if let Ok(mut guard) = slot.lock() {

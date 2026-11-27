@@ -36,18 +36,8 @@ impl KairnDelegate {
             return;
         }
         let args = self.pending_diff.take().unwrap_or_default();
-        use crate::diff::git_file_content;
-        use crate::views::editor::diff_model::{build_diff_lines, parse_diff_args};
-        let opts = parse_diff_args(&args);
-        let rel = self
-            .path
-            .strip_prefix(&self.root_dir)
-            .unwrap_or(&self.path)
-            .to_string_lossy()
-            .to_string();
-        let base_content = git_file_content(&self.root_dir, &rel, &opts.base).unwrap_or_default();
+        let (opts, base_content, lines) = self.diff_against_base(editor, &args);
         let current = editor.buf().content();
-        let lines = build_diff_lines(&base_content, &current, &opts);
         let has_changes = lines.iter().any(is_change);
         let base_ref = opts.base.clone();
         if !has_changes {

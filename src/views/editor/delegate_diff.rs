@@ -3,9 +3,12 @@
 use txv_core::prelude::*;
 
 use crate::app_palette::app_palette;
+use crate::diff::git_file_content;
 use crate::editor::Editor;
 use crate::gutter_signs::compute_gutter_signs;
 use crate::lsp::diagnostics::Severity;
+use crate::views::editor::diff_model::{build_diff_lines, is_change, DiffLine, DiffState};
+use crate::views::editor::diff_opts::{parse_diff_args, DiffOpts};
 
 use super::delegate::KairnDelegate;
 
@@ -38,20 +41,25 @@ impl KairnDelegate {
         }
     }
 
-    pub(crate) fn enter_diff_mode(&mut self, editor: &mut Editor, args: &str) {
-        use crate::diff::git_file_content;
-        use crate::views::editor::diff_model::{build_diff_lines, is_change, parse_diff_args, DiffState};
-
+    /// The buffer diffed against the base revision named in `args` (default
+    /// HEAD), read from the repository that contains this file. Shared by
+    /// the inline diff toggle and `:diff`.
+    pub(crate) fn diff_against_base(&self, editor: &Editor, args: &str) -> (DiffOpts, String, Vec<DiffLine>) {
         let opts = parse_diff_args(args);
-        let rel_path = self
-            .path
-            .strip_prefix(&self.root_dir)
-            .unwrap_or(&self.path)
-            .to_string_lossy()
-            .to_string();
-        let base_content = git_file_content(&self.root_dir, &rel_path, &opts.base).unwrap_or_default();
-        let current = editor.buf().content();
-        let lines = build_diff_lines(&base_content, &current, &opts);
+        let base = match git_file_content(&self.path, &opts.base) {
+            Ok(content) => content,
+            Err(e) => {
+                // New or untracked file: everything shows as added.
+                log::debug!("diff base for {}: {e}", self.path.display());
+                String::new()
+            }
+        };
+        let lines = build_diff_lines(&base, &editor.buf().content(), &opts);
+        (opts, base, lines)
+    }
+
+    pub(crate) fn enter_diff_mode(&mut self, editor: &mut Editor, args: &str) {
+        let (opts, _base, lines) = self.diff_against_base(editor, args);
         let has_changes = lines.iter().any(is_change);
         let base_ref = opts.base.clone();
         let status = if has_changes {
@@ -115,14 +123,8 @@ impl KairnDelegate {
             self.gutter_signs.clear();
             return;
         }
-        let rel = self
-            .path
-            .strip_prefix(&self.root_dir)
-            .unwrap_or(&self.path)
-            .to_string_lossy()
-            .to_string();
         let content = editor.buf().content();
-        self.gutter_signs = compute_gutter_signs(&self.root_dir, &rel, &content);
+        self.gutter_signs = compute_gutter_signs(&self.path, &content);
         self.dirty = true;
     }
 

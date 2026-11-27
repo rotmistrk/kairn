@@ -89,20 +89,12 @@ impl GitChangesView {
         self.waker = waker;
     }
 
-    /// Get the relative path of the currently selected file (for git operations).
-    fn selected_rel_path(&mut self) -> Option<String> {
+    /// Absolute path of the selected file (git operations find its repository).
+    fn selected_path(&mut self) -> Option<String> {
         let row = self.inner.cursor();
         let id = self.inner.data_mut().visible_id(row);
         let abs = self.inner.data_mut().file_path(id)?;
-        // Try each root to find the matching one
-        for root in &self.roots {
-            if let Ok(rel) = abs.strip_prefix(root) {
-                return Some(rel.to_string_lossy().to_string());
-            }
-        }
-        abs.strip_prefix(&self.root)
-            .ok()
-            .map(|p| p.to_string_lossy().to_string())
+        Some(abs.to_string_lossy().to_string())
     }
 }
 

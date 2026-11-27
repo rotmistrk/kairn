@@ -45,6 +45,7 @@ pub mod format_yaml;
 pub mod git_keys;
 pub mod git_log;
 pub mod git_ops;
+pub(crate) mod git_repo;
 pub mod git_status;
 mod git_status_async;
 mod git_status_params;

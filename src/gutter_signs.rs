@@ -12,9 +12,9 @@ pub enum GutterSign {
     Deleted, // shown on the line AFTER the deletion
 }
 
-/// Compute gutter signs by diffing buffer content against git HEAD.
-pub fn compute_gutter_signs(root: &Path, rel_path: &str, current: &str) -> Vec<(usize, GutterSign)> {
-    let base = match git_file_content(root, rel_path, "HEAD") {
+/// Compute gutter signs by diffing buffer content against HEAD of the file's repository.
+pub fn compute_gutter_signs(path: &Path, current: &str) -> Vec<(usize, GutterSign)> {
+    let base = match git_file_content(path, "HEAD") {
         Ok(content) => content,
         Err(_) => return Vec::new(), // new file or not in git
     };

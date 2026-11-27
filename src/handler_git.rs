@@ -1,28 +1,35 @@
 //! Git command handlers — stage, unstage, untrack, commit.
 
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 
 use txv_core::message::Message;
 use txv_core::program::CommandContext;
 
 use crate::commands::*;
-use crate::git_ops::{git_commit, git_stage, git_unstage, git_untrack};
+use crate::git_ops::{git_commit, git_stage, git_unstage, git_untrack, has_staged_changes};
+use crate::git_repo::workspace_git_roots;
 use crate::handler::AppState;
+use crate::root_paths::RootPaths;
 
-fn handle_git_op(
-    ctx: &mut CommandContext,
-    state: &AppState,
-    op: fn(&std::path::Path, &str) -> Result<(), String>,
-    verb: &str,
-) {
-    let Some(boxed) = ctx.data().as_ref() else {
+/// A path from the git panel (absolute) or a user (relative to the project root).
+fn resolve(state: &AppState, path: &str) -> PathBuf {
+    let p = Path::new(path);
+    if p.is_absolute() {
+        p.to_path_buf()
+    } else {
+        state.root_dir().join(p)
+    }
+}
+
+/// Run a per-file git operation on the file's own repository.
+fn handle_git_op(ctx: &mut CommandContext, state: &AppState, op: fn(&Path) -> Result<(), String>, verb: &str) {
+    let Some(arg) = ctx.data().as_ref().and_then(|d| d.downcast_ref::<String>()) else {
         return;
     };
-    let Some(rel) = boxed.downcast_ref::<String>() else {
-        return;
-    };
-    let msg = match op(state.root_dir(), rel) {
-        Ok(()) => Message::info("git", format!("{verb}: {rel}")),
+    let path = resolve(state, arg);
+    let shown = RootPaths::from_roots(state.roots()).display(&path);
+    let msg = match op(&path) {
+        Ok(()) => Message::info("git", format!("{verb}: {shown}")),
         Err(e) => Message::error("git", e),
     };
     ctx.sink()
@@ -51,17 +58,31 @@ pub fn handle_git_commit(ctx: &mut CommandContext, state: &AppState) {
     if msg.is_empty() {
         return;
     }
-    match git_commit(state.root_dir(), msg) {
-        Ok(()) => {
-            let m = Message::info("git", format!("Committed: {msg}"));
-            ctx.sink()
-                .push_command(txv_widgets::CM_STATUS_MESSAGE, Some(Box::new(m)));
+    let report = commit_staged(state, msg);
+    ctx.sink()
+        .push_command(txv_widgets::CM_STATUS_MESSAGE, Some(Box::new(report)));
+}
+
+/// Commit in every workspace repository that has staged changes.
+fn commit_staged(state: &AppState, msg: &str) -> Message {
+    let roots: Vec<PathBuf> = state.roots().all().iter().map(|r| r.path().to_path_buf()).collect();
+    let paths = RootPaths::from_roots(state.roots());
+    let mut committed = Vec::new();
+    for repo in workspace_git_roots(&roots) {
+        match has_staged_changes(&repo) {
+            Ok(false) => continue,
+            Ok(true) => {}
+            Err(e) => return Message::error("git", e),
         }
-        Err(e) => {
-            let m = Message::error("git", e);
-            ctx.sink()
-                .push_command(txv_widgets::CM_STATUS_MESSAGE, Some(Box::new(m)));
+        if let Err(e) = git_commit(&repo, msg) {
+            return Message::error("git", e);
         }
+        committed.push(paths.display(&repo));
+    }
+    if committed.is_empty() {
+        Message::warn("git", "Nothing staged to commit")
+    } else {
+        Message::info("git", format!("Committed in {}: {msg}", committed.join(", ")))
     }
 }
 
