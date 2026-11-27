@@ -2,6 +2,10 @@
 
 use txv_core::prelude::*;
 
+use super::nav::{
+    ensure_col_visible, ensure_visible, handle_jump_bottom, handle_jump_top, handle_nav_down, handle_nav_left,
+    handle_nav_right, handle_nav_up, handle_page,
+};
 use super::row_ops;
 use super::CsvView;
 use crate::commands::CM_COMMAND_MODE;
@@ -38,6 +42,7 @@ fn handle_csv_nav_or_action(view: &mut CsvView, key: &KeyEvent) -> Option<Handle
         KeyCode::Left | KeyCode::Char('h') => handle_nav_left(view),
         KeyCode::Char('g') => handle_jump_top(view),
         KeyCode::Char('G') => handle_jump_bottom(view),
+        KeyCode::PageDown | KeyCode::PageUp => handle_page(view, key.code()),
         KeyCode::Char('0') => {
             view.cursor_col = 0;
             ensure_col_visible(view);
@@ -156,16 +161,6 @@ fn commit_filter(view: &mut CsvView, text: &str) {
     view.group.mark_dirty();
 }
 
-fn handle_jump_top(view: &mut CsvView) {
-    view.cursor_row = 0;
-    ensure_visible(view);
-}
-
-fn handle_jump_bottom(view: &mut CsvView) {
-    view.cursor_row = view.visible_rows.len().saturating_sub(1);
-    ensure_visible(view);
-}
-
 fn handle_clear_all_filters(view: &mut CsvView) {
     for f in &mut view.filters {
         f.clear();
@@ -177,67 +172,6 @@ fn handle_clear_col_filter(view: &mut CsvView) {
     if view.cursor_col < view.filters.len() {
         view.filters[view.cursor_col].clear();
         view.refilter();
-    }
-}
-
-fn handle_nav_down(view: &mut CsvView) {
-    if view.cursor_row + 1 < view.visible_rows.len() {
-        view.cursor_row += 1;
-        ensure_visible(view);
-    }
-}
-
-fn handle_nav_up(view: &mut CsvView) {
-    view.cursor_row = view.cursor_row.saturating_sub(1);
-    ensure_visible(view);
-}
-
-fn handle_nav_right(view: &mut CsvView) {
-    if view.cursor_col + 1 < view.ncols() {
-        view.cursor_col += 1;
-        ensure_col_visible(view);
-    }
-}
-
-fn handle_nav_left(view: &mut CsvView) {
-    view.cursor_col = view.cursor_col.saturating_sub(1);
-    ensure_col_visible(view);
-}
-
-pub(super) fn ensure_visible(view: &mut CsvView) {
-    let h = view.group.bounds().h() as usize;
-    let data_h = h.saturating_sub(usize::from(view.headers.is_some()));
-    if data_h == 0 {
-        return;
-    }
-    if view.cursor_row < view.scroll_row {
-        view.scroll_row = view.cursor_row;
-    } else if view.cursor_row >= view.scroll_row + data_h {
-        view.scroll_row = view.cursor_row - data_h + 1;
-    }
-}
-
-pub(super) fn ensure_col_visible(view: &mut CsvView) {
-    let vp_w = view.group.bounds().w();
-    if vp_w == 0 {
-        return;
-    }
-    // If cursor is left of scroll, snap scroll to cursor col
-    if view.cursor_col < view.scroll_col {
-        view.scroll_col = view.cursor_col;
-        return;
-    }
-    // Compute pixel offset of cursor col's right edge from scroll_col
-    let mut x: u16 = 0;
-    for col in view.scroll_col..=view.cursor_col {
-        let w = view.col_widths.get(col).copied().unwrap_or(0);
-        x += w + 1; // +1 for separator
-    }
-    // If cursor col extends beyond viewport, advance scroll_col
-    while x > vp_w && view.scroll_col < view.cursor_col {
-        let w = view.col_widths.get(view.scroll_col).copied().unwrap_or(0);
-        x -= w + 1;
-        view.scroll_col += 1;
     }
 }
 

@@ -7,6 +7,7 @@ use txv_core::prelude::*;
 
 use crate::app_palette::app_palette;
 use crate::message_ring::MessageRing;
+use crate::views::list_window::ListWindow;
 
 pub struct MessagesView {
     state: ViewState,
@@ -41,6 +42,19 @@ impl MessagesView {
                     .unwrap_or_else(|| (String::new(), Style::default()))
             })
             .collect()
+    }
+
+    /// PgUp/PgDn. `scroll` counts rows up from the newest message, so convert
+    /// to a top offset, page, and convert back.
+    fn page(&mut self, code: KeyCode) {
+        let total = self.ring.lock().map(|r| r.len()).unwrap_or(0);
+        let rows = self.state.bounds().h() as usize;
+        let bottom_top = total.saturating_sub(rows);
+        let top = bottom_top.saturating_sub(self.scroll);
+        if let Some(w) = ListWindow::at(top, top).rows(rows, total).paged(code) {
+            self.scroll = bottom_top.saturating_sub(w.scroll());
+            self.state.mark_dirty();
+        }
     }
 }
 
@@ -90,44 +104,41 @@ impl View for MessagesView {
 
     fn handle(&mut self, event: &Event) -> HandleResult {
         match event {
-            Event::Key(key) => match key.code() {
-                KeyCode::Up | KeyCode::Char('k') => {
-                    let total = self.ring.lock().map(|r| r.len()).unwrap_or(0);
-                    if self.scroll < total {
-                        self.scroll += 1;
-                    }
-                    self.state.mark_dirty();
-                    HandleResult::Consumed
-                }
-                KeyCode::Down | KeyCode::Char('j') => {
-                    if self.scroll > 0 {
-                        self.scroll -= 1;
-                    }
-                    self.state.mark_dirty();
-                    HandleResult::Consumed
-                }
-                KeyCode::Home | KeyCode::Char('g') => {
-                    let total = self.ring.lock().map(|r| r.len()).unwrap_or(0);
-                    self.scroll = total.saturating_sub(1);
-                    self.state.mark_dirty();
-                    HandleResult::Consumed
-                }
-                KeyCode::End | KeyCode::Char('G') => {
-                    self.scroll = 0;
-                    self.state.mark_dirty();
-                    HandleResult::Consumed
-                }
-                _ => HandleResult::Ignored,
-            },
+            Event::Key(key) => self.handle_key(key.code()),
             Event::Tick => {
-                let gen = self.ring.lock().map(|r| r.generation()).unwrap_or(0);
-                if gen != self.last_gen {
-                    self.last_gen = gen;
-                    self.state.mark_dirty();
-                }
+                self.refresh_on_new_messages();
                 HandleResult::Ignored
             }
             _ => HandleResult::Ignored,
+        }
+    }
+}
+
+impl MessagesView {
+    /// Scroll keys. `scroll` counts rows up from the newest message.
+    fn handle_key(&mut self, code: KeyCode) -> HandleResult {
+        let total = self.ring.lock().map(|r| r.len()).unwrap_or(0);
+        match code {
+            KeyCode::Up | KeyCode::Char('k') => {
+                if self.scroll < total {
+                    self.scroll += 1;
+                }
+            }
+            KeyCode::Down | KeyCode::Char('j') => self.scroll = self.scroll.saturating_sub(1),
+            KeyCode::Home | KeyCode::Char('g') => self.scroll = total.saturating_sub(1),
+            KeyCode::End | KeyCode::Char('G') => self.scroll = 0,
+            KeyCode::PageUp | KeyCode::PageDown => self.page(code),
+            _ => return HandleResult::Ignored,
+        }
+        self.state.mark_dirty();
+        HandleResult::Consumed
+    }
+
+    fn refresh_on_new_messages(&mut self) {
+        let gen = self.ring.lock().map(|r| r.generation()).unwrap_or(0);
+        if gen != self.last_gen {
+            self.last_gen = gen;
+            self.state.mark_dirty();
         }
     }
 }

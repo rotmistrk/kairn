@@ -3,6 +3,7 @@
 mod draw;
 mod format;
 pub(crate) mod handle;
+mod nav;
 pub(crate) mod numeric_scale;
 pub(crate) mod row_ops;
 

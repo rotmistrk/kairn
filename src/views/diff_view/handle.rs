@@ -5,6 +5,7 @@ use txv_core::prelude::*;
 
 use crate::commands::{CM_DIFF_EXIT, CM_DIFF_REVERT, CM_MODE_CHANGED};
 use crate::views::editor::diff_model::is_change;
+use crate::views::list_window::ListWindow;
 
 use super::DiffView;
 
@@ -32,8 +33,8 @@ impl DiffView {
             KeyCode::Char('k') | KeyCode::Up => self.move_cursor(-1),
             KeyCode::Char('G') => self.move_end(),
             KeyCode::Char('g') => self.move_start(),
-            KeyCode::PageDown | KeyCode::Char(' ') => self.move_cursor(self.content_height() as i32 - 1),
-            KeyCode::PageUp => self.move_cursor(-(self.content_height() as i32 - 1)),
+            KeyCode::PageDown | KeyCode::Char(' ') => self.page(KeyCode::PageDown),
+            KeyCode::PageUp => self.page(KeyCode::PageUp),
             _ => return HandleResult::Ignored,
         }
         self.group.mark_dirty();
@@ -151,6 +152,14 @@ impl DiffView {
         let max = self.ds.lines.len().saturating_sub(1);
         self.ds.cursor = (self.ds.cursor as i32 + delta).clamp(0, max as i32) as usize;
         self.ensure_visible();
+    }
+
+    fn page(&mut self, code: KeyCode) {
+        let window = ListWindow::at(self.ds.cursor, self.ds.scroll).rows(self.content_height(), self.ds.lines.len());
+        if let Some(w) = window.paged(code) {
+            self.ds.cursor = w.cursor();
+            self.ds.scroll = w.scroll();
+        }
     }
 
     fn move_end(&mut self) {

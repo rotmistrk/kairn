@@ -9,6 +9,7 @@ use txv_core::palette::{palette, StyleId};
 use txv_core::prelude::*;
 
 use crate::commands::{OpenFileRequest, CM_OPEN_FILE, CM_TAB_CLOSE};
+use crate::views::list_window::ListWindow;
 use crate::views::result_entry::ResultEntry;
 
 /// (entry, replacement_line, applied)
@@ -79,7 +80,7 @@ impl SearchReplaceView {
     }
 
     fn ensure_visible(&mut self) {
-        let h = self.state.bounds().h().saturating_sub(1) as usize;
+        let h = self.list_height();
         if h == 0 {
             return;
         }
@@ -87,6 +88,19 @@ impl SearchReplaceView {
             self.scroll = self.cursor;
         } else if self.cursor >= self.scroll + h {
             self.scroll = self.cursor - h + 1;
+        }
+    }
+
+    /// Rows for matches (the first row is the header).
+    fn list_height(&self) -> usize {
+        self.state.bounds().h().saturating_sub(1) as usize
+    }
+
+    fn page(&mut self, code: KeyCode) {
+        let window = ListWindow::at(self.cursor, self.scroll).rows(self.list_height(), self.matches.len());
+        if let Some(w) = window.paged(code) {
+            self.cursor = w.cursor();
+            self.scroll = w.scroll();
         }
     }
 
@@ -181,6 +195,7 @@ impl View for SearchReplaceView {
                 self.cursor = self.cursor.saturating_sub(1);
                 self.ensure_visible();
             }
+            KeyCode::PageDown | KeyCode::PageUp => self.page(key.code()),
             KeyCode::Enter => self.apply_current(),
             KeyCode::Char('n') => self.advance_cursor(),
             KeyCode::Char('A') => self.apply_all(),

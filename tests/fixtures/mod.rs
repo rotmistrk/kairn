@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 
 use tempfile::TempDir;
 
+pub mod paging;
 pub mod tabs;
 
 /// Files created by [`realistic_project`], relative to the project root.

@@ -12,6 +12,7 @@ use txv_widgets::tiled_workspace::commands::CM_TW_FOCUS_PANEL;
 use crate::commands::{OpenFileRequest, CM_OPEN_FILE, CM_TAB_CLOSE};
 use crate::open_files::file_key;
 
+use super::list_window::ListWindow;
 pub use super::result_entry::ResultEntry;
 use super::scroll_util::ensure_visible;
 
@@ -90,8 +91,22 @@ impl ResultsView {
     }
 
     fn sync_scroll(&mut self) {
-        let h = self.state.bounds().h().saturating_sub(1) as usize;
+        let h = self.content_height();
         self.scroll = ensure_visible(self.cursor, self.scroll, h);
+    }
+
+    /// Rows available for entries (the last row is the status line).
+    fn content_height(&self) -> usize {
+        self.state.bounds().h().saturating_sub(1) as usize
+    }
+
+    fn page(&mut self, code: KeyCode) {
+        let window = ListWindow::at(self.cursor, self.scroll).rows(self.content_height(), self.entries.len());
+        if let Some(w) = window.paged(code) {
+            self.cursor = w.cursor();
+            self.scroll = w.scroll();
+            self.state.mark_dirty();
+        }
     }
 
     fn open_current(&self) {
@@ -204,38 +219,25 @@ impl View for ResultsView {
             return HandleResult::Ignored;
         };
         match key.code() {
-            KeyCode::Down | KeyCode::Char('j') => {
-                self.next();
-                HandleResult::Consumed
-            }
-            KeyCode::Up | KeyCode::Char('k') => {
-                self.prev();
-                HandleResult::Consumed
-            }
-            KeyCode::Enter => {
-                self.open_current();
-                HandleResult::Consumed
-            }
+            KeyCode::Down | KeyCode::Char('j') => self.next(),
+            KeyCode::Up | KeyCode::Char('k') => self.prev(),
+            KeyCode::PageDown | KeyCode::PageUp => self.page(key.code()),
+            KeyCode::Enter => self.open_current(),
             KeyCode::Right => {
                 self.open_current();
                 self.state.put_command(CM_TW_FOCUS_PANEL, Some(Box::new(1usize)));
-                HandleResult::Consumed
             }
             KeyCode::Char('n') => {
                 self.next();
                 self.open_current();
-                HandleResult::Consumed
             }
             KeyCode::Char('p') => {
                 self.prev();
                 self.open_current();
-                HandleResult::Consumed
             }
-            KeyCode::Char('q') | KeyCode::Esc => {
-                self.state.put_command(CM_TAB_CLOSE, None);
-                HandleResult::Consumed
-            }
-            _ => HandleResult::Ignored,
+            KeyCode::Char('q') | KeyCode::Esc => self.state.put_command(CM_TAB_CLOSE, None),
+            _ => return HandleResult::Ignored,
         }
+        HandleResult::Consumed
     }
 }

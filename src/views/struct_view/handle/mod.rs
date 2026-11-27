@@ -42,6 +42,7 @@ pub fn handle_struct_key(view: &mut StructuredView, key: &KeyEvent) -> HandleRes
         KeyCode::Up | KeyCode::Char('k') => handle_move_up(view),
         KeyCode::Char('g') => handle_jump_top(view),
         KeyCode::Char('G') => handle_jump_bottom(view),
+        KeyCode::PageDown | KeyCode::PageUp => view.inner_mut().handle(&Event::Key(*key)),
         KeyCode::Char(' ') | KeyCode::Char('l') | KeyCode::Right => handle_expand(view),
         KeyCode::Char('h') | KeyCode::Left => handle_collapse_or_parent(view),
         KeyCode::Tab => handle_tab_focus(view),

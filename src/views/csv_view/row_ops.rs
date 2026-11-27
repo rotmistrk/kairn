@@ -3,7 +3,7 @@
 use super::CsvView;
 use crate::commands::{ConfirmContext, CM_CONFIRM, CM_SET_CONFIRM_CONTEXT};
 
-use super::handle::ensure_visible;
+use super::nav::ensure_visible;
 
 pub(super) fn start_visual_if_needed(view: &mut CsvView) {
     if view.visual_anchor.is_none() {

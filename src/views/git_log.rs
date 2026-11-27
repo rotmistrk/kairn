@@ -10,6 +10,7 @@ use txv_core::prelude::*;
 use crate::commands::{CM_GIT_BASE_CHANGED, CM_GIT_SET_BASE, CM_TAB_CLOSE};
 use crate::git_log::{CommitEntry, LogState, SharedLog};
 
+use super::list_window::ListWindow;
 use super::scroll_util::ensure_visible;
 
 /// Scrollable git commit log view.
@@ -151,6 +152,15 @@ impl GitLogView {
                 self.cursor = self.cursor.saturating_sub(1);
                 self.sync_scroll();
                 self.state.mark_dirty();
+                HandleResult::Consumed
+            }
+            KeyCode::PageDown | KeyCode::PageUp => {
+                let window = ListWindow::at(self.cursor, self.scroll).rows(self.visible_height(), self.entries.len());
+                if let Some(w) = window.paged(key.code()) {
+                    self.cursor = w.cursor();
+                    self.scroll = w.scroll();
+                    self.state.mark_dirty();
+                }
                 HandleResult::Consumed
             }
             KeyCode::Char('q') => {

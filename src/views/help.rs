@@ -7,6 +7,7 @@ use txv_core::prelude::*;
 
 use crate::help_topics::generate_topic;
 
+use super::list_window::ListWindow;
 use super::scroll_util::ensure_visible;
 
 pub struct HelpView {
@@ -68,6 +69,15 @@ impl HelpView {
         self.state.mark_dirty();
     }
 
+    fn page(&mut self, code: KeyCode) {
+        let window = ListWindow::at(self.cursor, self.scroll).rows(self.visible_rows(), self.lines.len());
+        if let Some(w) = window.paged(code) {
+            self.cursor = w.cursor();
+            self.scroll = w.scroll();
+            self.state.mark_dirty();
+        }
+    }
+
     fn handle_key(&mut self, key: &KeyEvent) -> HandleResult {
         match key.code() {
             KeyCode::Down | KeyCode::Char('j') => {
@@ -90,14 +100,8 @@ impl HelpView {
                 self.move_to(self.lines.len().saturating_sub(1));
                 HandleResult::Consumed
             }
-            KeyCode::PageDown => {
-                let h = self.visible_rows().max(1);
-                self.move_to(self.cursor + h);
-                HandleResult::Consumed
-            }
-            KeyCode::PageUp => {
-                let h = self.visible_rows().max(1);
-                self.move_to(self.cursor.saturating_sub(h));
+            KeyCode::PageDown | KeyCode::PageUp => {
+                self.page(key.code());
                 HandleResult::Consumed
             }
             KeyCode::Enter => self.handle_enter(),

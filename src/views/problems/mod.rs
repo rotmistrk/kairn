@@ -13,6 +13,7 @@ use txv_widgets::tiled_workspace::commands::CM_TW_FOCUS_PANEL;
 
 use crate::commands::{OpenFileRequest, CM_OPEN_FILE, CM_TAB_CLOSE};
 use crate::lsp::diagnostics::{Diagnostic, Severity};
+use crate::views::list_window::ListWindow;
 
 use draw::Entry;
 
@@ -163,6 +164,7 @@ impl ProblemsView {
                 self.cursor = self.entries.len().saturating_sub(1);
                 self.state.mark_dirty();
             }
+            KeyCode::PageDown | KeyCode::PageUp => self.page(key.code()),
             KeyCode::Char('q') => self.state.put_command(CM_TAB_CLOSE, None),
             _ => return HandleResult::Ignored,
         }
@@ -179,6 +181,19 @@ impl ProblemsView {
     fn move_up(&mut self) {
         if self.cursor > 0 {
             self.cursor -= 1;
+            self.state.mark_dirty();
+        }
+    }
+
+    /// PgUp/PgDn. The selected entry may span several rows; draw re-checks visibility.
+    fn page(&mut self, code: KeyCode) {
+        let h = self.state.bounds().h() as usize;
+        if let Some(w) = ListWindow::at(self.cursor, self.scroll)
+            .rows(h, self.entries.len())
+            .paged(code)
+        {
+            self.cursor = w.cursor();
+            self.scroll = w.scroll();
             self.state.mark_dirty();
         }
     }

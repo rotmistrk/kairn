@@ -5,6 +5,7 @@ use txv_core::prelude::*;
 
 use txv_core::clipboard_ring::ClipboardHandle;
 
+use super::list_window::ListWindow;
 use super::scroll_util::ensure_visible;
 
 pub struct ClipboardViewer {
@@ -94,6 +95,10 @@ impl View for ClipboardViewer {
                 }
                 HandleResult::Consumed
             }
+            KeyCode::PageDown | KeyCode::PageUp => {
+                self.page(key.code(), entry_count);
+                HandleResult::Consumed
+            }
             KeyCode::Enter => {
                 if let Ok(mut ring) = self.clipboard.lock() {
                     let _: Option<&str> = ring.select(self.cursor);
@@ -111,5 +116,17 @@ impl ClipboardViewer {
         let h = self.state.bounds().h() as usize;
         self.scroll = ensure_visible(self.cursor, self.scroll, h);
         self.state.mark_dirty();
+    }
+
+    fn page(&mut self, code: KeyCode, entry_count: usize) {
+        let h = self.state.bounds().h() as usize;
+        if let Some(w) = ListWindow::at(self.cursor, self.scroll)
+            .rows(h, entry_count)
+            .paged(code)
+        {
+            self.cursor = w.cursor();
+            self.scroll = w.scroll();
+            self.state.mark_dirty();
+        }
     }
 }

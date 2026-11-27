@@ -8,6 +8,7 @@ pub mod git_changes;
 pub mod git_log;
 mod git_log_draw;
 pub mod help;
+pub(crate) mod list_window;
 pub mod messages;
 pub mod notes;
 pub mod problems;
