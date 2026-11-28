@@ -65,3 +65,27 @@ fn reopened_welcome_lists_tools() {
     mx(&mut h, "welcome");
     wait_for_tools(&mut h);
 }
+
+/// The reported steps: open a file, open another, M-x welcome.
+#[test]
+fn welcome_after_two_files_lists_tools() {
+    let dir = tempfile::TempDir::new().unwrap_or_else(|e| panic!("tempdir: {e}"));
+    let root = dir
+        .path()
+        .canonicalize()
+        .unwrap_or_else(|e| panic!("canonicalize: {e}"));
+    std::fs::write(root.join("main.rs"), "fn main() {\n    println!(\"hello\");\n}\n")
+        .unwrap_or_else(|e| panic!("write: {e}"));
+    std::fs::write(root.join("README.md"), "# Demo\n\nA small project.\n").unwrap_or_else(|e| panic!("write: {e}"));
+    let mut h = TestHarness::with_size(&root, 120, 40);
+    h.run_cycles(2);
+    open(&mut h, &root.join("main.rs"));
+    open(&mut h, &root.join("README.md"));
+    mx(&mut h, "welcome");
+    assert!(
+        h.content_contains("Navigate files in tree"),
+        "Welcome is showing:\n{}",
+        h.screen_text()
+    );
+    wait_for_tools(&mut h);
+}
