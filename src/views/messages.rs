@@ -1,11 +1,11 @@
 //! MessagesView — displays application message log from shared ring buffer.
 
-use std::mem;
 use std::sync::{Arc, Mutex};
 
 use txv_core::prelude::*;
 
 use crate::app_palette::app_palette;
+use crate::local_time::LocalTime;
 use crate::message_ring::MessageRing;
 use crate::views::list_window::ListWindow;
 
@@ -60,7 +60,7 @@ impl MessagesView {
 
 fn format_msg_line(msg: &txv_core::message::Message) -> (String, Style) {
     let t = msg.timestamp() as i64;
-    let (hrs, mins, secs) = epoch_to_local_hms(t);
+    let (hrs, mins, secs) = LocalTime::at(t).hms();
     let suffix = if msg.count() > 1 {
         format!(" (×{})", msg.count())
     } else {
@@ -140,21 +140,5 @@ impl MessagesView {
             self.last_gen = gen;
             self.state.mark_dirty();
         }
-    }
-}
-
-fn epoch_to_local_hms(epoch: i64) -> (u64, u64, u64) {
-    #[cfg(unix)]
-    {
-        let mut tm: libc::tm = unsafe { mem::zeroed() };
-        unsafe { libc::localtime_r(&epoch, &mut tm) };
-        (tm.tm_hour as u64, tm.tm_min as u64, tm.tm_sec as u64)
-    }
-    #[cfg(not(unix))]
-    {
-        let hrs = ((epoch / 3600) % 24) as u64;
-        let mins = ((epoch / 60) % 60) as u64;
-        let secs = (epoch % 60) as u64;
-        (hrs, mins, secs)
     }
 }

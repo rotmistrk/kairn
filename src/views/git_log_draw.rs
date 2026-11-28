@@ -6,6 +6,7 @@ use txv_core::cell::{Attrs, Style};
 use txv_core::palette::{palette, StyleId};
 
 use crate::git_log::CommitEntry;
+use crate::local_time::LocalTime;
 
 use super::git_log::GitLogView;
 
@@ -97,46 +98,19 @@ impl GitLogView {
     }
 }
 
+/// Commit time for the date column, in local time: the time of day for
+/// commits from the last 24 hours, the date for older ones.
 fn format_date_col(epoch_secs: i64) -> String {
     let now = SystemTime::now()
         .duration_since(UNIX_EPOCH)
         .map(|d| d.as_secs() as i64)
         .unwrap_or(0);
-    let diff = (now - epoch_secs).max(0);
-    if diff < 86400 {
-        let secs = epoch_secs % 86400;
-        let h = (secs / 3600) % 24;
-        let m = (secs % 3600) / 60;
-        let s = secs % 60;
-        format!("{h:02}:{m:02}:{s:02}  ")
+    let local = LocalTime::at(epoch_secs);
+    if now - epoch_secs < 86_400 {
+        format!("{}  ", local.time())
     } else {
-        let days = epoch_secs / 86400;
-        let (y, mo, d) = days_to_ymd(days);
-        format!("{y:04}/{mo:02}/{d:02} ")
+        format!("{} ", local.date())
     }
-}
-
-fn days_to_ymd(days_since_epoch: i64) -> (i64, u32, u32) {
-    // Civil days algorithm
-    let z = days_since_epoch + 719468;
-    let era = z.div_euclid(146097);
-    let doe = z.rem_euclid(146097) as u32;
-    let yoe = (doe - doe / 1460 + doe / 36524 - doe / 146096) / 365;
-    let y = (yoe as i64) + era * 400;
-    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
-    let mp = (5 * doy + 2) / 153;
-    let d = doy - (153 * mp + 2) / 5 + 1;
-    let m = if mp < 10 {
-        mp + 3
-    } else {
-        mp - 9
-    };
-    let y = if m <= 2 {
-        y + 1
-    } else {
-        y
-    };
-    (y, m, d)
 }
 
 fn truncate_str(s: &str, max: usize) -> String {

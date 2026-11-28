@@ -43,6 +43,36 @@ Reformat Markdown in the editor:
 
 Each `:fmt` is a single undo step.
 
+## Live table editing (requested 2025-11-28)
+
+While typing inside a pipe table (insert mode), the table keeps itself
+formatted; no `:fmt` needed:
+- Columns expand or squeeze to fit the cells as you type, including the
+  delimiter row (`|---|`), which follows the column width.
+- Insert a row and delete a row (keys/commands to define; a new row gets
+  one empty cell per column).
+- Typing `|` inside a row adds a column: every other row (header and
+  delimiter included) gets an empty cell at that position.
+- Sort the table body by the cursor's column, stable (equal keys keep
+  their order), ascending or descending. Header and delimiter stay on top.
+  Numeric columns sort by value, others by text.
+- Automatic alignment by content:
+  - integer columns align right;
+  - decimal columns align on the `.`;
+  - `$` is allowed as a currency prefix on integers (`$1200`, `$35`)
+    and still counts as an integer column.
+
+Open questions to settle before implementing:
+- Do explicit `:--` / `--:` / `:-:` markers override content alignment?
+- Is `$` also allowed on decimals (`$12.50`), and negative/thousands
+  separators (`-$1,200`)?
+- Cursor position after a reformat: same cell, same offset within it.
+
+## Undo (live editing)
+
+Each typed character is one undo step, as in normal insert mode; the
+reformat it caused is part of that step.
+
 ## Tests (behavioral, realistic input)
 
 Use real-sized documents: hundreds of lines mixing headings, long and

@@ -132,6 +132,7 @@ pub(crate) mod interval;
 pub mod kiro_registry;
 pub mod kiro_session;
 pub mod kiro_settings;
+pub mod local_time;
 pub mod lsp;
 pub mod lsp_state;
 pub mod lsp_subsystem;
