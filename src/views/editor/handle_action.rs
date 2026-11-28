@@ -7,7 +7,6 @@ use txv_edit::editor::EditorAction;
 use super::delegate::KairnDelegate;
 use crate::commands::*;
 use crate::editor::Editor;
-use crate::lsp::protocol::language_id;
 
 impl KairnDelegate {
     pub(crate) fn handle_action_post(&mut self, action: &EditorAction, editor: &Editor) {
@@ -74,11 +73,6 @@ impl KairnDelegate {
             }
             _ => {}
         }
-    }
-
-    /// `:fmt` aligns pipe tables in Markdown files instead of asking an LSP.
-    fn is_markdown(&self) -> bool {
-        language_id(&self.path) == "markdown"
     }
 
     fn emit_split(&mut self, arg: &str, vertical: bool) {

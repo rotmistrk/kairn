@@ -20,6 +20,16 @@ set editor.tabstop 4
 # set editor.rainbow true       ;# colored bracket pairs (default: true)
 # set editor.guides true        ;# indent guide lines (default: true)
 
+# ─── Markdown ────────────────────────────────────────────────────────────────
+# Pipe tables in .md files: "rendered" (default) draws them with frames and
+# wraps long cells inside their columns; "raw" shows the plain text. The file
+# is the same either way. `:md-tables [raw|rendered]` switches one tab.
+# set md.tables rendered
+# Narrowest a text column shrinks to when a table is wider than the pane
+# (default 14). Number columns never shrink. A table that still does not
+# fit scrolls sideways with the cursor.
+# set md.table-min-col 14
+
 # ─── File Tree ───────────────────────────────────────────────────────────────
 # File/dir icons require a Nerd Font (https://www.nerdfonts.com/).
 # set tree.icons true            ;# show Nerd Font icons in file tree (default: false)

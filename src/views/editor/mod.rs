@@ -23,6 +23,7 @@ mod handle_deferred;
 mod handle_signature;
 mod handle_tick;
 mod hunk_ops;
+pub(crate) mod md_tables;
 pub mod methods;
 pub mod methods_diff;
 pub mod sbs_model;

@@ -16,6 +16,15 @@ Reformat Markdown in the editor:
   start at offset 0 left the old text in place, and counts were ignored
   in visual mode (`5j` moved one line, `120G` jumped to the end).
 
+- Step 2 (rendered tables, display only) is implemented: frames, wrapped
+  cells, columns fitted to the pane (`md.table-min-col`), long words cut
+  with a mark, `<br>`, `\|`, wide characters, sideways scroll for tables
+  that cannot fit, `:md-tables [raw|rendered]` and `md.tables`. Row-aware
+  scrolling is a general txv-edit hook (`LineLayout`), see below.
+  Decision: a table stays rendered while the cursor is in it (no raw row);
+  editing in place is step 3. Not done: search-match highlighting inside
+  rendered rows, mouse (the editor has no mouse support).
+
 ## Commands
 
 - `:fmt` on a `.md` file formats the paragraph or table under the cursor.

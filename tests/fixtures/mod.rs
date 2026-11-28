@@ -13,8 +13,12 @@ use std::path::{Path, PathBuf};
 use tempfile::TempDir;
 
 pub mod keys;
+pub mod md_tables;
 pub mod paging;
+pub mod plans;
 pub mod runbook;
+pub mod screen;
+pub mod session;
 pub mod tabs;
 
 /// Files created by [`realistic_project`], relative to the project root.

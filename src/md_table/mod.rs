@@ -5,13 +5,26 @@
 //! everything outside the tables untouched.
 
 pub mod align;
+pub mod cell_box;
+pub mod cell_row;
+pub mod cell_text;
 pub mod column_kind;
 pub mod column_layout;
 pub mod doc_format;
 pub mod find;
+pub mod fit;
+pub mod frame;
 pub mod render;
 pub mod split;
 pub mod table;
+pub mod table_cache;
+pub mod table_layout;
+pub mod table_line;
+pub mod table_paint;
+pub mod table_rows;
+pub mod table_styles;
+pub mod wrap;
+pub mod wrap_row;
 
 pub use doc_format::{MdFormat, Scope};
 

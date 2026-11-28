@@ -88,6 +88,12 @@ pub static TABLE_PART1: &[ExecEntry] = &[
         handler: crate::handler_exec_nav::cmd_focus_up,
     },
     ExecEntry {
+        names: &["md-tables"],
+        description: "Show Markdown tables raw or drawn (md-tables [raw|rendered])",
+        requires_arg: false,
+        handler: crate::handler_md_tables::cmd_md_tables,
+    },
+    ExecEntry {
         names: &["md-fmt"],
         description: "Align Markdown tables (:fmt in a .md file)",
         requires_arg: false,

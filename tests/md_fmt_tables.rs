@@ -6,52 +6,23 @@
 mod fixtures;
 mod helpers;
 
-use std::fs;
-use std::path::{Path, PathBuf};
-
 use fixtures::keys::{colon, escape, goto_line, keys};
 use fixtures::runbook::{runbook, CAPACITY, CAPACITY_ALIGNED};
-use fixtures::tabs::open;
-use helpers::TestHarness;
-use txv_core::event::{KeyCode, KeyMod};
+use fixtures::session::{open_session, Session};
 
 const SECTIONS: usize = 12;
 
-struct Session {
-    _dir: tempfile::TempDir,
-    file: PathBuf,
-    h: TestHarness,
+fn session() -> (Session, String) {
+    let doc = runbook(SECTIONS);
+    (open_session("runbook.md", &doc, 140, 40), doc)
 }
 
 fn session_with(name: &str, content: &str) -> Session {
-    let dir = tempfile::TempDir::new().unwrap_or_else(|e| panic!("tempdir: {e}"));
-    let root = dir
-        .path()
-        .canonicalize()
-        .unwrap_or_else(|e| panic!("canonicalize: {e}"));
-    let file = root.join("docs").join(name);
-    fs::create_dir_all(file.parent().unwrap_or(&root)).unwrap_or_else(|e| panic!("mkdir: {e}"));
-    fs::write(&file, content).unwrap_or_else(|e| panic!("write: {e}"));
-    let mut h = TestHarness::with_size(&root, 140, 40);
-    h.run_cycles(2);
-    open(&mut h, &file);
-    h.inject_key(KeyCode::F(3), KeyMod::default());
-    h.run_cycles(2);
-    Session { _dir: dir, file, h }
-}
-
-fn session() -> (Session, String) {
-    let doc = runbook(SECTIONS);
-    (session_with("runbook.md", &doc), doc)
+    open_session(name, content, 140, 40)
 }
 
 fn saved(s: &mut Session) -> String {
-    colon(&mut s.h, "w");
-    read(&s.file)
-}
-
-fn read(path: &Path) -> String {
-    fs::read_to_string(path).unwrap_or_else(|e| panic!("read {}: {e}", path.display()))
+    s.saved()
 }
 
 /// 1-based line numbers of the capacity tables' header lines.

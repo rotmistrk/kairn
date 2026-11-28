@@ -10,6 +10,17 @@ use std::ops::Range;
 /// Char ranges of each cell's trimmed text in `line`.
 pub fn cell_spans(line: &str) -> Vec<Range<usize>> {
     let chars: Vec<char> = line.chars().collect();
+    cell_pieces(line)
+        .into_iter()
+        .map(|piece| trim_span(&chars, piece))
+        .collect()
+}
+
+/// Char ranges of each cell's whole piece in `line`: everything between
+/// two pipes, spaces included. A piece's end is the index of the pipe
+/// that closes it (or the line's length for the last cell).
+pub fn cell_pieces(line: &str) -> Vec<Range<usize>> {
+    let chars: Vec<char> = line.chars().collect();
     let mut bounds = Vec::new();
     let mut i = 0;
     while i < chars.len() {
@@ -29,7 +40,7 @@ pub fn cell_spans(line: &str) -> Vec<Range<usize>> {
         start = b + 1;
     }
     drop_outer_empty(&mut pieces, &chars);
-    pieces.into_iter().map(|r| trim_span(&chars, r)).collect()
+    pieces
 }
 
 /// The cells of `line`, trimmed, escapes kept.

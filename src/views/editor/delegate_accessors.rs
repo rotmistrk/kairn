@@ -7,12 +7,15 @@ use crate::buffer_store::BufferStore;
 use crate::completer::new_command_list;
 use crate::fancy_alpha::FancyAlpha;
 use crate::lsp::diagnostics::Diagnostic;
+use crate::lsp::protocol::language_id;
 use crate::settings::EditorSettings;
 
 use super::delegate::KairnDelegate;
+use super::md_tables::MdTables;
 
 impl KairnDelegate {
     pub(crate) fn new(settings: EditorSettings, store: Box<dyn BufferStore>) -> Self {
+        let md_tables = MdTables::new(&settings);
         Self {
             settings,
             root_dir: PathBuf::from("."),
@@ -46,6 +49,7 @@ impl KairnDelegate {
             search_hist: None,
             cmd_hist: None,
             fancy_alpha: FancyAlpha::Normal,
+            md_tables,
         }
     }
 
@@ -55,6 +59,11 @@ impl KairnDelegate {
 
     pub(crate) fn emit_broadcast(&mut self, id: u16, data: Option<Box<dyn std::any::Any + Send>>) {
         self.pending_broadcasts.push((id, data));
+    }
+
+    /// True for Markdown files (the ones whose pipe tables are drawn).
+    pub(crate) fn is_markdown(&self) -> bool {
+        language_id(&self.path) == "markdown"
     }
 
     pub(crate) fn settings(&self) -> &EditorSettings {

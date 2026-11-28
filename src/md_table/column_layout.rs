@@ -47,6 +47,11 @@ impl ColumnLayout {
         self.width
     }
 
+    /// True for a column of numbers: it keeps its width and never wraps.
+    pub fn is_numeric(&self) -> bool {
+        self.kind != ColumnKind::Text
+    }
+
     pub fn align(&self) -> Align {
         self.align
     }

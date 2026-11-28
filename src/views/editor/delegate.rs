@@ -7,6 +7,7 @@ use txv_core::event::{CommandId, KeyEvent};
 use txv_core::prelude::*;
 use txv_edit::editor::{Editor, EditorAction};
 use txv_edit::view::delegate::{EditorViewDelegate, LineDecoration};
+use txv_edit::view::LineLayout;
 
 use crate::app_palette::app_palette;
 use crate::blame::SharedBlame;
@@ -56,6 +57,8 @@ pub struct KairnDelegate {
     pub(crate) cmd_hist: Option<txv_core::shared_history::SharedHistory>,
     /// Secret display mode (M-b cycles through fancy alphabets).
     pub(crate) fancy_alpha: crate::fancy_alpha::FancyAlpha,
+    /// Rendered Markdown tables.
+    pub(crate) md_tables: super::md_tables::MdTables,
 }
 
 impl EditorViewDelegate for KairnDelegate {
@@ -113,6 +116,18 @@ impl EditorViewDelegate for KairnDelegate {
 
     fn matchparen_style(&self) -> Style {
         app_palette().editor().matchparen()
+    }
+
+    fn has_line_layouts(&self) -> bool {
+        self.md_tables.rendered() && self.is_markdown()
+    }
+
+    fn line_layout(&self, editor: &Editor, line: usize, avail: usize) -> Option<LineLayout> {
+        if !self.has_line_layouts() {
+            return None;
+        }
+        let cursor = self.cursor_render(editor.mode());
+        self.md_tables.line_layout(editor, line, avail, &cursor)
     }
 
     fn cursor_render(&self, mode: txv_edit::editor::keymap::EditorMode) -> txv_edit::view::delegate::CursorRender {

@@ -108,6 +108,7 @@ fn help_ex_commands() -> &'static str {
   :fmt all         Markdown: align every pipe table in the file
   V:fmt            Format selected range via LSP (Markdown: tables in the selection)
   :fmt!            Format file using built-in formatter (JSON/JSONC)
+  :md-tables [raw|rendered]  Show this tab's Markdown tables as text or drawn
   :fmt! --indent 4 --sort-keys
 "
 }

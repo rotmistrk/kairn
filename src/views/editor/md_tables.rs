@@ -1,0 +1,108 @@
+//! MdTables — what a Markdown editor tab needs to draw its pipe tables.
+//!
+//! Holds whether tables are drawn rendered (frames, wrapped cells) or
+//! raw, and the layouts cache. The editor view asks `line_layout` for
+//! every line it draws; lines outside tables get None and are drawn as
+//! text.
+
+use std::cell::RefCell;
+
+use txv_edit::editor::keymap::EditorMode;
+use txv_edit::editor::Editor;
+use txv_edit::view::delegate::CursorRender;
+use txv_edit::view::LineLayout;
+
+use crate::app_palette::app_palette;
+use crate::md_table::frame::Frame;
+use crate::md_table::table_cache::TableCache;
+use crate::md_table::table_paint::{paint_line, CursorPaint, PaintCtx};
+use crate::md_table::table_styles::TableStyles;
+use crate::settings::EditorSettings;
+
+/// Rendered-table state of one editor tab.
+pub struct MdTables {
+    rendered: bool,
+    min_col: usize,
+    cache: RefCell<TableCache>,
+}
+
+impl MdTables {
+    pub fn new(settings: &EditorSettings) -> Self {
+        Self {
+            rendered: settings.md_tables(),
+            min_col: settings.md_table_min_col(),
+            cache: RefCell::new(TableCache::default()),
+        }
+    }
+
+    pub fn rendered(&self) -> bool {
+        self.rendered
+    }
+
+    pub fn set_rendered(&mut self, rendered: bool) {
+        self.rendered = rendered;
+    }
+
+    /// The rows of line `line` if it is in a table, for a pane `avail`
+    /// columns wide.
+    pub fn line_layout(&self, editor: &Editor, line: usize, avail: usize, cursor: &CursorRender) -> Option<LineLayout> {
+        let mut cache = self.cache.borrow_mut();
+        let revision = editor.buf().revision();
+        cache.sync(revision, avail, self.min_col, || editor.buf().content());
+        let first = cache.table_start(line)?;
+        let focus = self.focus(&mut cache, editor, first);
+        let x_off = cache.window(first, focus);
+        let layout = cache.layout(first)?;
+        Some(paint_line(
+            layout,
+            line - first,
+            &paint_ctx(editor, line, cursor, x_off, avail),
+        ))
+    }
+
+    /// The cursor's cell in the table at `first`, if the cursor is in that
+    /// table: (left border of the cell, the cursor's column), in table columns.
+    fn focus(&self, cache: &mut TableCache, editor: &Editor, first: usize) -> Option<(usize, usize)> {
+        let (line, col) = (editor.cursor_line(), editor.cursor_col());
+        let range = cache.table_range(first)?;
+        if !range.contains(&line) {
+            return None;
+        }
+        let layout = cache.layout(first)?;
+        Some((
+            layout.cell_border(line - first, col),
+            layout.locate(line - first, col).1,
+        ))
+    }
+}
+
+fn paint_ctx(editor: &Editor, line: usize, cursor: &CursorRender, x_off: usize, avail: usize) -> PaintCtx {
+    let cursor_style = match cursor {
+        CursorRender::Software(style) => *style,
+        _ => app_palette().editor().cursor(),
+    };
+    let ctx = PaintCtx::new(TableStyles::from_palette(cursor_style), Frame::detect())
+        .with_window(x_off, avail)
+        .with_selected(in_visual_selection(editor, line));
+    if line != editor.cursor_line() {
+        return ctx;
+    }
+    let col = editor.cursor_col();
+    match cursor {
+        CursorRender::Software(_) => ctx.with_cursor(CursorPaint::Software(col)),
+        CursorRender::Hardware => ctx.with_cursor(CursorPaint::Hardware(col)),
+        CursorRender::None => ctx,
+    }
+}
+
+fn in_visual_selection(editor: &Editor, line: usize) -> bool {
+    let visual = matches!(
+        editor.mode(),
+        EditorMode::Visual | EditorMode::VisualLine | EditorMode::VisualBlock
+    );
+    let Some((anchor, _)) = editor.visual_anchor().filter(|_| visual) else {
+        return false;
+    };
+    let cursor = editor.cursor_line();
+    (anchor.min(cursor)..=anchor.max(cursor)).contains(&line)
+}

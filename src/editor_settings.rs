@@ -19,6 +19,11 @@ pub struct EditorSettings {
     pub(crate) cursor_insert: CursorStyle,
     pub(crate) cursor_normal: CursorStyle,
     pub(crate) cursor_command: CursorStyle,
+    /// Draw Markdown pipe tables with frames and wrapped cells
+    /// (`md.tables rendered`) instead of as plain text (`raw`).
+    pub(crate) md_tables: bool,
+    /// Narrowest a text column of a rendered table shrinks to.
+    pub(crate) md_table_min_col: usize,
 }
 
 impl EditorSettings {
@@ -52,6 +57,18 @@ impl EditorSettings {
     pub fn set_cursor_command(&mut self, v: CursorStyle) {
         self.cursor_command = v;
     }
+    pub fn set_md_tables(&mut self, v: bool) {
+        self.md_tables = v;
+    }
+    pub fn set_md_table_min_col(&mut self, v: usize) {
+        self.md_table_min_col = v;
+    }
+    pub fn md_tables(&self) -> bool {
+        self.md_tables
+    }
+    pub fn md_table_min_col(&self) -> usize {
+        self.md_table_min_col
+    }
     pub fn autosave(&self) -> bool {
         self.autosave
     }
@@ -83,6 +100,8 @@ impl Default for EditorSettings {
             cursor_insert: CursorStyle::Bar,
             cursor_normal: CursorStyle::Software,
             cursor_command: CursorStyle::Software,
+            md_tables: true,
+            md_table_min_col: 14,
         }
     }
 }
