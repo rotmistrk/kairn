@@ -11,7 +11,7 @@ use std::time::{Duration, Instant};
 
 use fixtures::tabs::desktop;
 use helpers::TestHarness;
-use kairn::mcp::commands::{McpAction, McpCommandQueue, McpRequest};
+use kairn::mcp::commands::{McpAction, McpCommandQueue};
 use kairn::slots::SlotId;
 use kairn::task_progress::TaskState;
 use kairn::views::results::ResultsView;
@@ -175,15 +175,7 @@ fn ctrl_c_stops_the_build() {
 }
 
 fn exec_mcp(h: &mut TestHarness, action: McpAction) -> serde_json::Value {
-    let queue = h.state.mcp_commands().as_ref().unwrap_or_else(|| panic!("mcp queue"));
-    let (tx, rx) = std::sync::mpsc::sync_channel(1);
-    if let Ok(mut q) = queue.queue_handle().lock() {
-        q.push_back(McpRequest::new(action, tx));
-    }
-    h.dispatch_command(kairn::commands::CM_CURSOR_MOVED, Some(Box::new((0u32, 0u32))));
-    rx.recv()
-        .unwrap_or_else(|e| panic!("mcp reply: {e}"))
-        .unwrap_or_else(|e| panic!("mcp: {e}"))
+    h.exec_mcp(action).unwrap_or_else(|e| panic!("mcp reply: {e}"))
 }
 
 #[test]

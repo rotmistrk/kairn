@@ -17,7 +17,7 @@ pub fn sync_pty_badges(ctx: &mut CommandContext, state: &mut AppState) {
     let idle_secs = state.settings().terminal_idle_timeout();
     let now = Instant::now();
     let idle_dur = Duration::from_secs(idle_secs);
-    let spinner = spinner_frame(state.mcp().tick());
+    let spinner = spinner_frame();
 
     let Some(desktop) = downcast_desktop(ctx.desktop_mut()) else {
         return;

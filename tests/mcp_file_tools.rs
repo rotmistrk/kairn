@@ -5,19 +5,45 @@ mod helpers;
 use helpers::{temp_project, TestHarness};
 use std::sync::{Arc, Mutex};
 
-use kairn::mcp::commands::{McpAction, McpCommandQueue, McpRequest};
+use kairn::mcp::commands::{McpAction, McpCommandQueue};
 use kairn::mcp::snapshot::McpSnapshot;
 use txv_core::run::Waker;
 
-/// Push an MCP action and trigger drain via dispatch_command.
-fn exec_mcp_action(h: &mut TestHarness, action: McpAction) -> Result<serde_json::Value, String> {
-    let queue = h.state.mcp_commands().as_ref().unwrap();
-    let (tx, rx) = std::sync::mpsc::sync_channel(1);
-    if let Ok(mut q) = queue.queue_handle().lock() {
-        q.push_back(McpRequest::new(action, tx));
-    }
-    h.dispatch_command(kairn::commands::CM_CURSOR_MOVED, Some(Box::new((0u32, 0u32))));
-    rx.recv().map_err(|e| e.to_string())?
+#[test]
+fn refresh_request_shows_a_tab_opened_since_the_last_refresh() {
+    let dir = temp_project(&[
+        ("src/lib.rs", "pub mod parser;\npub mod render;\n"),
+        (
+            "src/parser.rs",
+            "pub fn parse(input: &str) -> Vec<&str> {\n    input.split(',').collect()\n}\n",
+        ),
+    ]);
+    let mut h = TestHarness::new(dir.path());
+    h.state.set_mcp_commands(McpCommandQueue::new(Waker::noop()));
+    let snap = Arc::new(Mutex::new(McpSnapshot::default()));
+    h.state.set_mcp_snapshot(Arc::clone(&snap));
+    let has_tab = |name: &str| {
+        snap.lock()
+            .map(|s| s.tabs().iter().any(|t| t.name().contains(name)))
+            .unwrap_or(false)
+    };
+
+    h.exec_mcp(McpAction::OpenFile {
+        path: "src/lib.rs".to_string(),
+    })
+    .unwrap_or_else(|e| panic!("open lib.rs: {e}"));
+    h.exec_mcp(McpAction::RefreshSnapshot)
+        .unwrap_or_else(|e| panic!("refresh: {e}"));
+    assert!(has_tab("lib.rs"));
+
+    // The periodic refresh just ran; only the request makes parser.rs visible now.
+    h.exec_mcp(McpAction::OpenFile {
+        path: "src/parser.rs".to_string(),
+    })
+    .unwrap_or_else(|e| panic!("open parser.rs: {e}"));
+    h.exec_mcp(McpAction::RefreshSnapshot)
+        .unwrap_or_else(|e| panic!("refresh: {e}"));
+    assert!(has_tab("parser.rs"), "refreshed on request, not on a timer");
 }
 
 #[test]
@@ -26,20 +52,16 @@ fn mcp_open_file_creates_tab() {
     let mut h = TestHarness::new(dir.path());
     h.state.set_mcp_commands(McpCommandQueue::new(Waker::noop()));
 
-    let result = exec_mcp_action(
-        &mut h,
-        McpAction::OpenFile {
-            path: "src/lib.rs".to_string(),
-        },
-    );
+    let result = h.exec_mcp(McpAction::OpenFile {
+        path: "src/lib.rs".to_string(),
+    });
     assert!(result.is_ok(), "open_file should succeed: {result:?}");
 
-    // Verify tab exists via snapshot
+    // A read tool asks for a fresh snapshot first; do the same through the queue.
     let snap = Arc::new(Mutex::new(McpSnapshot::default()));
     h.state.set_mcp_snapshot(Arc::clone(&snap));
-    for _ in 0..25 {
-        h.dispatch_command(kairn::commands::CM_CURSOR_MOVED, Some(Box::new((0u32, 0u32))));
-    }
+    let refreshed = h.exec_mcp(McpAction::RefreshSnapshot);
+    assert!(refreshed.is_ok(), "refresh should succeed: {refreshed:?}");
     let locked = snap.lock().unwrap();
     let has_tab = locked.tabs().iter().any(|t| t.name().contains("lib.rs"));
     assert!(has_tab, "Expected lib.rs tab in snapshot");
@@ -51,13 +73,10 @@ fn mcp_create_file_writes_and_opens() {
     let mut h = TestHarness::new(dir.path());
     h.state.set_mcp_commands(McpCommandQueue::new(Waker::noop()));
 
-    let result = exec_mcp_action(
-        &mut h,
-        McpAction::CreateFile {
-            path: "new/file.txt".to_string(),
-            content: "hello world".to_string(),
-        },
-    );
+    let result = h.exec_mcp(McpAction::CreateFile {
+        path: "new/file.txt".to_string(),
+        content: "hello world".to_string(),
+    });
     assert!(result.is_ok(), "create_file should succeed: {result:?}");
 
     // Verify file on disk
@@ -73,21 +92,15 @@ fn mcp_close_tab_removes_tab() {
     h.state.set_mcp_commands(McpCommandQueue::new(Waker::noop()));
 
     // First open the file via MCP
-    let result = exec_mcp_action(
-        &mut h,
-        McpAction::OpenFile {
-            path: "a.txt".to_string(),
-        },
-    );
+    let result = h.exec_mcp(McpAction::OpenFile {
+        path: "a.txt".to_string(),
+    });
     assert!(result.is_ok());
 
     // Now close it via MCP
-    let result = exec_mcp_action(
-        &mut h,
-        McpAction::CloseTab {
-            name: "a.txt".to_string(),
-        },
-    );
+    let result = h.exec_mcp(McpAction::CloseTab {
+        name: "a.txt".to_string(),
+    });
     assert!(result.is_ok(), "close_tab should succeed: {result:?}");
 }
 
@@ -97,12 +110,9 @@ fn mcp_open_file_not_found_returns_error() {
     let mut h = TestHarness::new(dir.path());
     h.state.set_mcp_commands(McpCommandQueue::new(Waker::noop()));
 
-    let result = exec_mcp_action(
-        &mut h,
-        McpAction::OpenFile {
-            path: "nonexistent.rs".to_string(),
-        },
-    );
+    let result = h.exec_mcp(McpAction::OpenFile {
+        path: "nonexistent.rs".to_string(),
+    });
     assert!(result.is_err(), "open_file should fail for missing file");
     assert!(result.unwrap_err().contains("not found"));
 }
@@ -114,33 +124,24 @@ fn mcp_edit_buffer_replaces_lines() {
     h.state.set_mcp_commands(McpCommandQueue::new(Waker::noop()));
 
     // Open the file
-    exec_mcp_action(
-        &mut h,
-        McpAction::OpenFile {
-            path: "a.txt".to_string(),
-        },
-    )
+    h.exec_mcp(McpAction::OpenFile {
+        path: "a.txt".to_string(),
+    })
     .unwrap();
 
     // Replace line 1 (0-indexed)
-    let result = exec_mcp_action(
-        &mut h,
-        McpAction::EditBuffer {
-            name: "a.txt".to_string(),
-            start_line: 1,
-            end_line: 2,
-            text: "replaced\n".to_string(),
-        },
-    );
+    let result = h.exec_mcp(McpAction::EditBuffer {
+        name: "a.txt".to_string(),
+        start_line: 1,
+        end_line: 2,
+        text: "replaced\n".to_string(),
+    });
     assert!(result.is_ok(), "edit_buffer failed: {result:?}");
 
     // Save and verify
-    exec_mcp_action(
-        &mut h,
-        McpAction::SaveFile {
-            name: "a.txt".to_string(),
-        },
-    )
+    h.exec_mcp(McpAction::SaveFile {
+        name: "a.txt".to_string(),
+    })
     .unwrap();
     let content = std::fs::read_to_string(dir.path().join("a.txt")).unwrap();
     assert_eq!(content, "line1\nreplaced\nline3\n");
@@ -152,31 +153,22 @@ fn mcp_insert_text_at_position() {
     let mut h = TestHarness::new(dir.path());
     h.state.set_mcp_commands(McpCommandQueue::new(Waker::noop()));
 
-    exec_mcp_action(
-        &mut h,
-        McpAction::OpenFile {
-            path: "b.txt".to_string(),
-        },
-    )
+    h.exec_mcp(McpAction::OpenFile {
+        path: "b.txt".to_string(),
+    })
     .unwrap();
 
-    let result = exec_mcp_action(
-        &mut h,
-        McpAction::InsertText {
-            name: "b.txt".to_string(),
-            line: 0,
-            col: 5,
-            text: " beautiful".to_string(),
-        },
-    );
+    let result = h.exec_mcp(McpAction::InsertText {
+        name: "b.txt".to_string(),
+        line: 0,
+        col: 5,
+        text: " beautiful".to_string(),
+    });
     assert!(result.is_ok(), "insert_text failed: {result:?}");
 
-    exec_mcp_action(
-        &mut h,
-        McpAction::SaveFile {
-            name: "b.txt".to_string(),
-        },
-    )
+    h.exec_mcp(McpAction::SaveFile {
+        name: "b.txt".to_string(),
+    })
     .unwrap();
     let content = std::fs::read_to_string(dir.path().join("b.txt")).unwrap();
     assert_eq!(content, "hello beautiful world\n");
@@ -188,22 +180,16 @@ fn mcp_set_cursor_moves_position() {
     let mut h = TestHarness::new(dir.path());
     h.state.set_mcp_commands(McpCommandQueue::new(Waker::noop()));
 
-    exec_mcp_action(
-        &mut h,
-        McpAction::OpenFile {
-            path: "c.txt".to_string(),
-        },
-    )
+    h.exec_mcp(McpAction::OpenFile {
+        path: "c.txt".to_string(),
+    })
     .unwrap();
 
-    let result = exec_mcp_action(
-        &mut h,
-        McpAction::SetCursor {
-            name: "c.txt".to_string(),
-            line: 2,
-            col: 1,
-        },
-    );
+    let result = h.exec_mcp(McpAction::SetCursor {
+        name: "c.txt".to_string(),
+        line: 2,
+        col: 1,
+    });
     assert!(result.is_ok(), "set_cursor failed: {result:?}");
 }
 
@@ -213,29 +199,20 @@ fn mcp_save_file_persists() {
     let mut h = TestHarness::new(dir.path());
     h.state.set_mcp_commands(McpCommandQueue::new(Waker::noop()));
 
-    exec_mcp_action(
-        &mut h,
-        McpAction::OpenFile {
-            path: "d.txt".to_string(),
-        },
-    )
+    h.exec_mcp(McpAction::OpenFile {
+        path: "d.txt".to_string(),
+    })
     .unwrap();
-    exec_mcp_action(
-        &mut h,
-        McpAction::InsertText {
-            name: "d.txt".to_string(),
-            line: 0,
-            col: 0,
-            text: "prefix ".to_string(),
-        },
-    )
+    h.exec_mcp(McpAction::InsertText {
+        name: "d.txt".to_string(),
+        line: 0,
+        col: 0,
+        text: "prefix ".to_string(),
+    })
     .unwrap();
-    exec_mcp_action(
-        &mut h,
-        McpAction::SaveFile {
-            name: "d.txt".to_string(),
-        },
-    )
+    h.exec_mcp(McpAction::SaveFile {
+        name: "d.txt".to_string(),
+    })
     .unwrap();
 
     let content = std::fs::read_to_string(dir.path().join("d.txt")).unwrap();

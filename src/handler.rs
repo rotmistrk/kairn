@@ -19,7 +19,7 @@ use crate::handler_confirm::{handle_confirm_response, handle_set_confirm_context
 use crate::handler_context::{broadcast_context, handle_cursor_moved, update_window_title};
 use crate::handler_deleted_files::check_deleted_files;
 use crate::handler_diff_view::{handle_diff_exit, handle_diff_open_view, handle_diff_revert};
-use crate::handler_drain::{handle_todo_action, open_todo_note, refresh_plugins, save_todo_note, update_todo_note};
+use crate::handler_drain::{handle_todo_action, open_todo_note, save_todo_note, update_todo_note};
 use crate::handler_exec::handle_execute_command;
 use crate::handler_exec_nav::handle_file_finder_open;
 use crate::handler_git::{
@@ -28,6 +28,7 @@ use crate::handler_git::{
 use crate::handler_git_base::handle_git_set_base;
 use crate::handler_log::open_git_log;
 use crate::handler_mcp::drain_mcp;
+use crate::handler_mcp_snapshot::run_periodic;
 use crate::handler_open::{handle_open_file, handle_shell_output, handle_show_results};
 use crate::handler_rename::drain_renames;
 use crate::handler_script::handle_script_command;
@@ -39,7 +40,6 @@ use crate::handler_split_nav::{handle_diff_split, handle_open_in_split};
 use crate::handler_tabs;
 use crate::handler_theme::{handle_set_glyphs, handle_set_syntax_theme, handle_toggle_theme};
 use crate::lsp::handler::{handle_lsp_command, poll_lsp};
-use crate::mcp::collect::{collect_messages, collect_snapshot, collect_terminal_content};
 use crate::suspend::{peek_screen, suspend_to_shell};
 use crate::views::editor::EditorView;
 
@@ -50,7 +50,7 @@ pub fn handle_command(ctx: &mut CommandContext, state: &mut AppState) {
         return;
     }
     run_background_tasks(ctx, state);
-    update_mcp_snapshot(ctx, state);
+    run_periodic(ctx, state);
     dispatch_command(ctx, state);
 }
 
@@ -82,30 +82,9 @@ fn run_background_tasks(ctx: &mut CommandContext, state: &mut AppState) {
     check_deleted_files(ctx, state);
     sync_dirty_badges(ctx);
     sync_pty_badges(ctx, state);
-    sync_task_badges(ctx, state);
+    sync_task_badges(ctx);
     sync_tab_titles(ctx, state);
     sync_root_badges(ctx, state);
-}
-
-fn update_mcp_snapshot(ctx: &mut CommandContext, state: &mut AppState) {
-    state.mcp_mut().increment_tick();
-    if state.mcp().snapshot().is_some() && state.mcp().tick().is_multiple_of(20) {
-        if let Some(desktop) = downcast_desktop(ctx.desktop_mut()) {
-            let mut snap = collect_snapshot(desktop);
-            snap.terminals = collect_terminal_content(desktop);
-            snap.messages = collect_messages(&state.messages);
-            let Some(ref arc) = state.mcp().snapshot() else {
-                return;
-            };
-            match arc.lock() {
-                Ok(mut locked) => *locked = snap,
-                Err(_) => log::error!("MCP snapshot mutex poisoned"),
-            }
-        }
-    }
-    if state.mcp().tick().is_multiple_of(100) {
-        refresh_plugins(ctx, state);
-    }
 }
 
 fn dispatch_command(ctx: &mut CommandContext, state: &mut AppState) {

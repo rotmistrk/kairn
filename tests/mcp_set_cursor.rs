@@ -3,18 +3,8 @@
 mod helpers;
 
 use helpers::{cursor_at, temp_project, TestHarness};
-use kairn::mcp::commands::{McpAction, McpCommandQueue, McpRequest};
+use kairn::mcp::commands::{McpAction, McpCommandQueue};
 use txv_core::run::Waker;
-
-fn exec_mcp_action(h: &mut TestHarness, action: McpAction) -> Result<serde_json::Value, String> {
-    let queue = h.state.mcp_commands().as_ref().unwrap();
-    let (tx, rx) = std::sync::mpsc::sync_channel(1);
-    if let Ok(mut q) = queue.queue_handle().lock() {
-        q.push_back(McpRequest::new(action, tx));
-    }
-    h.dispatch_command(kairn::commands::CM_CURSOR_MOVED, Some(Box::new((0u32, 0u32))));
-    rx.recv().map_err(|e| e.to_string())?
-}
 
 #[test]
 fn set_cursor_moves_to_position() {
@@ -24,24 +14,18 @@ fn set_cursor_moves_to_position() {
     h.state.set_mcp_commands(McpCommandQueue::new(Waker::noop()));
 
     // Open file
-    exec_mcp_action(
-        &mut h,
-        McpAction::OpenFile {
-            path: "file.rs".to_string(),
-        },
-    )
+    h.exec_mcp(McpAction::OpenFile {
+        path: "file.rs".to_string(),
+    })
     .unwrap();
     h.run_cycles(3);
 
     // Set cursor to line 5, col 3
-    let result = exec_mcp_action(
-        &mut h,
-        McpAction::SetCursor {
-            name: "file.rs".to_string(),
-            line: 5,
-            col: 3,
-        },
-    );
+    let result = h.exec_mcp(McpAction::SetCursor {
+        name: "file.rs".to_string(),
+        line: 5,
+        col: 3,
+    });
     assert!(result.is_ok(), "SetCursor failed: {result:?}");
     let val = result.unwrap();
     assert_eq!(val["cursor"]["line"], 5);

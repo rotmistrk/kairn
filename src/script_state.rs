@@ -1,9 +1,16 @@
 //! Scripting subsystem state: engine, hooks, plugins, completions.
 
+use std::time::{Duration, Instant};
+
 use crate::completer::{CommandList, RootsList};
 use crate::scripting::hooks::HookTrigger;
 use crate::scripting::plugins::PluginManager;
 use crate::scripting::ScriptEngine;
+
+use crate::interval::Interval;
+
+/// How often plugin directories are rescanned for new or changed plugins.
+const PLUGIN_RESCAN: Duration = Duration::from_secs(5);
 
 /// Scripting subsystem state.
 pub(crate) struct ScriptState {
@@ -12,6 +19,7 @@ pub(crate) struct ScriptState {
     plugins: PluginManager,
     command_list: CommandList,
     completer_roots: RootsList,
+    plugin_rescan: Interval,
 }
 
 impl ScriptState {
@@ -22,6 +30,7 @@ impl ScriptState {
             plugins: PluginManager::new(),
             command_list,
             completer_roots,
+            plugin_rescan: Interval::new(PLUGIN_RESCAN),
         }
     }
 
@@ -51,6 +60,11 @@ impl ScriptState {
 
     pub(crate) fn completer_roots(&self) -> &RootsList {
         &self.completer_roots
+    }
+
+    /// True when it is time to rescan the plugin directories.
+    pub(crate) fn plugin_rescan_due(&mut self, now: Instant) -> bool {
+        self.plugin_rescan.due(now)
     }
 
     /// Refresh plugins and return warnings.

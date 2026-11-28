@@ -6,12 +6,10 @@ mod helpers;
 
 use std::cell::RefCell;
 use std::collections::HashSet;
-use std::sync::mpsc::sync_channel;
 use std::time::Duration;
 
 use helpers::{temp_project, TestHarness};
-use kairn::commands::CM_CURSOR_MOVED;
-use kairn::mcp::commands::{McpAction, McpCommandQueue, McpRequest};
+use kairn::mcp::commands::{McpAction, McpCommandQueue};
 use kairn::mcp::tools_search::search_project;
 use kairn::settings::McpSearchSettings;
 use regex::Regex;
@@ -43,16 +41,7 @@ fn project_with(search: McpSearchSettings) -> (TempDir, RefCell<TestHarness>) {
 
 /// Deliver one action the way the MCP thread does, then let the UI drain it.
 fn send(h: &RefCell<TestHarness>, action: McpAction) -> Result<Value, String> {
-    let mut h = h.borrow_mut();
-    let (tx, rx) = sync_channel(1);
-    let queue = h.state.mcp_commands().as_ref().ok_or("no MCP queue")?;
-    queue
-        .queue_handle()
-        .lock()
-        .map_err(|e| e.to_string())?
-        .push_back(McpRequest::new(action, tx));
-    h.dispatch_command(CM_CURSOR_MOVED, Some(Box::new((0u32, 0u32))));
-    rx.recv().map_err(|e| e.to_string())?
+    h.borrow_mut().exec_mcp(action)
 }
 
 fn call(h: &RefCell<TestHarness>, args: Value) -> Result<Value, String> {

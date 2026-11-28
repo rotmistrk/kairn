@@ -58,15 +58,12 @@ fn mcp_snapshot_handler_updates_arc() {
         ))),
     );
 
-    // Run many cycles — each dispatch_command call increments mcp_tick
-    for _ in 0..25 {
-        h.dispatch_command(kairn::commands::CM_CURSOR_MOVED, Some(Box::new((0u32, 0u32))));
-    }
+    h.refresh_mcp_snapshot();
 
     let locked = snap.lock().unwrap();
     assert!(
         !locked.tabs().is_empty(),
-        "Expected snapshot populated after 20+ commands"
+        "Expected the refreshed snapshot to list the opened tab"
     );
 }
 
@@ -143,10 +140,7 @@ fn mcp_tool_list_tabs_includes_new_fields() {
         kairn::commands::CM_OPEN_FILE,
         Some(Box::new(kairn::commands::OpenFileRequest::new(dir.path().join("x.rs")))),
     );
-    // Run enough cycles to trigger snapshot update
-    for _ in 0..25 {
-        h.dispatch_command(kairn::commands::CM_CURSOR_MOVED, Some(Box::new((0u32, 0u32))));
-    }
+    h.refresh_mcp_snapshot();
 
     let result = handle_tool_call(&snap, None, "list_tabs", &Map::new()).unwrap();
     assert!(result.get("focused_slot").is_some());
@@ -169,9 +163,7 @@ fn mcp_tool_get_terminal_by_index() {
     let snap = Arc::new(Mutex::new(McpSnapshot::default()));
     h.state.set_mcp_snapshot(Arc::clone(&snap));
 
-    for _ in 0..25 {
-        h.dispatch_command(kairn::commands::CM_CURSOR_MOVED, Some(Box::new((0u32, 0u32))));
-    }
+    h.refresh_mcp_snapshot();
 
     let locked = snap.lock().unwrap();
     if locked.terminals().is_empty() {

@@ -4,18 +4,8 @@ mod helpers;
 
 use helpers::{temp_project, TestHarness};
 
-use kairn::mcp::commands::{McpAction, McpCommandQueue, McpRequest};
+use kairn::mcp::commands::{McpAction, McpCommandQueue};
 use txv_core::run::Waker;
-
-fn exec_mcp_action(h: &mut TestHarness, action: McpAction) -> Result<serde_json::Value, String> {
-    let queue = h.state.mcp_commands().as_ref().unwrap();
-    let (tx, rx) = std::sync::mpsc::sync_channel(1);
-    if let Ok(mut q) = queue.queue_handle().lock() {
-        q.push_back(McpRequest::new(action, tx));
-    }
-    h.dispatch_command(kairn::commands::CM_CURSOR_MOVED, Some(Box::new((0u32, 0u32))));
-    rx.recv().map_err(|e| e.to_string())?
-}
 
 // ─── eval_tcl ───────────────────────────────────────────────────────────────
 
@@ -25,12 +15,9 @@ fn mcp_eval_tcl_returns_result() {
     let mut h = TestHarness::new(dir.path());
     h.state.set_mcp_commands(McpCommandQueue::new(Waker::noop()));
 
-    let result = exec_mcp_action(
-        &mut h,
-        McpAction::EvalTcl {
-            script: "expr {2 + 3}".to_string(),
-        },
-    );
+    let result = h.exec_mcp(McpAction::EvalTcl {
+        script: "expr {2 + 3}".to_string(),
+    });
     assert!(result.is_ok());
     assert_eq!(result.unwrap()["result"], "5");
 }
@@ -41,12 +28,9 @@ fn mcp_eval_tcl_error_returns_err() {
     let mut h = TestHarness::new(dir.path());
     h.state.set_mcp_commands(McpCommandQueue::new(Waker::noop()));
 
-    let result = exec_mcp_action(
-        &mut h,
-        McpAction::EvalTcl {
-            script: "error {deliberate failure}".to_string(),
-        },
-    );
+    let result = h.exec_mcp(McpAction::EvalTcl {
+        script: "error {deliberate failure}".to_string(),
+    });
     assert!(result.is_err());
     assert!(result.unwrap_err().contains("Tcl error"));
 }
@@ -57,20 +41,14 @@ fn mcp_eval_tcl_set_and_get_variable() {
     let mut h = TestHarness::new(dir.path());
     h.state.set_mcp_commands(McpCommandQueue::new(Waker::noop()));
 
-    exec_mcp_action(
-        &mut h,
-        McpAction::EvalTcl {
-            script: "set myvar hello".to_string(),
-        },
-    )
+    h.exec_mcp(McpAction::EvalTcl {
+        script: "set myvar hello".to_string(),
+    })
     .unwrap();
 
-    let result = exec_mcp_action(
-        &mut h,
-        McpAction::EvalTcl {
-            script: "set myvar".to_string(),
-        },
-    );
+    let result = h.exec_mcp(McpAction::EvalTcl {
+        script: "set myvar".to_string(),
+    });
     assert_eq!(result.unwrap()["result"], "hello");
 }
 
@@ -82,12 +60,9 @@ fn mcp_git_stage_dispatches() {
     let mut h = TestHarness::new(dir.path());
     h.state.set_mcp_commands(McpCommandQueue::new(Waker::noop()));
 
-    let result = exec_mcp_action(
-        &mut h,
-        McpAction::GitStage {
-            file: "src/main.rs".to_string(),
-        },
-    );
+    let result = h.exec_mcp(McpAction::GitStage {
+        file: "src/main.rs".to_string(),
+    });
     assert!(result.is_ok());
     assert_eq!(result.unwrap()["staged"], "src/main.rs");
 }
@@ -98,12 +73,9 @@ fn mcp_git_unstage_dispatches() {
     let mut h = TestHarness::new(dir.path());
     h.state.set_mcp_commands(McpCommandQueue::new(Waker::noop()));
 
-    let result = exec_mcp_action(
-        &mut h,
-        McpAction::GitUnstage {
-            file: "src/main.rs".to_string(),
-        },
-    );
+    let result = h.exec_mcp(McpAction::GitUnstage {
+        file: "src/main.rs".to_string(),
+    });
     assert!(result.is_ok());
     assert_eq!(result.unwrap()["unstaged"], "src/main.rs");
 }
@@ -114,12 +86,9 @@ fn mcp_git_commit_dispatches() {
     let mut h = TestHarness::new(dir.path());
     h.state.set_mcp_commands(McpCommandQueue::new(Waker::noop()));
 
-    let result = exec_mcp_action(
-        &mut h,
-        McpAction::GitCommit {
-            message: "fix: resolve issue".to_string(),
-        },
-    );
+    let result = h.exec_mcp(McpAction::GitCommit {
+        message: "fix: resolve issue".to_string(),
+    });
     assert!(result.is_ok());
     assert_eq!(result.unwrap()["committed"], "fix: resolve issue");
 }
@@ -132,7 +101,7 @@ fn mcp_lsp_hover_dispatches() {
     let mut h = TestHarness::new(dir.path());
     h.state.set_mcp_commands(McpCommandQueue::new(Waker::noop()));
 
-    let result = exec_mcp_action(&mut h, McpAction::LspHover { name: String::new() });
+    let result = h.exec_mcp(McpAction::LspHover { name: String::new() });
     assert!(result.is_ok());
     assert_eq!(result.unwrap()["triggered"], "hover");
 }
@@ -143,7 +112,7 @@ fn mcp_lsp_definition_dispatches() {
     let mut h = TestHarness::new(dir.path());
     h.state.set_mcp_commands(McpCommandQueue::new(Waker::noop()));
 
-    let result = exec_mcp_action(&mut h, McpAction::LspDefinition { name: String::new() });
+    let result = h.exec_mcp(McpAction::LspDefinition { name: String::new() });
     assert!(result.is_ok());
     assert_eq!(result.unwrap()["triggered"], "definition");
 }
@@ -154,7 +123,7 @@ fn mcp_lsp_references_dispatches() {
     let mut h = TestHarness::new(dir.path());
     h.state.set_mcp_commands(McpCommandQueue::new(Waker::noop()));
 
-    let result = exec_mcp_action(&mut h, McpAction::LspReferences { name: String::new() });
+    let result = h.exec_mcp(McpAction::LspReferences { name: String::new() });
     assert!(result.is_ok());
     assert_eq!(result.unwrap()["triggered"], "references");
 }
@@ -165,13 +134,10 @@ fn mcp_lsp_rename_dispatches() {
     let mut h = TestHarness::new(dir.path());
     h.state.set_mcp_commands(McpCommandQueue::new(Waker::noop()));
 
-    let result = exec_mcp_action(
-        &mut h,
-        McpAction::LspRename {
-            name: String::new(),
-            new_name: "new_fn".to_string(),
-        },
-    );
+    let result = h.exec_mcp(McpAction::LspRename {
+        name: String::new(),
+        new_name: "new_fn".to_string(),
+    });
     assert!(result.is_ok());
     let val = result.unwrap();
     assert_eq!(val["triggered"], "rename");
@@ -184,7 +150,7 @@ fn mcp_lsp_code_action_dispatches() {
     let mut h = TestHarness::new(dir.path());
     h.state.set_mcp_commands(McpCommandQueue::new(Waker::noop()));
 
-    let result = exec_mcp_action(&mut h, McpAction::LspCodeAction { name: String::new() });
+    let result = h.exec_mcp(McpAction::LspCodeAction { name: String::new() });
     assert!(result.is_ok());
     assert_eq!(result.unwrap()["triggered"], "code-action");
 }
@@ -198,21 +164,15 @@ fn mcp_undo_on_active_editor() {
     h.state.set_mcp_commands(McpCommandQueue::new(Waker::noop()));
 
     // Open a file first
-    exec_mcp_action(
-        &mut h,
-        McpAction::OpenFile {
-            path: "src/main.rs".to_string(),
-        },
-    )
+    h.exec_mcp(McpAction::OpenFile {
+        path: "src/main.rs".to_string(),
+    })
     .unwrap();
     h.run_cycles(2);
 
-    let result = exec_mcp_action(
-        &mut h,
-        McpAction::Undo {
-            name: "src/main.rs".to_string(),
-        },
-    );
+    let result = h.exec_mcp(McpAction::Undo {
+        name: "src/main.rs".to_string(),
+    });
     assert!(result.is_ok());
     assert_eq!(result.unwrap()["action"], "undo");
 }
@@ -223,21 +183,15 @@ fn mcp_redo_on_active_editor() {
     let mut h = TestHarness::new(dir.path());
     h.state.set_mcp_commands(McpCommandQueue::new(Waker::noop()));
 
-    exec_mcp_action(
-        &mut h,
-        McpAction::OpenFile {
-            path: "src/main.rs".to_string(),
-        },
-    )
+    h.exec_mcp(McpAction::OpenFile {
+        path: "src/main.rs".to_string(),
+    })
     .unwrap();
     h.run_cycles(2);
 
-    let result = exec_mcp_action(
-        &mut h,
-        McpAction::Redo {
-            name: "src/main.rs".to_string(),
-        },
-    );
+    let result = h.exec_mcp(McpAction::Redo {
+        name: "src/main.rs".to_string(),
+    });
     assert!(result.is_ok());
     assert_eq!(result.unwrap()["action"], "redo");
 }

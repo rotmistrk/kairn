@@ -17,6 +17,7 @@ use crate::handler_mcp_clipboard::*;
 use crate::handler_mcp_edit::{mcp_edit_buffer, mcp_get_diagnostics, mcp_insert_text, mcp_save_file, mcp_set_cursor};
 use crate::handler_mcp_helpers::*;
 use crate::handler_mcp_search::dispatch_mcp_search;
+use crate::handler_mcp_snapshot::refresh_mcp_snapshot;
 use crate::handler_undo::History;
 use crate::mcp::commands::McpAction;
 use crate::views::todo_tree::TodoTreeView;
@@ -124,6 +125,7 @@ fn dispatch_mcp_split_git_lsp(
         | McpAction::LspRename { .. }
         | McpAction::LspCodeAction { .. }
         | McpAction::LspFormat { .. } => dispatch_mcp_lsp(action, sink),
+        McpAction::RefreshSnapshot => refresh_mcp_snapshot(desktop, state),
         _ => dispatch_mcp_todo(action, desktop),
     }
 }

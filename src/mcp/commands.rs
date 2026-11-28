@@ -147,6 +147,8 @@ pub enum McpAction {
     },
     /// The `mcp.search-*` settings, as `McpSearchSettings::to_json`.
     SearchSettings,
+    /// Copy the current UI state into the snapshot before a read tool reads it.
+    RefreshSnapshot,
     /// Trigger a build command.
     RunBuild {
         command: String,

@@ -4,7 +4,7 @@ mod helpers;
 
 use helpers::{temp_project, TestHarness};
 use kairn::commands::{OpenFileRequest, CM_OPEN_FILE_FOCUS};
-use kairn::mcp::commands::{McpAction, McpCommandQueue, McpRequest};
+use kairn::mcp::commands::{McpAction, McpCommandQueue};
 use txv_core::event::{KeyCode, KeyMod};
 use txv_core::run::Waker;
 
@@ -19,16 +19,6 @@ fn git_project(filename: &str, content: &str) -> tempfile::TempDir {
     let sig = git2::Signature::now("Test", "test@test.com").unwrap();
     repo.commit(Some("HEAD"), &sig, &sig, "init", &tree, &[]).unwrap();
     dir
-}
-
-fn exec_mcp(h: &mut TestHarness, action: McpAction) -> Result<serde_json::Value, String> {
-    let queue = h.state.mcp_commands().as_ref().unwrap();
-    let (tx, rx) = std::sync::mpsc::sync_channel(1);
-    if let Ok(mut q) = queue.queue_handle().lock() {
-        q.push_back(McpRequest::new(action, tx));
-    }
-    h.dispatch_command(kairn::commands::CM_CURSOR_MOVED, Some(Box::new((0u32, 0u32))));
-    rx.recv().map_err(|e| e.to_string())?
 }
 
 #[test]
@@ -54,22 +44,16 @@ fn mcp_diff_revert_reverts_hunk() {
     h.run_cycles(4);
 
     // Dispatch MCP DiffRevert (cursor=0 is on the change since first line differs)
-    let result = exec_mcp(
-        &mut h,
-        McpAction::DiffRevert {
-            name: "x.txt".to_string(),
-        },
-    );
+    let result = h.exec_mcp(McpAction::DiffRevert {
+        name: "x.txt".to_string(),
+    });
     assert!(result.is_ok(), "DiffRevert failed: {result:?}");
     h.run_cycles(2);
 
     // Save via MCP (DiffView tab may be active, so :w won't reach the editor)
-    let save = exec_mcp(
-        &mut h,
-        McpAction::SaveFile {
-            name: "x.txt".to_string(),
-        },
-    );
+    let save = h.exec_mcp(McpAction::SaveFile {
+        name: "x.txt".to_string(),
+    });
     assert!(save.is_ok(), "SaveFile failed: {save:?}");
 
     let content = std::fs::read_to_string(dir.path().join("x.txt")).unwrap();

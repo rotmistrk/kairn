@@ -7,7 +7,7 @@ use txv_widgets::tab_panel::TabPanel;
 
 use crate::app_palette::app_palette;
 use crate::desktop::SlotId;
-use crate::handler::{downcast_desktop, AppState};
+use crate::handler::downcast_desktop;
 use crate::spinner::spinner_frame;
 use crate::task_format::badge_text;
 use crate::task_progress::{TaskKind, TaskProgress};
@@ -15,8 +15,8 @@ use crate::views::results::ResultsView;
 use crate::views::search_replace::SearchReplaceView;
 
 /// Badge every tools tab whose search is running; clear it when the search ends.
-pub fn sync_task_badges(ctx: &mut CommandContext, state: &AppState) {
-    let spinner = spinner_frame(state.mcp().tick());
+pub fn sync_task_badges(ctx: &mut CommandContext) {
+    let spinner = spinner_frame();
     let Some(desktop) = downcast_desktop(ctx.desktop_mut()) else {
         return;
     };

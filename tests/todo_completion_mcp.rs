@@ -9,7 +9,7 @@
 mod helpers;
 
 use helpers::{temp_project, TestHarness};
-use kairn::mcp::commands::{McpAction, McpCommandQueue, McpRequest};
+use kairn::mcp::commands::{McpAction, McpCommandQueue};
 use txv_core::run::Waker;
 
 fn create_nested_todo(dir: &std::path::Path, structure: &str) {
@@ -32,16 +32,6 @@ fn focus_todo(h: &mut TestHarness) {
     h.run_cycles(2);
 }
 
-fn exec_mcp_action(h: &mut TestHarness, action: McpAction) -> Result<serde_json::Value, String> {
-    let queue = h.state.mcp_commands().as_ref().unwrap();
-    let (tx, rx) = std::sync::mpsc::sync_channel(1);
-    if let Ok(mut q) = queue.queue_handle().lock() {
-        q.push_back(McpRequest::new(action, tx));
-    }
-    h.dispatch_command(kairn::commands::CM_CURSOR_MOVED, Some(Box::new((0u32, 0u32))));
-    rx.recv().map_err(|e| e.to_string())?
-}
-
 const PARENT_CHILD_TODO: &str = r#"{
     "version": "2.0", "title": "Todo",
     "items": [{
@@ -61,13 +51,10 @@ fn mcp_set_completed_fails_on_parent() {
     h.state.set_mcp_commands(McpCommandQueue::new(Waker::noop()));
     focus_todo(&mut h);
 
-    let result = exec_mcp_action(
-        &mut h,
-        McpAction::TodoSetCompleted {
-            path: vec![0],
-            state: "done".to_string(),
-        },
-    );
+    let result = h.exec_mcp(McpAction::TodoSetCompleted {
+        path: vec![0],
+        state: "done".to_string(),
+    });
 
     assert!(result.is_err(), "set_completed on parent should fail");
     let err = result.unwrap_err();
@@ -83,13 +70,10 @@ fn mcp_set_completed_works_on_leaf() {
     h.state.set_mcp_commands(McpCommandQueue::new(Waker::noop()));
     focus_todo(&mut h);
 
-    let result = exec_mcp_action(
-        &mut h,
-        McpAction::TodoSetCompleted {
-            path: vec![0, 0],
-            state: "done".to_string(),
-        },
-    );
+    let result = h.exec_mcp(McpAction::TodoSetCompleted {
+        path: vec![0, 0],
+        state: "done".to_string(),
+    });
 
     assert!(result.is_ok(), "set_completed on leaf should succeed: {result:?}");
 
@@ -107,7 +91,7 @@ fn mcp_toggle_on_parent_fails() {
     h.state.set_mcp_commands(McpCommandQueue::new(Waker::noop()));
     focus_todo(&mut h);
 
-    let result = exec_mcp_action(&mut h, McpAction::TodoToggle { path: vec![0] });
+    let result = h.exec_mcp(McpAction::TodoToggle { path: vec![0] });
 
     // Should fail (parent completion is computed)
     assert!(result.is_err(), "toggle on parent should fail");
@@ -134,13 +118,10 @@ fn add_child_triggers_reconciliation() {
     h.state.set_mcp_commands(McpCommandQueue::new(Waker::noop()));
     focus_todo(&mut h);
 
-    let result = exec_mcp_action(
-        &mut h,
-        McpAction::TodoAdd {
-            path: vec![0, 0],
-            title: "New child".to_string(),
-        },
-    );
+    let result = h.exec_mcp(McpAction::TodoAdd {
+        path: vec![0, 0],
+        title: "New child".to_string(),
+    });
     assert!(result.is_ok(), "TodoAdd should succeed: {result:?}");
 
     let file = read_todo(dir.path());
@@ -166,7 +147,7 @@ fn remove_child_triggers_reconciliation() {
     h.state.set_mcp_commands(McpCommandQueue::new(Waker::noop()));
     focus_todo(&mut h);
 
-    let result = exec_mcp_action(&mut h, McpAction::TodoRemove { path: vec![0, 1] });
+    let result = h.exec_mcp(McpAction::TodoRemove { path: vec![0, 1] });
     assert!(result.is_ok(), "TodoRemove should succeed: {result:?}");
 
     let file = read_todo(dir.path());

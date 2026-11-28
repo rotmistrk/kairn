@@ -2,25 +2,43 @@
 
 use std::sync::mpsc::SyncSender;
 use std::sync::{Arc, Mutex};
+use std::time::{Duration, Instant};
 
 use serde_json::Value;
 
+use crate::interval::Interval;
 use crate::mcp::commands::McpCommandQueue;
 use crate::mcp::snapshot::McpSnapshot;
 use crate::mcp_searches::McpSearches;
 
-/// MCP snapshot, command queue, tick counter, and search tasks.
-#[derive(Default)]
+/// How often the snapshot is refreshed in the background. Read tools also
+/// ask for a fresh one before reading, so this only bounds how stale it gets
+/// for readers without the command queue.
+const SNAPSHOT_REFRESH: Duration = Duration::from_secs(1);
+
+/// MCP snapshot, command queue, and search tasks.
 pub struct McpState {
-    /// MCP snapshot (updated periodically for MCP server reads).
+    /// MCP snapshot (refreshed on request and periodically, for MCP server reads).
     snapshot: Option<Arc<Mutex<McpSnapshot>>>,
     /// MCP command queue for write operations from MCP tools.
     commands: Option<McpCommandQueue>,
-    tick: u16,
+    snapshot_refresh: Interval,
     /// Pending confirm reply channel (for tool permission prompts).
     pending_confirm_reply: Option<SyncSender<Result<Value, String>>>,
     /// search_project tasks whose matches the agent has not read yet.
     searches: McpSearches,
+}
+
+impl Default for McpState {
+    fn default() -> Self {
+        Self {
+            snapshot: None,
+            commands: None,
+            snapshot_refresh: Interval::new(SNAPSHOT_REFRESH),
+            pending_confirm_reply: None,
+            searches: McpSearches::default(),
+        }
+    }
 }
 
 impl McpState {
@@ -40,12 +58,9 @@ impl McpState {
         self.commands = Some(q);
     }
 
-    pub(crate) fn tick(&self) -> u16 {
-        self.tick
-    }
-
-    pub(crate) fn increment_tick(&mut self) {
-        self.tick = self.tick.wrapping_add(1);
+    /// True when the periodic snapshot refresh is due.
+    pub(crate) fn snapshot_refresh_due(&mut self, now: Instant) -> bool {
+        self.snapshot_refresh.due(now)
     }
 
     pub(crate) fn take_confirm_reply(&mut self) -> Option<SyncSender<Result<Value, String>>> {

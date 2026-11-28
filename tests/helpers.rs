@@ -91,6 +91,32 @@ impl TestHarness {
     pub fn row(&self, y: u16) -> String {
         self.backend.row(y)
     }
+
+    /// Deliver an MCP action the way the MCP thread does (queue, then let
+    /// the UI drain it) and return the reply. Needs `set_mcp_commands`.
+    pub fn exec_mcp(&mut self, action: kairn::mcp::commands::McpAction) -> Result<serde_json::Value, String> {
+        let queue = self.state.mcp_commands().as_ref().ok_or("no MCP command queue")?;
+        let (tx, rx) = std::sync::mpsc::sync_channel(1);
+        queue
+            .queue_handle()
+            .lock()
+            .map_err(|e| e.to_string())?
+            .push_back(kairn::mcp::commands::McpRequest::new(action, tx));
+        self.dispatch_command(kairn::commands::CM_CURSOR_MOVED, Some(Box::new((0u32, 0u32))));
+        rx.recv().map_err(|e| e.to_string())?
+    }
+
+    /// Refresh the MCP snapshot now, as a read tool's request does.
+    pub fn refresh_mcp_snapshot(&mut self) {
+        let desktop = self
+            .program
+            .desktop_mut()
+            .as_any_mut()
+            .and_then(|a| a.downcast_mut::<txv_widgets::tiled_workspace::TiledWorkspace>())
+            .unwrap_or_else(|| panic!("desktop is not a TiledWorkspace"));
+        kairn::handler_mcp_snapshot::refresh_mcp_snapshot(desktop, &self.state)
+            .unwrap_or_else(|e| panic!("refresh snapshot: {e}"));
+    }
 }
 
 /// Create a temp project with given files.

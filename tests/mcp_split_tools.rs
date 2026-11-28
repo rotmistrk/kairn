@@ -3,18 +3,8 @@
 mod helpers;
 
 use helpers::{temp_project, TestHarness};
-use kairn::mcp::commands::{McpAction, McpCommandQueue, McpRequest};
+use kairn::mcp::commands::{McpAction, McpCommandQueue};
 use txv_core::run::Waker;
-
-fn exec_mcp_action(h: &mut TestHarness, action: McpAction) -> Result<serde_json::Value, String> {
-    let queue = h.state.mcp_commands().as_ref().unwrap();
-    let (tx, rx) = std::sync::mpsc::sync_channel(1);
-    if let Ok(mut q) = queue.queue_handle().lock() {
-        q.push_back(McpRequest::new(action, tx));
-    }
-    h.dispatch_command(kairn::commands::CM_CURSOR_MOVED, Some(Box::new((0u32, 0u32))));
-    rx.recv().map_err(|e| e.to_string())?
-}
 
 #[test]
 fn split_vertical_and_close() {
@@ -23,17 +13,14 @@ fn split_vertical_and_close() {
     h.state.set_mcp_commands(McpCommandQueue::new(Waker::noop()));
 
     // Open a file first
-    exec_mcp_action(
-        &mut h,
-        McpAction::OpenFile {
-            path: "main.rs".to_string(),
-        },
-    )
+    h.exec_mcp(McpAction::OpenFile {
+        path: "main.rs".to_string(),
+    })
     .unwrap();
     h.run_cycles(3);
 
     // Split vertical
-    let result = exec_mcp_action(&mut h, McpAction::SplitVertical { file: None });
+    let result = h.exec_mcp(McpAction::SplitVertical { file: None });
     assert!(result.is_ok(), "SplitVertical failed: {result:?}");
     assert_eq!(result.unwrap()["split"], "vertical");
 
@@ -47,7 +34,7 @@ fn split_vertical_and_close() {
     );
 
     // Close split
-    let result = exec_mcp_action(&mut h, McpAction::SplitClose);
+    let result = h.exec_mcp(McpAction::SplitClose);
     assert!(result.is_ok(), "SplitClose failed: {result:?}");
     h.run_cycles(5);
 }
@@ -58,16 +45,13 @@ fn split_horizontal_creates_divider() {
     let mut h = TestHarness::with_size(dir.path(), 80, 24);
     h.state.set_mcp_commands(McpCommandQueue::new(Waker::noop()));
 
-    exec_mcp_action(
-        &mut h,
-        McpAction::OpenFile {
-            path: "main.rs".to_string(),
-        },
-    )
+    h.exec_mcp(McpAction::OpenFile {
+        path: "main.rs".to_string(),
+    })
     .unwrap();
     h.run_cycles(3);
 
-    let result = exec_mcp_action(&mut h, McpAction::SplitHorizontal { file: None });
+    let result = h.exec_mcp(McpAction::SplitHorizontal { file: None });
     assert!(result.is_ok(), "SplitHorizontal failed: {result:?}");
     assert_eq!(result.unwrap()["split"], "horizontal");
     h.run_cycles(5);

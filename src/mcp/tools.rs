@@ -27,12 +27,11 @@ pub fn handle_tool_call(
     name: &str,
     args: &Map<String, Value>,
 ) -> Result<Value, String> {
+    if let Some(read) = snapshot_tool(name) {
+        refresh_snapshot(cmd_queue)?;
+        return read(snapshot, args);
+    }
     match name {
-        "list_tabs" => tool_list_tabs(snapshot),
-        "list_terminals" => tool_list_terminals(snapshot),
-        "get_terminal_content" => tool_get_terminal_content(snapshot, args),
-        "get_messages" => tool_get_messages(snapshot),
-        "get_tab_content" => tool_get_tab_content(snapshot, args),
         "get_todo_tree" => tool_get_todo_tree(),
         "update_todo" => tool_update_todo(cmd_queue, args),
         "add_subtree" => tool_add_subtree(cmd_queue, args),
@@ -61,6 +60,31 @@ pub fn handle_tool_call(
         "clipboard_paste" => tool_clipboard_paste(cmd_queue, args),
         "clipboard_list" => tool_clipboard_list(cmd_queue, args),
         _ => Err(format!("Unknown tool: {name}")),
+    }
+}
+
+/// A tool answered from the snapshot alone.
+type SnapshotTool = fn(&Arc<Mutex<McpSnapshot>>, &Map<String, Value>) -> Result<Value, String>;
+
+/// The snapshot tool called `name`, if it is one.
+fn snapshot_tool(name: &str) -> Option<SnapshotTool> {
+    let tool: SnapshotTool = match name {
+        "list_tabs" => |snap, _| tool_list_tabs(snap),
+        "list_terminals" => |snap, _| tool_list_terminals(snap),
+        "get_terminal_content" => tool_get_terminal_content,
+        "get_messages" => |snap, _| tool_get_messages(snap),
+        "get_tab_content" => tool_get_tab_content,
+        _ => return None,
+    };
+    Some(tool)
+}
+
+/// Bring the snapshot up to date before reading it, so a read sees the UI
+/// as it is now. Without a command queue the periodic snapshot is used.
+fn refresh_snapshot(cmd_queue: Option<&McpCommandQueue>) -> Result<(), String> {
+    match cmd_queue {
+        Some(queue) => queue.send(McpAction::RefreshSnapshot).map(|_| ()),
+        None => Ok(()),
     }
 }
 
@@ -154,6 +178,7 @@ fn tool_split(
     let file = args.get("file").and_then(Value::as_str).map(String::from);
 
     if action == "status" {
+        refresh_snapshot(cmd_queue)?;
         let snap = snapshot.lock().map_err(|e| e.to_string())?;
         return Ok(json!({
             "active": snap.split_direction != "none",

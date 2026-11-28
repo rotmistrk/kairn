@@ -8,7 +8,7 @@ use serde_json::{json, Map};
 use tempfile::TempDir;
 
 use helpers::TestHarness;
-use kairn::mcp::commands::{McpAction, McpCommandQueue, McpRequest};
+use kairn::mcp::commands::{McpAction, McpCommandQueue};
 use kairn::mcp::snapshot::McpSnapshot;
 use kairn::mcp::tools::handle_tool_call;
 use txv_core::run::Waker;
@@ -36,24 +36,13 @@ fn read_todo(dir: &std::path::Path) -> duir_core::TodoFile {
     serde_json::from_str(&content).unwrap()
 }
 
-/// Helper: push an MCP action and trigger drain via dispatch_command.
-fn exec_mcp_action(h: &mut TestHarness, action: McpAction) -> Result<serde_json::Value, String> {
-    let queue = h.state.mcp_commands().as_ref().unwrap();
-    let (tx, rx) = std::sync::mpsc::sync_channel(1);
-    if let Ok(mut q) = queue.queue_handle().lock() {
-        q.push_back(McpRequest::new(action, tx));
-    }
-    h.dispatch_command(kairn::commands::CM_CURSOR_MOVED, Some(Box::new((0u32, 0u32))));
-    rx.recv().map_err(|e| e.to_string())?
-}
-
 #[test]
 fn mcp_update_todo_toggle() {
     let dir = temp_project_with_todo(&[("task one", false), ("task two", true)]);
     let mut h = TestHarness::new(dir.path());
     h.state.set_mcp_commands(McpCommandQueue::new(Waker::noop()));
 
-    let result = exec_mcp_action(&mut h, McpAction::TodoToggle { path: vec![0] });
+    let result = h.exec_mcp(McpAction::TodoToggle { path: vec![0] });
     assert!(result.is_ok(), "toggle failed: {result:?}");
 
     let todo = read_todo(dir.path());
@@ -63,7 +52,7 @@ fn mcp_update_todo_toggle() {
         "first item should be done"
     );
     // Toggle second item (done -> open)
-    let result = exec_mcp_action(&mut h, McpAction::TodoToggle { path: vec![1] });
+    let result = h.exec_mcp(McpAction::TodoToggle { path: vec![1] });
     assert!(result.is_ok());
     let todo = read_todo(dir.path());
     assert_eq!(todo.items[1].completed, duir_core::model::Completion::Open);
@@ -75,13 +64,10 @@ fn mcp_update_todo_add() {
     let mut h = TestHarness::new(dir.path());
     h.state.set_mcp_commands(McpCommandQueue::new(Waker::noop()));
 
-    let result = exec_mcp_action(
-        &mut h,
-        McpAction::TodoAdd {
-            path: vec![0],
-            title: "new item".to_string(),
-        },
-    );
+    let result = h.exec_mcp(McpAction::TodoAdd {
+        path: vec![0],
+        title: "new item".to_string(),
+    });
     assert!(result.is_ok(), "add failed: {result:?}");
 
     let todo = read_todo(dir.path());
@@ -95,7 +81,7 @@ fn mcp_update_todo_remove() {
     let mut h = TestHarness::new(dir.path());
     h.state.set_mcp_commands(McpCommandQueue::new(Waker::noop()));
 
-    let result = exec_mcp_action(&mut h, McpAction::TodoRemove { path: vec![1] });
+    let result = h.exec_mcp(McpAction::TodoRemove { path: vec![1] });
     assert!(result.is_ok(), "remove failed: {result:?}");
 
     let todo = read_todo(dir.path());
@@ -109,7 +95,7 @@ fn mcp_update_todo_move_down() {
     let mut h = TestHarness::new(dir.path());
     h.state.set_mcp_commands(McpCommandQueue::new(Waker::noop()));
 
-    let result = exec_mcp_action(&mut h, McpAction::TodoMoveDown { path: vec![0] });
+    let result = h.exec_mcp(McpAction::TodoMoveDown { path: vec![0] });
     assert!(result.is_ok(), "move_down failed: {result:?}");
 
     let todo = read_todo(dir.path());
@@ -124,9 +110,7 @@ fn mcp_list_tabs_includes_active_field() {
     let snap = Arc::new(Mutex::new(McpSnapshot::default()));
     h.state.set_mcp_snapshot(Arc::clone(&snap));
 
-    for _ in 0..25 {
-        h.dispatch_command(kairn::commands::CM_CURSOR_MOVED, Some(Box::new((0u32, 0u32))));
-    }
+    h.refresh_mcp_snapshot();
 
     let result = handle_tool_call(&snap, None, "list_tabs", &Map::new()).unwrap();
     let tabs = result["tabs"].as_array().unwrap();

@@ -184,10 +184,7 @@ fn mcp_list_tabs_includes_selection_field() {
     h.inject_key(KeyCode::Char('e'), KeyMod::default());
     h.run_cycles(1);
 
-    // Trigger snapshot update
-    for _ in 0..25 {
-        h.dispatch_command(kairn::commands::CM_CURSOR_MOVED, Some(Box::new((1u32, 5u32))));
-    }
+    h.refresh_mcp_snapshot();
 
     let result = handle_tool_call(&snap, None, "list_tabs", &Map::new()).unwrap();
     let tabs = result["tabs"].as_array().unwrap();
