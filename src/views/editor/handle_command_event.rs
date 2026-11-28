@@ -155,7 +155,7 @@ impl KairnDelegate {
             let start = editor.buf().line_col_to_offset(*sl, *sc).unwrap_or(0);
             let end = editor.buf().line_col_to_offset(*el, *ec).unwrap_or(start);
             if end > start {
-                editor.buf().delete(start, end - start);
+                editor.buf().delete(start, end);
             }
             if !new_text.is_empty() {
                 editor.buf().insert(start, new_text);

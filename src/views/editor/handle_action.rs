@@ -7,6 +7,7 @@ use txv_edit::editor::EditorAction;
 use super::delegate::KairnDelegate;
 use crate::commands::*;
 use crate::editor::Editor;
+use crate::lsp::protocol::language_id;
 
 impl KairnDelegate {
     pub(crate) fn handle_action_post(&mut self, action: &EditorAction, editor: &Editor) {
@@ -54,7 +55,15 @@ impl KairnDelegate {
             EditorAction::Split(arg) => self.emit_split(arg, false),
             EditorAction::Vsplit(arg) => self.emit_split(arg, true),
             EditorAction::Only => self.emit(CM_SPLIT_CLOSE, None),
-            EditorAction::LspFormat => {
+            EditorAction::LspFormat(args) if self.is_markdown() => {
+                self.emit(CM_EXECUTE_COMMAND, Some(Box::new(format!("md-fmt {args}"))));
+            }
+            EditorAction::LspFormatRange(start, end) if self.is_markdown() => {
+                // Editor lines are 0-based; the command takes 1-based lines.
+                let args = format!("md-fmt {}-{}", start + 1, end + 1);
+                self.emit(CM_EXECUTE_COMMAND, Some(Box::new(args)));
+            }
+            EditorAction::LspFormat(_) => {
                 let data: (PathBuf, Option<(u32, u32)>, u32) = (self.path.clone(), None, 4);
                 self.emit(CM_LSP_FORMAT, Some(Box::new(data)));
             }
@@ -65,6 +74,11 @@ impl KairnDelegate {
             }
             _ => {}
         }
+    }
+
+    /// `:fmt` aligns pipe tables in Markdown files instead of asking an LSP.
+    fn is_markdown(&self) -> bool {
+        language_id(&self.path) == "markdown"
     }
 
     fn emit_split(&mut self, arg: &str, vertical: bool) {

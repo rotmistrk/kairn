@@ -86,7 +86,7 @@ pub fn language_id(path: &Path) -> &'static str {
         Some("toml") => "toml",
         Some("json") => "json",
         Some("yaml") | Some("yml") => "yaml",
-        Some("md") => "markdown",
+        Some("md") | Some("markdown") => "markdown",
         _ => "plaintext",
     }
 }

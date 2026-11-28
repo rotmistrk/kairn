@@ -104,8 +104,9 @@ fn help_ex_commands() -> &'static str {
   :vsplit <file>   Vertical split
   :only            Close split
   :revert          Revert hunk under cursor (in diff mode)
-  :fmt             Format file via LSP
-  V:fmt            Format selected range via LSP
+  :fmt             Format file via LSP (Markdown: align the table at the cursor)
+  :fmt all         Markdown: align every pipe table in the file
+  V:fmt            Format selected range via LSP (Markdown: tables in the selection)
   :fmt!            Format file using built-in formatter (JSON/JSONC)
   :fmt! --indent 4 --sort-keys
 "
