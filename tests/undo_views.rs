@@ -188,3 +188,30 @@ fn tree_colon_undo_and_redo() {
     colon(&mut h, "redo");
     assert!(!h.contains("svc-0001"), ":redo deletes again:\n{}", h.screen_text());
 }
+
+/// Undo depth is bounded by memory, not by a step count: a 200-row table
+/// takes a few kilobytes per snapshot, so 60 deletions are all undoable
+/// (the old 50-step cap left the first 10 deleted).
+#[test]
+fn table_undoes_more_than_fifty_changes() {
+    let items = tokens("acct", 200);
+    let (_dir, root) = project_with("data/accounts.csv", &users_csv(&items));
+    let mut h = open_focused(&root, "data/accounts.csv");
+    for _ in 0..60 {
+        key(&mut h, KeyCode::Char('d'), KeyMod::default());
+        key(&mut h, KeyCode::Char('y'), KeyMod::default());
+    }
+    assert!(
+        !h.contains("acct-0059@") && h.contains("acct-0060@example.com"),
+        "60 rows deleted:\n{}",
+        h.screen_text()
+    );
+    for _ in 0..60 {
+        key(&mut h, KeyCode::Char('u'), KeyMod::default());
+    }
+    assert!(
+        h.contains("acct-0000@example.com") && h.contains("acct-0001@example.com"),
+        "all 60 deletions undone:\n{}",
+        h.screen_text()
+    );
+}

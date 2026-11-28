@@ -155,6 +155,7 @@ pub mod session;
 pub mod settings;
 pub mod shared_register;
 pub mod slots;
+pub mod snapshot_bytes;
 pub mod spinner;
 pub mod startup;
 pub mod status;
