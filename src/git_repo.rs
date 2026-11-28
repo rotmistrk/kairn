@@ -72,6 +72,25 @@ fn repos_below(root: &Path) -> Vec<PathBuf> {
         .collect()
 }
 
+/// Current branch of the repository holding `path` (a file or directory):
+/// the branch name, or the short commit id when HEAD is detached. Reads
+/// HEAD through libgit2, so worktrees and submodules (`.git` is a file) work.
+pub(crate) fn branch_at(path: &Path) -> Option<String> {
+    let dir = if path.is_dir() {
+        path
+    } else {
+        path.parent()?
+    };
+    let repo = Repository::discover(dir).ok()?;
+    let head = repo.find_reference("HEAD").ok()?;
+    if let Some(target) = head.symbolic_target() {
+        // Also covers a new repository whose branch has no commit yet.
+        return Some(target.strip_prefix("refs/heads/").unwrap_or(target).to_string());
+    }
+    let id = head.target()?.to_string();
+    Some(id.chars().take(7).collect())
+}
+
 /// Repositories every workspace root covers, without duplicates.
 pub(crate) fn workspace_git_roots(roots: &[PathBuf]) -> Vec<PathBuf> {
     let mut all: Vec<PathBuf> = roots.iter().flat_map(|r| discover_git_roots(r)).collect();

@@ -1,7 +1,7 @@
 //! Assembles ViewContext from current state and broadcasts CM_CONTEXT_UPDATE.
 
 use std::env;
-use std::fs::{self, File, OpenOptions};
+use std::fs::{File, OpenOptions};
 use std::io::Write;
 
 use txv_core::message::{Message, MsgLevel};
@@ -13,6 +13,7 @@ use crate::app_state::AppState;
 use crate::commands::{ViewContext, CM_CONTEXT_UPDATE};
 use crate::desktop::{active_tab_title, slot_from, SlotId};
 use crate::handler::downcast_desktop;
+use crate::open_files::active_file;
 use crate::status_items::mode_indicator;
 use crate::views::editor::{EditorView, EditorViewExt};
 
@@ -24,10 +25,13 @@ pub fn broadcast_context(ctx: &mut CommandContext, state: &mut AppState) {
     };
     let slot = slot_from(desktop.focused_panel());
     let title = active_tab_title(desktop, slot).unwrap_or("").to_string();
+    // The branch follows the file tab: the active center file's repository.
+    let branch_path = active_file(desktop).unwrap_or_else(|| state.root_dir().clone());
+    let git_branch = state.ui_mut().branch_cache_mut().branch_for(&branch_path).to_string();
 
     let mut vc = ViewContext {
         title,
-        git_branch: read_branch(state.root_dir()),
+        git_branch,
         ..Default::default()
     };
 
@@ -172,20 +176,6 @@ fn mode_for_slot(slot: SlotId) -> String {
         SlotId::Left => "TREE".into(),
         SlotId::Center => "NOR".into(),
         SlotId::Tools => "TERM".into(),
-    }
-}
-
-fn read_branch(root: &std::path::Path) -> String {
-    let Ok(head) = fs::read_to_string(root.join(".git/HEAD")) else {
-        return String::new();
-    };
-    let head = head.trim();
-    if let Some(r) = head.strip_prefix("ref: refs/heads/") {
-        r.to_string()
-    } else if head.len() >= 7 {
-        head[..7].to_string()
-    } else {
-        String::new()
     }
 }
 

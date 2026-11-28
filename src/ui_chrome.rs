@@ -6,6 +6,7 @@ use std::time::Instant;
 
 use txv_core::run::Waker;
 
+use crate::branch_cache::BranchCache;
 use crate::theme_state::ThemeState;
 
 /// UI chrome state.
@@ -18,6 +19,7 @@ pub(crate) struct UiChrome {
     show_messages_on_start: bool,
     key_bindings: Vec<txv_core::key_help::KeyHelpEntry>,
     theme_state: Option<RefCell<ThemeState>>,
+    branch_cache: BranchCache,
 }
 
 impl UiChrome {
@@ -31,7 +33,13 @@ impl UiChrome {
             show_messages_on_start: false,
             key_bindings: Vec::new(),
             theme_state: None,
+            branch_cache: BranchCache::default(),
         }
+    }
+
+    /// Status-bar branch lookup for the active file.
+    pub(crate) fn branch_cache_mut(&mut self) -> &mut BranchCache {
+        &mut self.branch_cache
     }
 
     pub(crate) fn waker(&self) -> &Option<Waker> {

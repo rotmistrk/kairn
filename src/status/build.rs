@@ -5,11 +5,11 @@ use std::path::PathBuf;
 use txv_core::prelude::*;
 use txv_core::status_bar::{Gravity, StatusBar, StatusSlot};
 use txv_widgets::tiled_workspace::TiledWorkspace;
-use txv_widgets::{BranchView, ClockView, ConfirmView, FocusGatedGroup, InputLine, MessageView, ModalKey};
+use txv_widgets::{ClockView, ConfirmView, FocusGatedGroup, InputLine, MessageView, ModalKey};
 
 use crate::commands::*;
 use crate::settings::StatusKeys;
-use crate::status_items::{CtxLangItem, CtxModeItem, CtxModifiedItem, CtxPositionItem, LspStatusItem};
+use crate::status_items::{CtxBranchItem, CtxLangItem, CtxModeItem, CtxModifiedItem, CtxPositionItem, LspStatusItem};
 use crate::views::todo_tree::TODO_STATUS_GROUP;
 
 use super::helpers::{ALT_X, APPROX};
@@ -31,10 +31,10 @@ pub fn build_status_bar(
     keys::add_prefix_bindings(&mut bar);
     keys::add_dired_prefix(&mut bar);
     keys::add_tab_digit_bindings(&mut bar);
-    add_file_finder(&mut bar, root_dir.clone(), clipboard.clone());
+    add_file_finder(&mut bar, root_dir, clipboard.clone());
     add_todo_group(&mut bar);
     add_command_items(&mut bar, completer, clipboard, command_history);
-    add_right_side(&mut bar, root_dir, clock_interval);
+    add_right_side(&mut bar, clock_interval);
     bar
 }
 
@@ -105,7 +105,7 @@ fn add_todo_group(bar: &mut StatusBar) {
     bar.add(StatusSlot::new(Box::new(group)).priority(8));
 }
 
-fn add_right_side(bar: &mut StatusBar, root_dir: PathBuf, clock_interval: u16) {
+fn add_right_side(bar: &mut StatusBar, clock_interval: u16) {
     bar.add(StatusSlot::new(Box::new(MessageView::new(5))).priority(10));
     bar.add(
         StatusSlot::new(Box::new(CtxModifiedItem::new()))
@@ -133,7 +133,7 @@ fn add_right_side(bar: &mut StatusBar, root_dir: PathBuf, clock_interval: u16) {
             .gravity(Gravity::Right),
     );
     bar.add(
-        StatusSlot::new(Box::new(BranchView::new(root_dir)))
+        StatusSlot::new(Box::new(CtxBranchItem::new()))
             .priority(3)
             .gravity(Gravity::Right),
     );

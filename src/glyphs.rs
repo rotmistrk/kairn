@@ -9,6 +9,8 @@ pub struct Glyphs {
     pub(crate) badge_right: &'static str,
     pub(crate) check: &'static str,
     pub(crate) cross: &'static str,
+    /// Before the git branch name in the status bar.
+    pub(crate) branch: &'static str,
 }
 
 /// Nerd Font / Powerline glyphs (default).
@@ -20,6 +22,7 @@ pub const NERD: Glyphs = Glyphs {
     badge_right: "\u{E0B4}",
     check: "✓",
     cross: "✗",
+    branch: "\u{E0A0}",
 };
 
 /// ASCII-safe fallback.
@@ -31,6 +34,7 @@ pub const ASCII: Glyphs = Glyphs {
     badge_right: ")",
     check: "[x]",
     cross: "[ ]",
+    branch: "git:",
 };
 
 /// Active glyph set. TODO: make configurable via .kairnrc.

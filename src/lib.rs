@@ -7,6 +7,7 @@ pub mod app_palette;
 pub mod app_state;
 mod app_state_init;
 pub mod blame;
+pub(crate) mod branch_cache;
 pub mod buffer;
 pub mod buffer_entry;
 pub mod buffer_id;
