@@ -98,6 +98,11 @@ pub(crate) fn help_csv() -> String {
   v               Visual select
   y / p           Yank / paste
   u / Ctrl-R      Undo / redo (also :undo / :redo)
+  :w              Save (also :save / :write)
+
+Leading # lines (title, export notes) are not rows and are saved as
+they were. A # line with one name per column, like #id,name,salary,
+is the header row, whether it comes before or after the comments.
 
 See also:
   → :help keys        All key bindings
@@ -123,6 +128,7 @@ pub(crate) fn help_struct() -> String {
   u / Ctrl-R      Undo / redo
   s               Sort children
   f / F           Filter / clear filter
+  :w              Save (also :save / :write)
 
 See also:
   → :help keys        All key bindings

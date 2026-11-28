@@ -10,28 +10,16 @@ use txv_core::prelude::*;
 
 use crate::commands::CM_COMMAND_PREFILL;
 use crate::structured::NodeKind;
+use crate::views::save_report::save_report;
 
 use super::{ColFocus, EditTarget, StructuredView};
 
-/// Handle CM_SAVE command for the structured view.
+/// Handle CM_SAVE (`:w`) for the structured view.
 pub fn handle_save_command(view: &mut StructuredView) -> HandleResult {
-    match view.save() {
-        Ok(()) => {
-            let name = view
-                .path
-                .file_name()
-                .map(|f| f.to_string_lossy().to_string())
-                .unwrap_or_default();
-            let msg = Message::info("struct", format!("Saved: {name}"));
-            view.group
-                .put_command(txv_widgets::CM_STATUS_MESSAGE, Some(Box::new(msg)));
-        }
-        Err(e) => {
-            let msg = Message::error("struct", format!("Save failed: {e}"));
-            view.group
-                .put_command(txv_widgets::CM_STATUS_MESSAGE, Some(Box::new(msg)));
-        }
-    }
+    let result = view.save();
+    let msg = save_report("struct", &view.path, &result);
+    view.group
+        .put_command(txv_widgets::CM_STATUS_MESSAGE, Some(Box::new(msg)));
     HandleResult::Consumed
 }
 

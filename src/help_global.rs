@@ -151,6 +151,7 @@ fn help_csv_view() -> &'static str {
   a  Add row | d  Delete (confirm) | v  Visual select
   Shift+↓/↑  Extend visual | y  Yank | p  Paste
   u  Undo | Ctrl-R  Redo | Esc  Cancel visual | :  Command mode
+  :w  Save | Leading # lines are kept; #id,name,... names the columns
 
 "
 }
@@ -164,7 +165,7 @@ fn help_structured_view() -> &'static str {
   y  Yank JSON | p  Paste after | t  Cycle type | T  Dict↔Array
   J/K  Swap down/up | H/L  Promote/demote | !  Inline toggle
   s  Sort | S  Sort by path | f  Filter | F  Clear filter
-  u  Undo | Ctrl-R  Redo | :  Command mode
+  u  Undo | Ctrl-R  Redo | :  Command mode | :w  Save
 
 "
 }

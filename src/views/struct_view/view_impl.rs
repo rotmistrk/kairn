@@ -2,7 +2,7 @@
 
 use txv_core::prelude::*;
 
-use crate::commands::CM_FS_CHANGED;
+use crate::commands::CM_SAVE;
 
 use super::handle;
 use super::StructuredView;
@@ -61,14 +61,15 @@ impl View for StructuredView {
     }
 
     fn handle(&mut self, event: &Event) -> HandleResult {
+        // `:w` sends CM_SAVE to the focused view. Other views' saves and
+        // file tree changes (CM_FS_CHANGED) must not rewrite this file.
         if let Event::Command {
-            id, broadcast: true, ..
+            id: CM_SAVE,
+            broadcast: false,
+            ..
         } = event
         {
-            if *id == CM_FS_CHANGED {
-                return handle::handle_save_command(self);
-            }
-            return HandleResult::Ignored;
+            return handle::handle_save_command(self);
         }
         if let Event::Command { .. } = event {
             return HandleResult::Ignored;

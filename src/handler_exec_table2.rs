@@ -82,7 +82,7 @@ pub static TABLE_PART2: &[ExecEntry] = &[
         handler: crate::handler_exec_edit::cmd_run,
     },
     ExecEntry {
-        names: &["save"],
+        names: &["save", "write", "w"],
         description: "Save current file",
         requires_arg: false,
         handler: crate::handler_exec_edit::cmd_save,

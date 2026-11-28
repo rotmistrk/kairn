@@ -15,6 +15,7 @@ pub mod notes;
 pub mod problems;
 pub mod result_entry;
 pub mod results;
+pub(crate) mod save_report;
 pub mod scroll_map;
 pub(crate) mod scroll_util;
 pub mod search_replace;

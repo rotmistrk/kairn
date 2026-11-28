@@ -1,4 +1,8 @@
-//! CSV parsing — delimiter detection, quote-aware splitting, type detection, serialization.
+//! CSV parsing — delimiter detection, quote-aware splitting, type detection.
+//! Writing is in `csv_write`.
+
+pub use crate::csv_prelude::CsvPrelude;
+pub use crate::csv_write::serialize;
 
 /// Column type classification.
 #[derive(Debug, Clone)]
@@ -14,6 +18,8 @@ pub enum ColType {
 
 /// Parsed CSV data.
 pub struct CsvData {
+    /// Leading `#` lines, kept for saving.
+    pub(crate) prelude: CsvPrelude,
     pub(crate) delimiter: char,
     pub(crate) headers: Option<Vec<String>>,
     pub(crate) rows: Vec<Vec<String>>,
@@ -84,51 +90,32 @@ pub fn detect_col_types(rows: &[Vec<String>], has_header: bool) -> Vec<ColType> 
     (0..ncols).map(|col| classify_column(rows, col, data_start)).collect()
 }
 
-/// Full parse: detect delimiter, parse, detect header and types.
+/// Full parse: split off the `#` prelude, detect the delimiter on the data
+/// lines, parse, then take the column names from a `#` line or the first row.
 pub fn parse_csv(text: &str) -> CsvData {
-    let delimiter = detect_delimiter(text);
-    let mut rows = parse(text, delimiter);
-    let has_header = detect_header(&rows);
-    let col_types = detect_col_types(&rows, has_header);
-    let headers = if has_header && !rows.is_empty() {
+    let (mut prelude, data) = CsvPrelude::split(text);
+    let delimiter = detect_delimiter(if data.trim().is_empty() {
+        text
+    } else {
+        data
+    });
+    let mut rows = parse(data, delimiter);
+    let ncols = rows.iter().map(Vec::len).max().unwrap_or(0);
+    let comment_header = prelude.take_header(delimiter, ncols);
+    let first_row_header = comment_header.is_none() && detect_header(&rows);
+    let col_types = detect_col_types(&rows, first_row_header);
+    let headers = if first_row_header && !rows.is_empty() {
         Some(rows.remove(0))
     } else {
-        None
+        comment_header
     };
     CsvData {
+        prelude,
         delimiter,
         headers,
         rows,
         col_types,
     }
-}
-
-/// Serialize rows back to CSV text.
-pub fn serialize(headers: Option<&[String]>, rows: &[Vec<String>], delimiter: char) -> String {
-    let mut out = String::new();
-    if let Some(hdrs) = headers {
-        serialize_row(&mut out, hdrs, delimiter);
-    }
-    for row in rows {
-        serialize_row(&mut out, row, delimiter);
-    }
-    out
-}
-
-fn serialize_row(out: &mut String, fields: &[String], delimiter: char) {
-    for (i, field) in fields.iter().enumerate() {
-        if i > 0 {
-            out.push(delimiter);
-        }
-        if field.contains(delimiter) || field.contains('"') || field.contains('\n') {
-            out.push('"');
-            out.push_str(&field.replace('"', "\"\""));
-            out.push('"');
-        } else {
-            out.push_str(field);
-        }
-    }
-    out.push('\n');
 }
 
 fn count_unquoted(line: &str, delim: char) -> usize {

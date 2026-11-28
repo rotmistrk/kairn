@@ -148,11 +148,11 @@ fn save_writes_file() {
     h.run_cycles(1);
     // Verify edit took effect
     assert!(h.content_contains("changed"), "value should show 'changed' after edit");
-    // Save via CM_SAVE dispatched through the group
+    // Save via CM_SAVE (what `:w` sends), dispatched through the group
     let event = txv_core::event::Event::Command {
-        id: kairn::commands::CM_FS_CHANGED,
+        id: kairn::commands::CM_SAVE,
         data: None,
-        broadcast: true,
+        broadcast: false,
     };
     h.backend.inject(event);
     h.run_cycles(1);

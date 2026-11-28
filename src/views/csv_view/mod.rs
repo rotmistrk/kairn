@@ -15,14 +15,18 @@ use std::path::{Path, PathBuf};
 use txv_core::clipboard_ring::ClipboardHandle;
 use txv_core::prelude::*;
 
-use crate::csv_parse::{self, ColType, CsvData};
+use crate::commands::CM_SAVE;
+use crate::csv_parse::{self, ColType, CsvData, CsvPrelude};
 use crate::undo_stack::UndoStack;
+use crate::views::save_report::save_report;
 use undo::CsvSnapshot;
 
 /// Tabular view for CSV/TSV files.
 pub struct CsvView {
     pub(crate) group: GroupState,
     pub(crate) path: PathBuf,
+    /// Leading `#` lines of the file, written back on save.
+    pub(crate) prelude: CsvPrelude,
     pub(crate) delimiter: char,
     pub(crate) headers: Option<Vec<String>>,
     pub(crate) rows: Vec<Vec<String>>,
@@ -58,20 +62,20 @@ impl CsvView {
     /// `undo_budget`: bytes of undo history kept (setting `undo.memory-mb`).
     pub fn new(path: &Path, text: &str, undo_budget: usize) -> Self {
         let CsvData {
+            prelude,
             delimiter,
             headers,
             rows,
             col_types,
         } = csv_parse::parse_csv(text);
-        let ncols = headers
-            .as_ref()
-            .map_or_else(|| rows.first().map_or(0, |r| r.len()), |h| h.len());
+        let ncols = column_count(headers.as_deref(), &rows);
         let col_widths = format::compute_col_widths(&headers, &rows, ncols);
         let visible_rows: Vec<usize> = (0..rows.len()).collect();
 
         Self {
             group: GroupState::default(),
             path: path.to_path_buf(),
+            prelude,
             display_title: file_title(path),
             delimiter,
             headers,
@@ -128,9 +132,21 @@ impl CsvView {
             .collect();
     }
 
-    pub(crate) fn save(&self) -> Result<(), String> {
-        let text = csv_parse::serialize(self.headers.as_deref(), &self.rows, self.delimiter);
-        fs::write(&self.path, text).map_err(|e| e.to_string())
+    pub(crate) fn save(&mut self) -> Result<(), String> {
+        let text = csv_parse::serialize(&self.prelude, self.headers.as_deref(), &self.rows, self.delimiter);
+        fs::write(&self.path, text).map_err(|e| e.to_string())?;
+        self.dirty = false;
+        Ok(())
+    }
+
+    /// `:w`: write the file and report it in the status bar.
+    fn handle_save(&mut self) -> HandleResult {
+        let result = self.save();
+        let msg = save_report("csv", &self.path, &result);
+        self.group
+            .put_command(txv_widgets::CM_STATUS_MESSAGE, Some(Box::new(msg)));
+        self.group.mark_dirty();
+        HandleResult::Consumed
     }
 
     /// Returns (start, end) inclusive range of selected visible rows.
@@ -183,6 +199,15 @@ impl View for CsvView {
     }
 
     fn handle(&mut self, event: &Event) -> HandleResult {
+        // `:w` sends CM_SAVE to the focused view.
+        if let Event::Command {
+            id: CM_SAVE,
+            broadcast: false,
+            ..
+        } = event
+        {
+            return self.handle_save();
+        }
         if self.is_editing() {
             let _result = self.group.dispatch(event);
             handle::drain_csv_commands(self);
@@ -191,6 +216,11 @@ impl View for CsvView {
         }
         handle::handle_csv_event(self, event)
     }
+}
+
+/// Columns shown: the header's names, or the first row's fields.
+fn column_count(headers: Option<&[String]>, rows: &[Vec<String>]) -> usize {
+    headers.map_or_else(|| rows.first().map_or(0, |r| r.len()), |h| h.len())
 }
 
 fn file_title(path: &Path) -> String {

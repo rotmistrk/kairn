@@ -33,6 +33,8 @@ pub mod config_colors;
 pub mod config_keys;
 mod config_limits;
 pub mod csv_parse;
+pub mod csv_prelude;
+pub mod csv_write;
 pub mod custom_palette;
 pub mod deferred_lsp_request;
 pub(crate) mod deleted_files;
