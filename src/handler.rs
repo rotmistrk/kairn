@@ -23,9 +23,9 @@ use crate::handler_drain::{handle_todo_action, open_todo_note, refresh_plugins, 
 use crate::handler_exec::handle_execute_command;
 use crate::handler_exec_nav::handle_file_finder_open;
 use crate::handler_git::{
-    handle_git_commit, handle_git_commit_prompt, handle_git_set_base, handle_git_stage, handle_git_unstage,
-    handle_git_untrack,
+    handle_git_commit, handle_git_commit_prompt, handle_git_stage, handle_git_unstage, handle_git_untrack,
 };
+use crate::handler_git_base::handle_git_set_base;
 use crate::handler_log::open_git_log;
 use crate::handler_mcp::drain_mcp;
 use crate::handler_open::{handle_open_file, handle_shell_output, handle_show_results};

@@ -1,4 +1,8 @@
 //! GitLogView — scrollable commit history in the tool panel.
+//!
+//! Shows a `LogRequest`'s commits: `m` loads the next page, `r` cycles the
+//! repository filter (all, then each repository), b/B/t/T set baselines
+//! (`git_log_keys.rs`). The last row is a status line.
 
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -7,30 +11,40 @@ use txv_core::cell::Color;
 use txv_core::palette::{palette, StyleId};
 use txv_core::prelude::*;
 
-use crate::commands::{CM_GIT_BASE_CHANGED, CM_GIT_SET_BASE, CM_TAB_CLOSE};
-use crate::git_log::{CommitEntry, LogState, SharedLog};
+use crate::commands::CM_GIT_BASE_CHANGED;
+use crate::git_log::{log_async, CommitEntry, LogState, SharedLog};
+use crate::git_log_request::LogRequest;
+use crate::git_repo::repo_key;
 
-use super::list_window::ListWindow;
 use super::scroll_util::ensure_visible;
 
 /// Scrollable git commit log view.
 pub struct GitLogView {
     pub(super) state: ViewState,
     pub(super) shared: SharedLog,
+    pub(super) request: LogRequest,
+    /// Repositories `r` cycles through: (working tree, name).
+    pub(super) repos: Vec<(PathBuf, String)>,
     pub(super) entries: Vec<CommitEntry>,
+    /// Older commits exist beyond the loaded ones.
+    pub(super) more: bool,
     pub(super) cursor: usize,
     pub(super) scroll: usize,
     pub(super) done: bool,
-    /// Currently active diff base hashes per root.
+    /// Currently active diff base hashes per repository.
     pub(super) current_base: HashMap<PathBuf, String>,
 }
 
 impl GitLogView {
-    pub fn new(shared: SharedLog) -> Self {
+    /// Start loading `request`; `repos` are the filter choices for `r`.
+    pub fn new(request: LogRequest, repos: Vec<(PathBuf, String)>) -> Self {
         Self {
             state: ViewState::default(),
-            shared,
+            shared: log_async(&request),
+            request,
+            repos,
             entries: Vec::new(),
+            more: false,
             cursor: 0,
             scroll: 0,
             done: false,
@@ -44,6 +58,14 @@ impl GitLogView {
         self.state.mark_dirty();
     }
 
+    /// Run `request` (more commits, another repository); the cursor stays.
+    pub(super) fn reload(&mut self, request: LogRequest) {
+        self.shared = log_async(&request);
+        self.request = request;
+        self.done = false;
+        self.state.mark_dirty();
+    }
+
     fn sync_from_shared(&mut self) {
         if self.done {
             return;
@@ -51,39 +73,56 @@ impl GitLogView {
         let Ok(guard) = self.shared.lock() else {
             return;
         };
-        match &*guard {
-            LogState::Loading => {}
-            LogState::Ready(entries) => {
-                self.entries = entries.clone();
-                self.done = true;
-                self.state.mark_dirty();
-            }
-            LogState::Error(e) => {
-                self.entries = vec![CommitEntry {
-                    hash: String::new(),
-                    summary: e.clone(),
-                    author: String::new(),
-                    time_secs: 0,
-                    decorations: Vec::new(),
-                    root: PathBuf::new(),
-                    root_color: Color::Reset,
-                }];
-                self.done = true;
-                self.state.mark_dirty();
-            }
-        }
+        let (entries, more) = match &*guard {
+            LogState::Loading => return,
+            LogState::Ready { entries, more } => (entries.clone(), *more),
+            LogState::Error(e) => (vec![error_entry(e)], false),
+        };
+        drop(guard);
+        self.entries = entries;
+        self.more = more;
+        self.cursor = self.cursor.min(self.entries.len().saturating_sub(1));
+        self.done = true;
+        self.sync_scroll();
+        self.state.mark_dirty();
     }
 
-    fn sync_scroll(&mut self) {
+    pub(super) fn sync_scroll(&mut self) {
         self.scroll = ensure_visible(self.cursor, self.scroll, self.visible_height());
     }
 
-    fn visible_height(&self) -> usize {
-        self.state.bounds().h() as usize
+    /// Rows for commits (the last row is the status line).
+    pub(super) fn visible_height(&self) -> usize {
+        self.state.bounds().h().saturating_sub(1) as usize
     }
 
     pub(super) fn is_base_row(&self, entry: &CommitEntry) -> bool {
-        self.current_base.get(&entry.root).is_some_and(|b| *b == entry.hash)
+        self.current_base
+            .get(&repo_key(&entry.root))
+            .is_some_and(|b| *b == entry.hash)
+    }
+
+    /// Name of the repository filter in effect.
+    pub(super) fn filter_name(&self) -> &str {
+        let Some(repo) = self.request.repo() else {
+            return "all repositories";
+        };
+        self.repos
+            .iter()
+            .find(|(r, _)| repo_key(r) == repo_key(repo))
+            .map_or("one repository", |(_, name)| name.as_str())
+    }
+}
+
+fn error_entry(message: &str) -> CommitEntry {
+    CommitEntry {
+        hash: String::new(),
+        summary: message.to_string(),
+        author: String::new(),
+        time_secs: 0,
+        decorations: Vec::new(),
+        root: PathBuf::new(),
+        root_color: Color::Reset,
     }
 }
 
@@ -100,93 +139,32 @@ impl View for GitLogView {
         if w == 0 || h == 0 {
             return;
         }
-        let pal = palette();
-        let dim = pal.style(StyleId::Dim);
-
-        if !self.done {
+        if !self.done && self.entries.is_empty() {
+            let dim = palette().style(StyleId::Dim);
             self.state.buffer_mut().print(0, 0, "Loading...", dim);
             return;
         }
-
-        self.draw_rows(w, h);
+        self.draw_rows(w, h.saturating_sub(1));
+        self.draw_status_line(w, h - 1);
     }
 
     fn handle(&mut self, event: &Event) -> HandleResult {
-        if let Event::Tick = event {
-            self.sync_from_shared();
-            return HandleResult::Ignored;
-        }
-        if let Event::Command {
-            id,
-            data,
-            broadcast: true,
-        } = event
-        {
-            if *id == CM_GIT_BASE_CHANGED {
+        match event {
+            Event::Tick => self.sync_from_shared(),
+            Event::Command {
+                id: CM_GIT_BASE_CHANGED,
+                data,
+                ..
+            } => {
                 if let Some(map) = data.as_ref().and_then(|d| d.downcast_ref::<HashMap<PathBuf, String>>()) {
                     self.current_base = map.clone();
                     self.state.mark_dirty();
                 }
-                return HandleResult::Consumed;
             }
+            Event::Key(key) => return self.handle_key(key),
+            _ => {}
         }
-        let Event::Key(key) = event else {
-            return HandleResult::Ignored;
-        };
-        self.handle_key(key)
-    }
-}
-
-impl GitLogView {
-    fn handle_key(&mut self, key: &KeyEvent) -> HandleResult {
-        match key.code() {
-            KeyCode::Char('j') | KeyCode::Down => {
-                if self.cursor + 1 < self.entries.len() {
-                    self.cursor += 1;
-                    self.sync_scroll();
-                    self.state.mark_dirty();
-                }
-                HandleResult::Consumed
-            }
-            KeyCode::Char('k') | KeyCode::Up => {
-                self.cursor = self.cursor.saturating_sub(1);
-                self.sync_scroll();
-                self.state.mark_dirty();
-                HandleResult::Consumed
-            }
-            KeyCode::PageDown | KeyCode::PageUp => {
-                let window = ListWindow::at(self.cursor, self.scroll).rows(self.visible_height(), self.entries.len());
-                if let Some(w) = window.paged(key.code()) {
-                    self.cursor = w.cursor();
-                    self.scroll = w.scroll();
-                    self.state.mark_dirty();
-                }
-                HandleResult::Consumed
-            }
-            KeyCode::Char('q') => {
-                self.state.put_command(CM_TAB_CLOSE, None);
-                HandleResult::Consumed
-            }
-            KeyCode::Char('b') => {
-                self.handle_set_base();
-                HandleResult::Consumed
-            }
-            _ => HandleResult::Ignored,
-        }
-    }
-
-    fn handle_set_base(&mut self) {
-        if let Some(entry) = self.entries.get(self.cursor).cloned() {
-            let is_current = self.current_base.get(&entry.root).is_some_and(|b| *b == entry.hash);
-            let payload: Option<(PathBuf, String)> = if is_current {
-                self.current_base.remove(&entry.root);
-                None
-            } else {
-                self.current_base.insert(entry.root.clone(), entry.hash.clone());
-                Some((entry.root, entry.hash))
-            };
-            self.state.put_command(CM_GIT_SET_BASE, Some(Box::new(payload)));
-            self.state.mark_dirty();
-        }
+        // Broadcasts are for every view: observe, never consume.
+        HandleResult::Ignored
     }
 }

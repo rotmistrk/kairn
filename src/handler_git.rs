@@ -90,28 +90,3 @@ pub fn handle_git_commit_prompt(ctx: &mut CommandContext, _state: &AppState) {
     let prefill = "git-commit ".to_string();
     ctx.sink().push_command(CM_COMMAND_PREFILL, Some(Box::new(prefill)));
 }
-
-pub fn handle_git_set_base(ctx: &mut CommandContext, state: &mut AppState) {
-    let payload = ctx
-        .data()
-        .as_ref()
-        .and_then(|d| d.downcast_ref::<Option<(PathBuf, String)>>())
-        .cloned()
-        .unwrap_or(None);
-
-    let msg = match &payload {
-        Some((root, hash)) => {
-            state.diff_base.insert(root.clone(), hash.clone());
-            Message::info("git", format!("Diff base set to {hash}"))
-        }
-        None => {
-            state.diff_base.clear();
-            Message::info("git", "Diff base reset to HEAD".to_string())
-        }
-    };
-    ctx.sink()
-        .push_command(txv_widgets::CM_STATUS_MESSAGE, Some(Box::new(msg)));
-    // Notify views via a DIFFERENT command (non-reentrant)
-    ctx.sink()
-        .push_broadcast(CM_GIT_BASE_CHANGED, Some(Box::new(state.diff_base.clone())));
-}

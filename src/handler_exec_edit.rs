@@ -1,7 +1,5 @@
 //! Edit/action handler functions for M-x dispatch.
 
-use std::path::PathBuf;
-
 use txv_core::message::Message;
 use txv_core::program::CommandContext;
 
@@ -9,6 +7,7 @@ use crate::commands::*;
 use crate::desktop::{focus_tab_by_title, next_tab_name, SlotId};
 use crate::handler::{downcast_desktop, AppState};
 use crate::handler_evict::try_insert_tab;
+use crate::handler_git_base::base_change_for;
 use crate::handler_log::open_git_log;
 use crate::handler_lsp_cmd::handle_lsp_command as handle_lsp_cmd;
 use crate::handler_open::{handle_edit_file, open_as_csv, toggle_view_mode};
@@ -49,18 +48,18 @@ pub(crate) fn cmd_git_commit(ctx: &mut CommandContext, _state: &mut AppState, ar
     ctx.sink().push_command(CM_GIT_COMMIT, Some(Box::new(arg.to_string())));
 }
 
+/// `:git-base [repo] <commit>`; with no argument, clears every baseline.
 pub(crate) fn cmd_git_base(ctx: &mut CommandContext, state: &mut AppState, arg: &str) {
-    let payload: Option<(PathBuf, String)> = if arg.is_empty() {
-        None
-    } else {
-        let parts: Vec<&str> = arg.splitn(2, ' ').collect();
-        if parts.len() == 2 {
-            Some((PathBuf::from(parts[0]), parts[1].to_string()))
-        } else {
-            Some((state.root_dir().clone(), parts[0].to_string()))
-        }
+    let words: Vec<&str> = arg.split_whitespace().collect();
+    let (repo, commit) = match words.as_slice() {
+        [] => (None, None),
+        [commit] => (None, Some(*commit)),
+        [repo, commit, ..] => (Some(*repo), Some(*commit)),
     };
-    ctx.sink().push_command(CM_GIT_SET_BASE, Some(Box::new(payload)));
+    match base_change_for(state, repo, commit) {
+        Ok(change) => ctx.sink().push_command(CM_GIT_SET_BASE, Some(Box::new(change))),
+        Err(e) => push_status(ctx, Message::warn("git", e)),
+    }
 }
 
 pub(crate) fn cmd_git_stage(ctx: &mut CommandContext, _state: &mut AppState, arg: &str) {

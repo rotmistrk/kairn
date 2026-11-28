@@ -71,6 +71,17 @@ impl RootPaths {
         true
     }
 
+    /// Name of a repository (or any directory): the root's label when it is
+    /// a workspace root, else its location as `display` shows it
+    /// (`libs/shared`, or `work:libs/shared` with several roots).
+    pub fn repo_name(&self, repo: &Path) -> String {
+        let key = repo.components().collect::<PathBuf>();
+        match self.roots.iter().find(|(root, _)| *root == key) {
+            Some((_, label)) => label.clone(),
+            None => self.display(repo),
+        }
+    }
+
     /// `rel/path` (one root), `rootName:rel/path` (several roots), or the
     /// path as given when it lies outside every root.
     pub fn display(&self, path: &Path) -> String {
@@ -127,6 +138,16 @@ mod tests {
         let roots = RootPaths::from_paths(vec![p("/work/mono"), p("/work/mono/vendor/txv")]);
         assert_eq!(roots.display(&p("/work/mono/vendor/txv/src/a.rs")), "txv:src/a.rs");
         assert_eq!(roots.display(&p("/work/mono/vendor/other.rs")), "mono:vendor/other.rs");
+    }
+
+    #[test]
+    fn repository_names() {
+        let roots = RootPaths::from_paths(vec![p("/work/kairn"), p("/work/space")]);
+        assert_eq!(roots.repo_name(&p("/work/kairn/")), "kairn");
+        assert_eq!(roots.repo_name(&p("/work/space/libs/shared")), "space:libs/shared");
+        let single = RootPaths::from_paths(vec![p("/work/space")]);
+        assert_eq!(single.repo_name(&p("/work/space/libs/shared")), "libs/shared");
+        assert_eq!(single.repo_name(&p("/work/space")), "space");
     }
 
     #[test]

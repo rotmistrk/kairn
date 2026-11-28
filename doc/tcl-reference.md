@@ -102,6 +102,8 @@ Settings use `set variable value` syntax. See `doc/example-init.tcl` for all opt
 | `git blame` | Show blame annotations |
 | `git noblame` | Hide blame annotations |
 | `git log` | Show git log |
+| `git base <commit> [repo]` | Baseline the Git panel for one repository (found by commit when not given) |
+| `git base` | Clear every baseline |
 | `git diff` | Show diff for current file |
 
 ### todo

@@ -7,12 +7,11 @@ use std::path::{Path, PathBuf};
 use txv_core::cell::{Color, Style};
 use txv_widgets::tree_view::TreeData;
 
-use crate::app_palette::app_palette;
 use crate::git_status::FileStatus;
+use crate::git_status_nodes::compute_git_nodes;
+use crate::git_status_params::GitStatusParams;
 
-use super::builders::{build_category_nodes, collect_diff_base_statuses, collect_statuses_flat};
 use super::change_node::ChangeNode;
-use crate::git_repo::discover_git_roots;
 
 /// Data provider for the git changes tree.
 pub struct GitChangesData {
@@ -90,95 +89,19 @@ impl GitChangesData {
         self.rebuild_visible();
     }
 
-    /// Rebuild from multiple workspace roots.
+    /// Rebuild from multiple workspace roots (same code as the background refresh).
     pub fn rebuild_roots(&mut self, roots: &[PathBuf]) {
-        // Preserve collapsed state using stable identity keys
-        let collapsed: HashSet<String> = self
-            .nodes
-            .iter()
-            .filter(|n| n.expandable && !n.expanded)
-            .filter_map(|n| n.key.clone())
-            .collect();
-
-        self.nodes.clear();
-        self.visible.clear();
-
-        if roots.len() > 1 {
-            self.rebuild_multi_root(roots);
-        } else {
-            self.rebuild_single_root(roots);
-        }
-
-        // Restore collapsed state
-        for node in &mut self.nodes {
-            if node.expandable && node.key.as_ref().is_some_and(|k| collapsed.contains(k)) {
-                node.expanded = false;
-            }
-        }
-        self.rebuild_visible();
-    }
-
-    fn rebuild_single_root(&mut self, roots: &[PathBuf]) {
-        let git_roots: Vec<PathBuf> = roots.iter().flat_map(|r| discover_git_roots(r)).collect();
-        let parent = roots.first().map(|r| r.as_path()).unwrap_or(Path::new("."));
-        let base = self.diff_base.get(parent).map(|s| s.as_str());
-        let by_status = if let Some(base) = base {
-            collect_diff_base_statuses(parent, &git_roots, base)
-        } else {
-            collect_statuses_flat(parent, &git_roots)
+        let params = GitStatusParams {
+            roots: roots.to_vec(),
+            diff_base: self.diff_base.clone(),
+            root_badge_colors: self.root_badge_colors.clone(),
+            root_labels: self.root_labels.clone(),
+            collapsed: self.collapsed_keys(),
         };
-        let root = roots.first().cloned().unwrap_or_default();
-        build_category_nodes(&mut self.nodes, &by_status, 0, 1, &root);
+        let nodes = compute_git_nodes(&params, &|| false);
+        self.apply_nodes(nodes);
     }
 
-    fn rebuild_multi_root(&mut self, roots: &[PathBuf]) {
-        let app = app_palette();
-        for (root_idx, root) in roots.iter().enumerate() {
-            let git_roots = discover_git_roots(root);
-            if git_roots.is_empty() {
-                continue;
-            }
-            let base = self.diff_base.get(root).map(|s| s.as_str());
-            let by_status = if let Some(base) = base {
-                collect_diff_base_statuses(root, &git_roots, base)
-            } else {
-                collect_statuses_flat(root, &git_roots)
-            };
-            if by_status.is_empty() {
-                continue;
-            }
-            let label = self.root_header_label(root_idx, root, base);
-            let color = self
-                .root_badge_colors
-                .get(root_idx)
-                .copied()
-                .unwrap_or(app.git().modified().fg());
-            // Root header node
-            self.nodes.push(ChangeNode {
-                label,
-                depth: 0,
-                expandable: true,
-                expanded: true,
-                file_path: None,
-                color,
-                status: None,
-                key: Some(root.to_string_lossy().to_string()),
-            });
-            build_category_nodes(&mut self.nodes, &by_status, 1, 2, root);
-        }
-    }
-
-    fn root_header_label(&self, idx: usize, root: &Path, base: Option<&str>) -> String {
-        let mut name = self.root_labels.get(idx).cloned().unwrap_or_else(|| {
-            root.file_name()
-                .map(|n| n.to_string_lossy().to_string())
-                .unwrap_or_else(|| root.to_string_lossy().to_string())
-        });
-        if let Some(hash) = base {
-            name.push_str(&format!(" [{hash}]"));
-        }
-        name
-    }
     fn rebuild_visible(&mut self) {
         self.visible.clear();
         let mut skip_depth: Option<usize> = None;

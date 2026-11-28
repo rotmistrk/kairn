@@ -1,6 +1,7 @@
 //! Kairn-specific command identifiers.
 //! Core commands (CM_QUIT, CM_CLOSE, etc.) live in txv_core::commands.
 
+mod base_change;
 mod closed_tab;
 mod content_changed;
 mod context;
@@ -11,6 +12,7 @@ mod roots_changed_data;
 mod split_request;
 mod view_context_builder;
 
+pub use base_change::BaseChange;
 pub use closed_tab::ClosedTab;
 pub use content_changed::ContentChanged;
 pub use context::ViewContext;

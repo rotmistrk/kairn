@@ -222,7 +222,14 @@ fn help_commands_extra() -> &'static str {
   diff            Diff current file
   blame           Show git blame annotations
   noblame         Hide git blame
-  log             Show git log
+  log [-r repo] [branch|--all|%]
+                  Git log of every workspace repository (or one, or the
+                  active file's history). In the Log tab: r cycles the
+                  repository, m loads 400 more, b/B set/clear this
+                  repository's baseline, t/T baseline every repository
+                  as of the selected commit's time / clear all
+  git-base [repo] <commit>
+                  Baseline for the Git panel (no argument: clear all)
   split [<file>]  Horizontal split
   vsplit [<file>] Vertical split
   zoom            Zoom toggle (maximize panel)

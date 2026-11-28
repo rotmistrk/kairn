@@ -194,22 +194,26 @@ fn per_root_isolation() {
 }
 
 #[test]
-fn log_async_roots_loads_commits() {
-    use kairn::git_log::{log_async_roots, LogState};
+fn log_loads_commits() {
+    use kairn::git_log::{log_async, LogState};
+    use kairn::git_log_request::LogRequest;
     use txv_core::cell::Color;
 
     let dir = git_project_three_commits();
-    let roots = vec![(dir.path().to_path_buf(), Color::Ansi(2))];
-    let shared = log_async_roots(&roots, None, None);
-
-    // Wait for async load
-    std::thread::sleep(std::time::Duration::from_millis(200));
-    let guard = shared.lock().unwrap();
-    match &*guard {
-        LogState::Ready(entries) => {
-            assert_eq!(entries.len(), 3, "should have 3 commits");
+    let shared = log_async(&LogRequest::new(vec![(dir.path().to_path_buf(), Color::Ansi(2))]));
+    // Wait for the worker (with a deadline) instead of a fixed sleep.
+    let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
+    loop {
+        match &*shared.lock().unwrap() {
+            LogState::Ready { entries, more } => {
+                assert_eq!(entries.len(), 3, "should have 3 commits");
+                assert!(!more, "all commits loaded");
+                return;
+            }
+            LogState::Error(e) => panic!("log error: {e}"),
+            LogState::Loading => {}
         }
-        LogState::Error(e) => panic!("log error: {e}"),
-        LogState::Loading => panic!("still loading after 200ms"),
+        assert!(std::time::Instant::now() < deadline, "log did not load");
+        std::thread::sleep(std::time::Duration::from_millis(10));
     }
 }

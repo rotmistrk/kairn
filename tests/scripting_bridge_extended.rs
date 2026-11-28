@@ -213,3 +213,29 @@ fn build_command_proc_empty_falls_through() {
     let result = engine.eval("build-command").unwrap();
     assert_eq!(result, "");
 }
+
+// ─── git base ───────────────────────────────────────────────────────────────
+
+#[test]
+fn git_base_takes_commit_then_optional_repository() {
+    let mut engine = ScriptEngine::new(None);
+    engine.eval("git base a1b2c3d libs/shared").unwrap();
+    engine.eval("git base 9f8e7d6").unwrap();
+    engine.eval("git base").unwrap();
+    let cmds = engine.drain_commands();
+    let bases: Vec<(Option<String>, Option<String>)> = cmds
+        .into_iter()
+        .filter_map(|c| match c {
+            ScriptCommand::GitSetBase { base, root } => Some((base, root)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(
+        bases,
+        [
+            (Some("a1b2c3d".to_string()), Some("libs/shared".to_string())),
+            (Some("9f8e7d6".to_string()), None),
+            (None, None),
+        ]
+    );
+}

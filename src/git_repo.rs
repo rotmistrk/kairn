@@ -38,11 +38,18 @@ fn relative_to(base: &Path, path: &Path) -> Option<PathBuf> {
     full.strip_prefix(&base).ok().map(Path::to_path_buf)
 }
 
+/// A repository's key in per-repository maps: its working tree path in one
+/// spelling, whatever form it was given in (symlinks, /var vs /private/var,
+/// git2's trailing slash).
+pub(crate) fn repo_key(path: &Path) -> PathBuf {
+    path.canonicalize().unwrap_or_else(|_| path.components().collect())
+}
+
 /// Working trees of the repositories a workspace root covers, sorted.
 pub(crate) fn discover_git_roots(root: &Path) -> Vec<PathBuf> {
     let mut roots: Vec<PathBuf> = Repository::discover(root)
         .ok()
-        .and_then(|repo| repo.workdir().map(Path::to_path_buf))
+        .and_then(|repo| repo.workdir().map(repo_key))
         .into_iter()
         .collect();
     roots.extend(repos_below(root));

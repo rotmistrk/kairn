@@ -6,10 +6,31 @@ use txv_core::cell::{Attrs, Style};
 use txv_core::palette::{palette, StyleId};
 
 use crate::git_log::CommitEntry;
+use crate::git_log_request::MORE_PAGE;
 
 use super::git_log::GitLogView;
 
 impl GitLogView {
+    /// Last row: what is shown and the keys that change it.
+    pub(super) fn draw_status_line(&mut self, w: u16, y: u16) {
+        let count = if self.done {
+            format!("{} commits", self.entries.len())
+        } else {
+            "loading…".to_string()
+        };
+        let more = if self.more {
+            format!("   m: {MORE_PAGE} more")
+        } else {
+            String::new()
+        };
+        let text = format!(
+            " {} · {count}{more}   r: repository   b/B: baseline   t/T: all repos at this time",
+            self.filter_name()
+        );
+        let style = palette().style(StyleId::Dim);
+        self.state.buffer_mut().print_line(0, y, &text, w, style);
+    }
+
     pub(super) fn draw_rows(&mut self, w: u16, h: u16) {
         let pal = palette();
         let normal = Style::default();

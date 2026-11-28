@@ -3,11 +3,13 @@
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use txv_core::message::Message;
 use txv_core::program::CommandContext;
 
 use crate::app_state::AppState;
 use crate::commands::*;
 use crate::handler_exec_misc::refresh_completer_roots;
+use crate::handler_git_base::base_change_for;
 use crate::handler_grep::open_grep_tab;
 use crate::handler_script_util::lsp_cmd;
 use crate::mcp::commands::McpAction;
@@ -138,13 +140,14 @@ fn dispatch_git(cmd: ScriptCommand, ctx: &mut CommandContext, state: &AppState) 
         ScriptCommand::GitUntrack { file } => ctx.sink().push_command(CM_GIT_UNTRACK, Some(Box::new(file))),
         ScriptCommand::GitLog => ctx.sink().push_command(CM_GIT_LOG, None),
         ScriptCommand::GitDiff => ctx.sink().push_command(CM_DIFF, None),
-        ScriptCommand::GitSetBase { base, root } => {
-            let payload: Option<(PathBuf, String)> = base.map(|b| {
-                let r = root.map(PathBuf::from).unwrap_or_else(|| state.root_dir().clone());
-                (r, b)
-            });
-            ctx.sink().push_command(CM_GIT_SET_BASE, Some(Box::new(payload)));
-        }
+        ScriptCommand::GitSetBase { base, root } => match base_change_for(state, root.as_deref(), base.as_deref()) {
+            Ok(change) => ctx.sink().push_command(CM_GIT_SET_BASE, Some(Box::new(change))),
+            Err(e) => {
+                let msg = Message::warn("git", e);
+                ctx.sink()
+                    .push_command(txv_widgets::CM_STATUS_MESSAGE, Some(Box::new(msg)));
+            }
+        },
         _ => {}
     }
     true

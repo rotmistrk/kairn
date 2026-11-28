@@ -7,23 +7,24 @@ use git2::{Delta, Repository};
 use txv_core::cell::Color;
 
 use crate::app_palette::app_palette;
+use crate::git_repo::repo_key;
 use crate::git_status::{collect_git_status, FileStatus};
 
 use super::change_node::ChangeNode;
 
-/// Collect files changed between `base` commit and HEAD using git2 diff-tree.
-pub(crate) fn collect_diff_base_statuses(
+/// Changed files of every repository, grouped by status. A repository with
+/// a baseline lists what changed between that commit and HEAD; one without
+/// lists its working tree changes. Labels are relative to `root`.
+pub(crate) fn collect_statuses(
     root: &Path,
     git_roots: &[PathBuf],
-    base: &str,
+    bases: &HashMap<PathBuf, String>,
 ) -> HashMap<FileStatus, Vec<(String, PathBuf)>> {
     let mut by_status: HashMap<FileStatus, Vec<(String, PathBuf)>> = HashMap::new();
+    // Compare repositories by key, however the baseline map spelled them.
+    let bases: HashMap<PathBuf, &String> = bases.iter().map(|(repo, base)| (repo_key(repo), base)).collect();
     for git_root in git_roots {
-        let Ok(repo) = Repository::discover(git_root) else {
-            continue;
-        };
-        let files = diff_tree_files(&repo, base);
-        for (rel_path, status) in files {
+        for (rel_path, status) in repo_changes(git_root, bases.get(&repo_key(git_root)).copied()) {
             let abs_path = git_root.join(&rel_path);
             let label = abs_path
                 .strip_prefix(root)
@@ -33,6 +34,22 @@ pub(crate) fn collect_diff_base_statuses(
         }
     }
     by_status
+}
+
+fn repo_changes(git_root: &Path, base: Option<&String>) -> Vec<(String, FileStatus)> {
+    match base {
+        Some(base) => match Repository::discover(git_root) {
+            Ok(repo) => diff_tree_files(&repo, base),
+            Err(e) => {
+                log::warn!("git: {}: {e}", git_root.display());
+                Vec::new()
+            }
+        },
+        None => collect_git_status(git_root)
+            .into_iter()
+            .filter(|(_, s)| *s != FileStatus::Clean && *s != FileStatus::Ignored)
+            .collect(),
+    }
 }
 
 /// Get list of changed files between a base ref and HEAD.
@@ -72,25 +89,6 @@ fn diff_tree_files(repo: &Repository, base_ref: &str) -> Vec<(String, FileStatus
         result.push((path, status));
     }
     result
-}
-
-pub(crate) fn collect_statuses_flat(root: &Path, git_roots: &[PathBuf]) -> HashMap<FileStatus, Vec<(String, PathBuf)>> {
-    let mut by_status: HashMap<FileStatus, Vec<(String, PathBuf)>> = HashMap::new();
-    for git_root in git_roots {
-        let statuses = collect_git_status(git_root);
-        for (rel_path, status) in statuses {
-            if status == FileStatus::Clean || status == FileStatus::Ignored {
-                continue;
-            }
-            let abs_path = git_root.join(&rel_path);
-            let label = abs_path
-                .strip_prefix(root)
-                .map(|p| p.to_string_lossy().to_string())
-                .unwrap_or(rel_path);
-            by_status.entry(status).or_default().push((label, abs_path));
-        }
-    }
-    by_status
 }
 
 pub(crate) fn build_category_nodes(

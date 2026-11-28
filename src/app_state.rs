@@ -88,6 +88,11 @@ impl AppState {
     pub(crate) fn editor_mut(&mut self) -> &mut EditorShared {
         &mut self.editor
     }
+    /// Diff baselines per repository (working tree → commit).
+    pub fn diff_base(&self) -> &HashMap<PathBuf, String> {
+        &self.diff_base
+    }
+
     pub fn settings(&self) -> &crate::settings::AppSettings {
         self.workspace.settings()
     }
