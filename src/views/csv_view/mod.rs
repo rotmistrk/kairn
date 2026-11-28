@@ -55,7 +55,8 @@ pub struct CsvView {
 }
 
 impl CsvView {
-    pub fn new(path: &Path, text: &str) -> Self {
+    /// `undo_budget`: bytes of undo history kept (setting `undo.memory-mb`).
+    pub fn new(path: &Path, text: &str, undo_budget: usize) -> Self {
         let CsvData {
             delimiter,
             headers,
@@ -93,7 +94,7 @@ impl CsvView {
             yanked_rows: Vec::new(),
             clipboard: None,
             col_scales: vec![numeric_scale::NumericScale::default(); ncols],
-            undo_stack: UndoStack::new(),
+            undo_stack: UndoStack::new(undo_budget),
         }
     }
 

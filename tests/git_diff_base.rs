@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 
 use helpers::temp_project;
 use kairn::commands::CM_GIT_SET_BASE;
+use kairn::settings::AppSettings;
 use kairn::views::git_changes::GitChangesData;
 use txv_core::prelude::*;
 use txv_widgets::tree_view::TreeData;
@@ -200,7 +201,10 @@ fn log_loads_commits() {
     use txv_core::cell::Color;
 
     let dir = git_project_three_commits();
-    let shared = log_async(&LogRequest::new(vec![(dir.path().to_path_buf(), Color::Ansi(2))]));
+    let shared = log_async(&LogRequest::new(
+        vec![(dir.path().to_path_buf(), Color::Ansi(2))],
+        AppSettings::default().log_pages(),
+    ));
     // Wait for the worker (with a deadline) instead of a fixed sleep.
     let deadline = std::time::Instant::now() + std::time::Duration::from_secs(5);
     loop {

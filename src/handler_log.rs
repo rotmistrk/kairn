@@ -47,7 +47,7 @@ pub fn open_git_log(ctx: &mut CommandContext, state: &mut AppState, arg: &str) {
         .iter()
         .map(|r| (r.path().to_path_buf(), r.color()))
         .collect();
-    let request = LogRequest::new(roots)
+    let request = LogRequest::new(roots, state.settings().log_pages())
         .with_branch(branch)
         .with_file(file)
         .with_repo(repo);

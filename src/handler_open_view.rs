@@ -3,7 +3,6 @@
 use std::fs;
 use std::path::Path;
 
-use txv_core::clipboard_ring::ClipboardHandle;
 use txv_core::prelude::*;
 
 use crate::commands::*;
@@ -37,37 +36,34 @@ pub(crate) fn open_editor_view(path: &Path, state: &mut AppState) -> Box<dyn Vie
     Box::new(ed)
 }
 
-/// Maximum file size (in bytes) for structured/table view. Larger files open as text.
-const STRUCTURED_VIEW_MAX_SIZE: u64 = 10 * 1024 * 1024; // 10 MB
-
 /// Try to open as structured view (JSON/JSONC/JSONL/CSV/TSV).
-/// Returns None (falls back to text editor) if file exceeds size limit.
-pub(crate) fn try_open_structured(path: &Path, clipboard: Option<ClipboardHandle>) -> Option<Box<dyn View>> {
+/// Returns None (falls back to text editor) for files larger than
+/// `structured.max-file-mb`.
+pub(crate) fn try_open_structured(path: &Path, state: &AppState) -> Option<Box<dyn View>> {
     let meta = fs::metadata(path).ok()?;
-    if meta.len() > STRUCTURED_VIEW_MAX_SIZE {
+    if meta.len() > state.settings().structured_max_bytes() {
         return None; // too large — fall back to text editor
     }
     let ext_os = path.extension()?;
     let ext = ext_os.to_str()?;
     let content = fs::read_to_string(path).ok()?;
+    let undo_budget = state.settings().undo_memory_bytes();
     match ext {
         "json" => {
             let doc = JsonDoc::parse(&content).ok()?;
-            Some(Box::new(StructuredView::new(path, Box::new(doc))))
+            Some(Box::new(StructuredView::new(path, Box::new(doc), undo_budget)))
         }
         "jsonc" => {
             let doc = JsonDoc::parse_jsonc(&content).ok()?;
-            Some(Box::new(StructuredView::new(path, Box::new(doc))))
+            Some(Box::new(StructuredView::new(path, Box::new(doc), undo_budget)))
         }
         "jsonl" | "ndjson" => {
             let doc = JsonlDoc::parse(&content).ok()?;
-            Some(Box::new(StructuredView::new(path, Box::new(doc))))
+            Some(Box::new(StructuredView::new(path, Box::new(doc), undo_budget)))
         }
         "csv" | "tsv" | "tab" | "psv" => {
-            let mut csv = CsvView::new(path, &content);
-            if let Some(clip) = clipboard {
-                csv.set_clipboard(clip);
-            }
+            let mut csv = CsvView::new(path, &content, undo_budget);
+            csv.set_clipboard(state.editor().clipboard().clone());
             Some(Box::new(csv))
         }
         _ => None,
@@ -133,7 +129,7 @@ pub(crate) fn open_as_csv(desktop: &mut dyn View, sink: &EventSink, state: &mut 
         p.close_active();
         on_tab_removed(state, &closed);
     }
-    let mut csv = CsvView::new(&path, &content);
+    let mut csv = CsvView::new(&path, &content, state.settings().undo_memory_bytes());
     csv.set_clipboard(state.editor().clipboard().clone());
     let view: Box<dyn View> = Box::new(csv);
     try_insert_tab(d, state, sink, SlotId::Center, title, view);

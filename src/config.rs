@@ -6,6 +6,7 @@ use rusticle::interpreter::Interpreter;
 use txv_core::prelude::KeyEvent;
 
 use crate::config_keys::parse_key_var;
+use crate::config_limits::extract_limit_settings;
 use crate::settings::{AppSettings, CursorStyle};
 
 /// Load configuration from `$XDG_CONFIG_HOME/kairn/init.tcl` (or `~/.config/kairn/init.tcl`).
@@ -61,6 +62,7 @@ fn extract_settings(interp: &Interpreter) -> AppSettings {
     extract_app_settings(interp, &mut settings);
     extract_key_settings(interp, &mut settings);
     extract_kiro_settings(interp, &mut settings);
+    extract_limit_settings(interp, &mut settings);
     if let Some(val) = interp.get_var("clipboard.max_entries") {
         if let Ok(n) = val.as_int() {
             settings.clipboard_max = n as usize;

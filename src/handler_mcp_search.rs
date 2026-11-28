@@ -20,6 +20,7 @@ pub fn dispatch_mcp_search(action: &McpAction, state: &mut AppState) -> Result<V
         McpAction::SearchProject { pattern, all_roots } => search_start(state, pattern, *all_roots),
         McpAction::SearchPoll { task_id, max } => state.mcp_mut().searches_mut().page(*task_id, *max),
         McpAction::SearchCancel { task_id } => state.mcp_mut().searches_mut().cancel(*task_id),
+        McpAction::SearchSettings => Ok(state.settings().mcp_search().to_json()),
         _ => Err("Not a search action".to_string()),
     }
 }
@@ -37,6 +38,7 @@ fn search_start(state: &mut AppState, pattern: &str, all_roots: bool) -> Result<
     // The MCP thread polls; nothing on the UI side needs waking.
     let output = grep_regex(re, &roots, Waker::noop())?;
     let job = McpSearchJob::new(output, RootPaths::from_roots(state.roots()));
-    let id = state.mcp_mut().searches_mut().start(job);
+    let max_tasks = state.settings().mcp_search().max_tasks();
+    let id = state.mcp_mut().searches_mut().start(job, max_tasks);
     Ok(json!({"task_id": id}))
 }

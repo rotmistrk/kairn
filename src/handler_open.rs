@@ -87,8 +87,7 @@ fn handle_fresh_open(ctx: &mut CommandContext, state: &mut AppState, req: &OpenF
         close_tab_by_title(desktop, SlotId::Center, "Welcome");
         let path = &req.path;
         let title = initial_title(path);
-        let view: Box<dyn View> = try_open_structured(path, Some(state.editor().clipboard().clone()))
-            .unwrap_or_else(|| open_editor(path, state, req));
+        let view: Box<dyn View> = try_open_structured(path, state).unwrap_or_else(|| open_editor(path, state, req));
         try_insert_tab(desktop, state, &sink, SlotId::Center, title.clone(), view);
         state.ui_mut().set_tab_titles_dirty(true);
         if focus_center {
@@ -113,8 +112,7 @@ pub(crate) fn handle_edit_file(desktop: &mut dyn View, sink: &EventSink, state: 
     };
     if !focus_open_file(d, &path) {
         let title = initial_title(&path);
-        let view: Box<dyn View> = try_open_structured(&path, Some(state.editor().clipboard().clone()))
-            .unwrap_or_else(|| create_editor_view(&path, state));
+        let view: Box<dyn View> = try_open_structured(&path, state).unwrap_or_else(|| create_editor_view(&path, state));
         try_insert_tab(d, state, sink, SlotId::Center, title, view);
         state.ui_mut().set_tab_titles_dirty(true);
     }

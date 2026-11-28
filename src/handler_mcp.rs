@@ -81,9 +81,10 @@ fn dispatch_mcp_action(
         McpAction::SaveFile { name } => mcp_save_file(desktop, name),
         McpAction::GetDiagnostics { name } => mcp_get_diagnostics(desktop, name),
         McpAction::GetBuildErrors => mcp_get_build_errors(desktop, state),
-        McpAction::SearchProject { .. } | McpAction::SearchPoll { .. } | McpAction::SearchCancel { .. } => {
-            dispatch_mcp_search(action, state)
-        }
+        McpAction::SearchProject { .. }
+        | McpAction::SearchPoll { .. }
+        | McpAction::SearchCancel { .. }
+        | McpAction::SearchSettings => dispatch_mcp_search(action, state),
         McpAction::RunBuild { command } => mcp_run_build(desktop, state, sink, command),
         McpAction::DiffRevert { name } => mcp_diff_revert(desktop, name),
         McpAction::SendTerminalInput { name, input } => mcp_send_terminal_input(desktop, name, input),

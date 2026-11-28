@@ -6,13 +6,11 @@
 //! After mutation, the doc diverges from the stack until next save_state or undo.
 //!
 //! History is bounded by memory, not by step count: when the snapshots hold
-//! more than the byte budget, the oldest are dropped. The newest snapshot is
-//! always kept, so even a document larger than the budget can undo one step.
+//! more than the byte budget (setting `undo.memory-mb`), the oldest are
+//! dropped. The newest snapshot is always kept, so even a document larger
+//! than the budget can undo one step.
 
 use crate::snapshot_bytes::SnapshotBytes;
-
-/// Bytes of snapshots one view keeps for undo.
-pub const DEFAULT_BUDGET: usize = 128 * 1024 * 1024;
 
 /// Undo stack storing document snapshots.
 pub struct UndoStack<T> {
@@ -26,12 +24,8 @@ pub struct UndoStack<T> {
 }
 
 impl<T: Clone + SnapshotBytes> UndoStack<T> {
-    pub fn new() -> Self {
-        Self::with_budget(DEFAULT_BUDGET)
-    }
-
     /// A stack that keeps at most `budget` bytes of snapshots (but at least one).
-    pub fn with_budget(budget: usize) -> Self {
+    pub fn new(budget: usize) -> Self {
         Self {
             snapshots: Vec::new(),
             position: 0,
@@ -118,12 +112,6 @@ impl<T: Clone + SnapshotBytes> UndoStack<T> {
             self.bytes = kept;
             self.position -= excess;
         }
-    }
-}
-
-impl<T: Clone + SnapshotBytes> Default for UndoStack<T> {
-    fn default() -> Self {
-        Self::new()
     }
 }
 

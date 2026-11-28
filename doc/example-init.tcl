@@ -63,6 +63,32 @@ set terminal.scrollback 2000
 # ─── Tabs ────────────────────────────────────────────────────────────────────
 set tabs.max 10
 
+# ─── Limits ──────────────────────────────────────────────────────────────────
+# Non-negative integers. A bad value is logged and the default is used.
+#
+# Undo history kept by each CSV table / JSON tree view, in MiB (default: 128).
+# The oldest steps go first; the newest step is always kept, so 0 means
+# one undo step.
+# set undo.memory-mb 128
+#
+# JSON / CSV files larger than this (MiB) open as plain text instead of a
+# tree or table view (default: 10).
+# set structured.max-file-mb 10
+#
+# Log tab: commits loaded at first, and added by each `m` (defaults: 200, 400).
+# set git.log-page 200
+# set git.log-more 400
+#
+# MCP search_project (used by agents):
+#   search-wait-ms  how long a call waits for the search to finish before
+#                   replying with partial results and a task_id (default: 3000)
+#   search-limit    matches per reply when the caller gives no limit (default: 500)
+#   search-tasks    unread searches kept; starting another drops the oldest
+#                   and stops it (default: 8)
+# set mcp.search-wait-ms 3000
+# set mcp.search-limit 500
+# set mcp.search-tasks 8
+
 # ─── Clock ───────────────────────────────────────────────────────────────────
 # Status bar clock update interval in seconds (0 = disabled)
 set clock.interval 60

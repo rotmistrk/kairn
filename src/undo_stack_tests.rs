@@ -2,6 +2,12 @@
 use std::mem::size_of;
 
 use super::*;
+use crate::settings::AppSettings;
+
+/// The `undo.memory-mb` default.
+fn default_budget() -> usize {
+    AppSettings::default().undo_memory_bytes()
+}
 
 /// Header plus data rows, the shape the CSV view snapshots.
 type Table = (Option<Vec<String>>, Vec<Vec<String>>);
@@ -80,7 +86,7 @@ fn snapshot_size_counts_every_cell() {
 
 #[test]
 fn small_edits_keep_far_more_than_fifty_steps() {
-    let mut stack = UndoStack::new();
+    let mut stack = UndoStack::new(default_budget());
     let states = edit_history(&mut stack, 400, 300);
     let current = states[300].clone();
     let visited = undo_all(&mut stack, &current);
@@ -91,7 +97,7 @@ fn small_edits_keep_far_more_than_fifty_steps() {
 #[test]
 fn budget_drops_the_oldest_steps() {
     let one = employees(400).snapshot_bytes();
-    let mut stack = UndoStack::with_budget(one * 5 + one / 2);
+    let mut stack = UndoStack::new(one * 5 + one / 2);
     let states = edit_history(&mut stack, 400, 20);
     assert!(
         stack.bytes() <= one * 5 + one / 2,
@@ -108,7 +114,7 @@ fn budget_drops_the_oldest_steps() {
 
 #[test]
 fn document_larger_than_budget_still_undoes_one_step() {
-    let mut stack = UndoStack::with_budget(1);
+    let mut stack = UndoStack::new(1);
     let states = edit_history(&mut stack, 300, 4);
     let visited = undo_all(&mut stack, &states[4]);
     assert_eq!(visited, vec![states[3].clone()]);
@@ -116,7 +122,7 @@ fn document_larger_than_budget_still_undoes_one_step() {
 
 #[test]
 fn redo_and_new_edits_keep_the_byte_count_exact() {
-    let mut stack = UndoStack::new();
+    let mut stack = UndoStack::new(default_budget());
     let states = edit_history(&mut stack, 250, 6);
     stack.bookmark_current(states[6].clone());
     assert_eq!(stack.undo(), Some(&states[5]));
@@ -150,7 +156,7 @@ fn json_text_snapshots_are_bounded_too() {
     let versions: Vec<String> = (0..10).map(|i| format!("{doc}{i}").as_str().to_owned()).collect();
     let one = versions[0].snapshot_bytes();
     assert!(versions.iter().all(|v| v.snapshot_bytes() == one));
-    let mut stack = UndoStack::with_budget(one * 3);
+    let mut stack = UndoStack::new(one * 3);
     for version in versions {
         stack.save_state(version);
     }

@@ -6,7 +6,6 @@ use txv_core::cell::{Attrs, Style};
 use txv_core::palette::{palette, StyleId};
 
 use crate::git_log::CommitEntry;
-use crate::git_log_request::MORE_PAGE;
 
 use super::git_log::GitLogView;
 
@@ -19,7 +18,7 @@ impl GitLogView {
             "loading…".to_string()
         };
         let more = if self.more {
-            format!("   m: {MORE_PAGE} more")
+            format!("   m: {} more", self.request.more_page())
         } else {
             String::new()
         };

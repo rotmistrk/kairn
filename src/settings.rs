@@ -1,8 +1,12 @@
 //! Global application settings.
 
+use std::time::Duration;
+
 pub use crate::editor_settings::{CursorStyle, EditorSettings};
 pub use crate::git_keys::GitKeys;
+pub use crate::git_log_pages::LogPages;
 pub use crate::kiro_settings::KiroLaunchSettings;
+pub use crate::mcp_search_settings::McpSearchSettings;
 pub use crate::status_keys::StatusKeys;
 
 /// Global application settings.
@@ -33,6 +37,12 @@ pub struct AppSettings {
     pub(crate) tree_connectors: bool,
     pub(crate) clipboard_max: usize,
     pub(crate) kiro: KiroLaunchSettings,
+    /// Undo history per table/tree view, in MiB (`undo.memory-mb`).
+    pub(crate) undo_memory_mb: usize,
+    /// Larger JSON/CSV files open as text, in MiB (`structured.max-file-mb`).
+    pub(crate) structured_max_mb: u64,
+    pub(crate) log_pages: LogPages,
+    pub(crate) mcp_search: McpSearchSettings,
 }
 
 impl Default for AppSettings {
@@ -62,6 +72,10 @@ impl Default for AppSettings {
             tree_connectors: true,
             clipboard_max: 50,
             kiro: KiroLaunchSettings::default(),
+            undo_memory_mb: 128,
+            structured_max_mb: 10,
+            log_pages: LogPages::new(200, 400),
+            mcp_search: McpSearchSettings::new(Duration::from_millis(3000), 500, 8),
         }
     }
 }
@@ -112,6 +126,26 @@ impl AppSettings {
     }
     pub fn kiro(&self) -> &KiroLaunchSettings {
         &self.kiro
+    }
+    /// Undo history budget of one table/tree view, in bytes.
+    pub fn undo_memory_bytes(&self) -> usize {
+        self.undo_memory_mb.saturating_mul(1024 * 1024)
+    }
+    pub fn set_undo_memory_mb(&mut self, mb: usize) {
+        self.undo_memory_mb = mb;
+    }
+    /// Files larger than this (bytes) open as text, not as a table/tree.
+    pub fn structured_max_bytes(&self) -> u64 {
+        self.structured_max_mb.saturating_mul(1024 * 1024)
+    }
+    pub fn log_pages(&self) -> LogPages {
+        self.log_pages
+    }
+    pub fn mcp_search(&self) -> McpSearchSettings {
+        self.mcp_search
+    }
+    pub fn set_mcp_search(&mut self, v: McpSearchSettings) {
+        self.mcp_search = v;
     }
     pub fn terminal_auto_close(&self) -> bool {
         self.terminal_auto_close

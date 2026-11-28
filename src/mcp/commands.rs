@@ -145,6 +145,8 @@ pub enum McpAction {
     SearchCancel {
         task_id: u64,
     },
+    /// The `mcp.search-*` settings, as `McpSearchSettings::to_json`.
+    SearchSettings,
     /// Trigger a build command.
     RunBuild {
         command: String,

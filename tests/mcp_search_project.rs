@@ -13,6 +13,7 @@ use helpers::{temp_project, TestHarness};
 use kairn::commands::CM_CURSOR_MOVED;
 use kairn::mcp::commands::{McpAction, McpCommandQueue, McpRequest};
 use kairn::mcp::tools_search::search_project;
+use kairn::settings::McpSearchSettings;
 use regex::Regex;
 use serde_json::{json, Map, Value};
 use tempfile::TempDir;
@@ -28,9 +29,15 @@ const FILES: [(&str, &str); 4] = [
 const WAIT: Duration = Duration::from_secs(10);
 
 fn project() -> (TempDir, RefCell<TestHarness>) {
+    project_with(McpSearchSettings::new(WAIT, 500, 8))
+}
+
+/// A project whose `mcp.search-*` settings are `search`.
+fn project_with(search: McpSearchSettings) -> (TempDir, RefCell<TestHarness>) {
     let dir = temp_project(&FILES);
     let mut h = TestHarness::new(dir.path());
     h.state.set_mcp_commands(McpCommandQueue::new(Waker::noop()));
+    h.state.settings_mut().set_mcp_search(search);
     (dir, RefCell::new(h))
 }
 
@@ -50,7 +57,7 @@ fn send(h: &RefCell<TestHarness>, action: McpAction) -> Result<Value, String> {
 
 fn call(h: &RefCell<TestHarness>, args: Value) -> Result<Value, String> {
     let args: Map<String, Value> = args.as_object().cloned().unwrap_or_default();
-    search_project(&|action| send(h, action), &args, WAIT)
+    search_project(&|action| send(h, action), &args)
 }
 
 /// (file, 1-based line) of every line in FILES matching `pattern`.
@@ -163,4 +170,38 @@ fn bad_requests_are_reported() {
     assert!(err.contains("Invalid regex"), "got {err:?}");
     let err = call(&h, json!({"all_roots": true})).err().unwrap_or_default();
     assert!(err.contains("pattern"), "got {err:?}");
+}
+
+#[test]
+fn reply_size_follows_the_search_limit_setting() {
+    let (_dir, h) = project_with(McpSearchSettings::new(WAIT, 40, 8));
+    let reply = call(&h, json!({"pattern": r"\S"})).unwrap_or_else(|e| panic!("start: {e}"));
+    assert_eq!(locations(&reply).len(), 40, "mcp.search-limit 40 sets the reply size");
+    assert_eq!(reply["done"], false);
+    // An explicit limit still wins over the setting.
+    let task_id = reply["task_id"]
+        .as_u64()
+        .unwrap_or_else(|| panic!("no task_id in {reply}"));
+    let more = call(&h, json!({"task_id": task_id, "limit": 7})).unwrap_or_else(|e| panic!("more: {e}"));
+    assert_eq!(locations(&more).len(), 7);
+}
+
+#[test]
+fn oldest_unread_search_is_dropped_past_the_task_setting() {
+    let (_dir, h) = project_with(McpSearchSettings::new(WAIT, 1, 2));
+    let ids: Vec<u64> = ["fn", "pub", "use"]
+        .iter()
+        .map(|p| {
+            let reply = call(&h, json!({"pattern": p})).unwrap_or_else(|e| panic!("{p}: {e}"));
+            reply["task_id"]
+                .as_u64()
+                .unwrap_or_else(|| panic!("no task_id in {reply}"))
+        })
+        .collect();
+    assert!(
+        call(&h, json!({"task_id": ids[0]})).is_err(),
+        "mcp.search-tasks 2 drops the first"
+    );
+    assert!(call(&h, json!({"task_id": ids[1]})).is_ok());
+    assert!(call(&h, json!({"task_id": ids[2]})).is_ok());
 }

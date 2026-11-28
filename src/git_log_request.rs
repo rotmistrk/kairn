@@ -5,10 +5,7 @@ use std::path::{Path, PathBuf};
 
 use txv_core::cell::Color;
 
-/// Commits shown at first.
-pub const FIRST_PAGE: usize = 200;
-/// Commits added by each "load more".
-pub const MORE_PAGE: usize = 400;
+use crate::git_log_pages::LogPages;
 
 /// A log query. Re-running it with a larger limit loads more.
 #[derive(Clone, Debug)]
@@ -17,18 +14,21 @@ pub struct LogRequest {
     branch: Option<String>,
     file: Option<PathBuf>,
     repo: Option<PathBuf>,
+    pages: LogPages,
     limit: usize,
 }
 
 impl LogRequest {
-    /// Every repository the workspace roots (with their badge colors) cover.
-    pub fn new(roots: Vec<(PathBuf, Color)>) -> Self {
+    /// Every repository the workspace roots (with their badge colors) cover,
+    /// `pages.first()` commits at first.
+    pub fn new(roots: Vec<(PathBuf, Color)>, pages: LogPages) -> Self {
         Self {
             roots,
             branch: None,
             file: None,
             repo: None,
-            limit: FIRST_PAGE,
+            pages,
+            limit: pages.first(),
         }
     }
 
@@ -50,7 +50,7 @@ impl LogRequest {
     /// The same query with the next page of commits.
     pub fn more(&self) -> Self {
         Self {
-            limit: self.limit + MORE_PAGE,
+            limit: self.limit + self.pages.more(),
             ..self.clone()
         }
     }
@@ -69,6 +69,11 @@ impl LogRequest {
 
     pub fn repo(&self) -> Option<&Path> {
         self.repo.as_deref()
+    }
+
+    /// Commits each "load more" adds.
+    pub fn more_page(&self) -> usize {
+        self.pages.more()
     }
 
     pub fn limit(&self) -> usize {

@@ -64,7 +64,8 @@ pub struct StructuredView {
 }
 
 impl StructuredView {
-    pub fn new(path: &Path, doc: Box<dyn StructuredDoc>) -> Self {
+    /// `undo_budget`: bytes of undo history kept (setting `undo.memory-mb`).
+    pub fn new(path: &Path, doc: Box<dyn StructuredDoc>, undo_budget: usize) -> Self {
         let display_title = path
             .file_name()
             .map(|f| f.to_string_lossy().to_string())
@@ -82,7 +83,7 @@ impl StructuredView {
             edit_target: EditTarget::Value,
             editing_row: None,
             dirty: false,
-            undo_stack: UndoStack::new(),
+            undo_stack: UndoStack::new(undo_budget),
             filtering: false,
             last_sort_node: None,
             last_sort_asc: true,

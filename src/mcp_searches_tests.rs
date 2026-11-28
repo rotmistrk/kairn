@@ -10,6 +10,8 @@ use crate::views::results::ResultEntry;
 /// A real document from this repository, so pages hold real lines.
 const TCL_REFERENCE: &str = include_str!("../doc/tcl-reference.md");
 const ROOT: &str = "/work/kairn";
+/// Tasks kept in these tests (the `mcp.search-tasks` setting in the app).
+const MAX_TASKS: usize = 8;
 
 fn reference_entries() -> Vec<ResultEntry> {
     let path = Path::new(ROOT).join("doc/tcl-reference.md");
@@ -39,7 +41,7 @@ fn finished_search_is_read_in_pages_then_forgotten() {
     out.push_entries(&mut entries);
     out.mark_done();
     let mut searches = McpSearches::default();
-    let id = searches.start(job(&out));
+    let id = searches.start(job(&out), MAX_TASKS);
 
     let mut read = 0;
     let mut pages = 0;
@@ -67,7 +69,7 @@ fn matches_carry_display_path_absolute_path_and_one_based_line() {
     out.push_entries(&mut entries);
     out.mark_done();
     let mut searches = McpSearches::default();
-    let id = searches.start(job(&out));
+    let id = searches.start(job(&out), MAX_TASKS);
     let page = searches.page(id, 3).unwrap_or_else(|e| panic!("page: {e}"));
     let first = &matches(&page)[0];
     assert_eq!(first["file"], "doc/tcl-reference.md");
@@ -83,7 +85,7 @@ fn running_search_is_not_done_even_when_everything_was_read() {
     let total = entries.len();
     out.push_entries(&mut entries);
     let mut searches = McpSearches::default();
-    let id = searches.start(job(&out));
+    let id = searches.start(job(&out), MAX_TASKS);
     let page = searches.page(id, total + 10).unwrap_or_else(|e| panic!("page: {e}"));
     assert_eq!(matches(&page).len(), total);
     assert_eq!(page["done"], false);
@@ -100,7 +102,7 @@ fn running_search_is_not_done_even_when_everything_was_read() {
 fn cancel_stops_the_worker_and_forgets_the_task() {
     let out = TaskOutput::new();
     let mut searches = McpSearches::default();
-    let id = searches.start(job(&out));
+    let id = searches.start(job(&out), MAX_TASKS);
     let reply = searches.cancel(id).unwrap_or_else(|e| panic!("cancel: {e}"));
     assert_eq!(reply["cancelled"], true);
     assert!(out.is_cancelled(), "dropping the job must cancel the grep worker");
@@ -110,9 +112,9 @@ fn cancel_stops_the_worker_and_forgets_the_task() {
 
 #[test]
 fn starting_beyond_the_limit_drops_and_stops_the_oldest() {
-    let outputs: Vec<Arc<TaskOutput>> = (0..=MAX_JOBS).map(|_| TaskOutput::new()).collect();
+    let outputs: Vec<Arc<TaskOutput>> = (0..=MAX_TASKS).map(|_| TaskOutput::new()).collect();
     let mut searches = McpSearches::default();
-    let ids: Vec<u64> = outputs.iter().map(|out| searches.start(job(out))).collect();
+    let ids: Vec<u64> = outputs.iter().map(|out| searches.start(job(out), MAX_TASKS)).collect();
     assert!(searches.page(ids[0], 10).is_err(), "oldest task must be dropped");
     assert!(outputs[0].is_cancelled());
     for (id, out) in ids.iter().zip(&outputs).skip(1) {

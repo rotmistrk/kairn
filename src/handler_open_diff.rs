@@ -53,8 +53,7 @@ pub(crate) fn toggle_view_mode(desktop: &mut dyn View, sink: &EventSink, state: 
         on_tab_removed(state, &closed);
     }
     let view: Box<dyn View> = if to_structured {
-        try_open_structured(&path, Some(state.editor().clipboard().clone()))
-            .unwrap_or_else(|| open_editor_view(&path, state))
+        try_open_structured(&path, state).unwrap_or_else(|| open_editor_view(&path, state))
     } else {
         open_editor_view(&path, state)
     };

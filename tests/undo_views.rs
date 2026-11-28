@@ -215,3 +215,28 @@ fn table_undoes_more_than_fifty_changes() {
         h.screen_text()
     );
 }
+
+/// `undo.memory-mb 0` keeps only the newest step: the views take their undo
+/// budget from the settings.
+#[test]
+fn table_undo_budget_comes_from_the_settings() {
+    let items = tokens("acct", 200);
+    let (_dir, root) = project_with("data/accounts.csv", &users_csv(&items));
+    let mut h = TestHarness::with_size(&root, 120, 40);
+    h.state.settings_mut().set_undo_memory_mb(0);
+    h.run_cycles(2);
+    open(&mut h, &root.join("data/accounts.csv"));
+    key(&mut h, KeyCode::F(3), KeyMod::default());
+    for _ in 0..3 {
+        key(&mut h, KeyCode::Char('d'), KeyMod::default());
+        key(&mut h, KeyCode::Char('y'), KeyMod::default());
+    }
+    for _ in 0..3 {
+        key(&mut h, KeyCode::Char('u'), KeyMod::default());
+    }
+    assert!(
+        h.contains("acct-0002@example.com") && !h.contains("acct-0001@") && !h.contains("acct-0000@"),
+        "only the last deletion is undone:\n{}",
+        h.screen_text()
+    );
+}
