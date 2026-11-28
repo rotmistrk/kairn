@@ -7,6 +7,7 @@ use std::time::Instant;
 use txv_core::run::Waker;
 
 use crate::branch_cache::BranchCache;
+use crate::deleted_files::DeletedFiles;
 use crate::theme_state::ThemeState;
 
 /// UI chrome state.
@@ -20,6 +21,7 @@ pub(crate) struct UiChrome {
     key_bindings: Vec<txv_core::key_help::KeyHelpEntry>,
     theme_state: Option<RefCell<ThemeState>>,
     branch_cache: BranchCache,
+    deleted_files: DeletedFiles,
 }
 
 impl UiChrome {
@@ -34,12 +36,18 @@ impl UiChrome {
             key_bindings: Vec::new(),
             theme_state: None,
             branch_cache: BranchCache::default(),
+            deleted_files: DeletedFiles::default(),
         }
     }
 
     /// Status-bar branch lookup for the active file.
     pub(crate) fn branch_cache_mut(&mut self) -> &mut BranchCache {
         &mut self.branch_cache
+    }
+
+    /// Which open files were deleted on disk.
+    pub(crate) fn deleted_files_mut(&mut self) -> &mut DeletedFiles {
+        &mut self.deleted_files
     }
 
     pub(crate) fn waker(&self) -> &Option<Waker> {

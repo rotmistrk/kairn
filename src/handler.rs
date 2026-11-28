@@ -17,6 +17,7 @@ use crate::handler_clipboard::{handle_clipboard_commands, update_problems_view};
 use crate::handler_close::{handle_app_quit, handle_file_closed, handle_save_all, handle_tab_close};
 use crate::handler_confirm::{handle_confirm_response, handle_set_confirm_context};
 use crate::handler_context::{broadcast_context, handle_cursor_moved, update_window_title};
+use crate::handler_deleted_files::check_deleted_files;
 use crate::handler_diff_view::{handle_diff_exit, handle_diff_open_view, handle_diff_revert};
 use crate::handler_drain::{handle_todo_action, open_todo_note, refresh_plugins, save_todo_note, update_todo_note};
 use crate::handler_exec::handle_execute_command;
@@ -78,6 +79,7 @@ fn run_background_tasks(ctx: &mut CommandContext, state: &mut AppState) {
     drain_mcp(ctx, state);
     drain_renames(ctx, state);
     auto_close_exited_terminals(ctx, state);
+    check_deleted_files(ctx, state);
     sync_dirty_badges(ctx);
     sync_pty_badges(ctx, state);
     sync_task_badges(ctx, state);

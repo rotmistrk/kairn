@@ -25,6 +25,8 @@ pub struct AppSettings {
     pub(crate) status_keys: StatusKeys,
     pub(crate) terminal_idle_timeout: u64,
     pub(crate) terminal_auto_close: bool,
+    /// Close a tab when its file is deleted on disk (unsaved changes are kept).
+    pub(crate) close_tab_on_delete: bool,
     pub(crate) layout_wide_threshold: u16,
     pub(crate) layout_tall_threshold: u16,
     pub(crate) tree_icons: bool,
@@ -53,6 +55,7 @@ impl Default for AppSettings {
             status_keys: StatusKeys::default(),
             terminal_idle_timeout: 3,
             terminal_auto_close: true,
+            close_tab_on_delete: true,
             layout_wide_threshold: 300,
             layout_tall_threshold: 200,
             tree_icons: false,
@@ -112,6 +115,9 @@ impl AppSettings {
     }
     pub fn terminal_auto_close(&self) -> bool {
         self.terminal_auto_close
+    }
+    pub fn close_tab_on_delete(&self) -> bool {
+        self.close_tab_on_delete
     }
     pub fn terminal_idle_timeout(&self) -> u64 {
         self.terminal_idle_timeout

@@ -157,6 +157,9 @@ fn extract_terminal_settings(interp: &Interpreter, settings: &mut AppSettings) {
     if let Some(val) = interp.get_var("terminal.auto-close-on-exit") {
         settings.terminal_auto_close = val.as_str() == "true" || val.as_str() == "1";
     }
+    if let Some(val) = interp.get_var("editor.close-on-delete") {
+        settings.close_tab_on_delete = val.as_str() == "true" || val.as_str() == "1";
+    }
 }
 
 fn extract_layout_settings(interp: &Interpreter, settings: &mut AppSettings) {

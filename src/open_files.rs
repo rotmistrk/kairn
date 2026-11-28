@@ -59,6 +59,21 @@ pub fn view_file(view: &mut dyn View) -> Option<PathBuf> {
     any.downcast_ref::<StructuredView>().map(|s| s.path.clone())
 }
 
+/// Whether a tab's view holds changes not written to its file yet
+/// (editor buffer, CSV table, JSON tree).
+pub fn has_unsaved_changes(view: &mut dyn View) -> bool {
+    let Some(any) = view.as_any_mut() else {
+        return false;
+    };
+    if let Some(editor) = any.downcast_ref::<EditorView>() {
+        return editor.editor().buf().is_dirty();
+    }
+    if let Some(csv) = any.downcast_ref::<CsvView>() {
+        return csv.dirty;
+    }
+    any.downcast_ref::<StructuredView>().is_some_and(|s| s.dirty)
+}
+
 fn center_subpanel_count(ws: &mut TiledWorkspace) -> usize {
     ws.split_panel_mut(SlotId::Center as usize)
         .map_or(1, |sp| sp.child_count())
@@ -92,6 +107,16 @@ pub fn find_open_file(ws: &mut TiledWorkspace, key: &Path) -> Option<(usize, usi
             .flatten()
             .map(|i| (sub, i))
     })
+}
+
+/// Run `f` on the center tab panel and tab index of the tab holding the file.
+pub fn with_open_file_tab<R>(
+    ws: &mut TiledWorkspace,
+    key: &Path,
+    f: impl FnOnce(&mut TabPanel, usize) -> R,
+) -> Option<R> {
+    let (sub, idx) = find_open_file(ws, key)?;
+    with_center_panel(ws, sub, |panel| f(panel, idx))
 }
 
 /// Make the tab holding the file active (and its subpanel focused).

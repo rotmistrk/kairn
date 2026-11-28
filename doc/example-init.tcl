@@ -45,6 +45,11 @@ set terminal.scrollback 2000
 # Auto-close shell tabs when the shell process exits (default: true)
 # set terminal.auto-close-on-exit true
 
+# Close a file's tab when the file is deleted on disk (default: true).
+# A tab with unsaved changes stays open either way, with a warning;
+# with false every such tab stays open and :w writes the file again.
+# set editor.close-on-delete true
+
 # Shell tabs auto-update their title from the terminal's OSC title
 # (set by shell prompt hooks, e.g. \e]0;~/projects\a). Format: "Shell:<title>"
 

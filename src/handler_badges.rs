@@ -12,10 +12,9 @@ use txv_widgets::tab_panel::TabPanel;
 use crate::commands::CM_OPEN_FILES_CHANGED;
 use crate::desktop::{close_tab_by_title, SlotId};
 use crate::handler::{downcast_desktop, AppState};
-use crate::open_files::view_file;
+use crate::open_files::{has_unsaved_changes, view_file};
 use crate::views::diff_view::DiffView;
 use crate::views::editor::EditorView;
-use crate::views::struct_view::StructuredView;
 
 /// Sync buffer dirty state to tab bar badges for center panel.
 pub fn sync_dirty_badges(ctx: &mut CommandContext) {
@@ -33,15 +32,7 @@ pub fn sync_dirty_badges(ctx: &mut CommandContext) {
             continue;
         };
         for i in 0..panel.tab_count() {
-            let dirty = panel.view_at_mut(i).and_then(|v| v.as_any_mut()).is_some_and(|any| {
-                if let Some(ev) = any.downcast_ref::<EditorView>() {
-                    ev.editor().buf().is_dirty()
-                } else if let Some(sv) = any.downcast_ref::<StructuredView>() {
-                    sv.dirty
-                } else {
-                    false
-                }
-            });
+            let dirty = panel.view_at_mut(i).is_some_and(has_unsaved_changes);
             panel.set_dirty(i, dirty);
         }
     }
