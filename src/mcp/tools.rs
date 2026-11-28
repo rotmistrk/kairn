@@ -10,11 +10,12 @@ use super::snapshot::McpSnapshot;
 use super::tools_extra::{
     tool_eval_tcl, tool_git_ops, tool_lsp_semantic, tool_send_terminal_input, tool_undo_redo, tool_workspace_roots,
 };
+use super::tools_search::tool_search_project;
 use super::tools_todo::{tool_add_subtree, tool_get_todo_tree, tool_update_todo};
 use super::tools_write::{
     tool_close_tab, tool_create_file, tool_diff_revert, tool_edit_buffer, tool_get_build_errors, tool_get_diagnostics,
     tool_highlight_code, tool_insert_text, tool_lsp_control, tool_open_file, tool_run_build, tool_save_file,
-    tool_search_project, tool_set_cursor,
+    tool_set_cursor,
 };
 
 pub use super::tools_defs::tool_definitions;

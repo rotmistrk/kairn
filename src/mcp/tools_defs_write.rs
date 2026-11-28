@@ -2,6 +2,8 @@
 
 use serde_json::{json, Value};
 
+use super::tools_defs_search::search_project_definition;
+
 /// Write/mutation tool definitions for `tools/list`.
 pub fn write_tool_definitions() -> Vec<Value> {
     let mut tools = file_open_close_definitions();
@@ -173,18 +175,7 @@ fn diagnostics_definitions() -> Vec<Value> {
 
 fn build_search_definitions() -> Vec<Value> {
     vec![
-        json!({
-            "name": "search_project",
-            "description": "Search project files for a regex pattern. Use all_roots for all workspace roots.",
-            "inputSchema": {
-                "type": "object",
-                "properties": {
-                    "pattern": {"type": "string", "description": "Regex pattern to search for"},
-                    "all_roots": {"type": "boolean", "description": "Search all roots (default: primary only)"}
-                },
-                "required": ["pattern"]
-            }
-        }),
+        search_project_definition(),
         json!({
             "name": "run_build",
             "description": "Run a build/test command (returns immediately, poll get_build_errors for results)",

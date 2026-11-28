@@ -12,10 +12,11 @@ use crate::commands::{
 use crate::desktop::SlotId;
 use crate::handler::{downcast_desktop, AppState};
 use crate::handler_lsp_cmd::handle_lsp_command as handle_lsp_cmd;
-use crate::handler_mcp_build::{mcp_get_build_errors, mcp_run_build, mcp_search_project};
+use crate::handler_mcp_build::{mcp_get_build_errors, mcp_run_build};
 use crate::handler_mcp_clipboard::*;
 use crate::handler_mcp_edit::{mcp_edit_buffer, mcp_get_diagnostics, mcp_insert_text, mcp_save_file, mcp_set_cursor};
 use crate::handler_mcp_helpers::*;
+use crate::handler_mcp_search::dispatch_mcp_search;
 use crate::handler_undo::History;
 use crate::mcp::commands::McpAction;
 use crate::views::todo_tree::TodoTreeView;
@@ -80,7 +81,9 @@ fn dispatch_mcp_action(
         McpAction::SaveFile { name } => mcp_save_file(desktop, name),
         McpAction::GetDiagnostics { name } => mcp_get_diagnostics(desktop, name),
         McpAction::GetBuildErrors => mcp_get_build_errors(desktop, state),
-        McpAction::SearchProject { pattern, all_roots } => mcp_search_project(state, pattern, *all_roots),
+        McpAction::SearchProject { .. } | McpAction::SearchPoll { .. } | McpAction::SearchCancel { .. } => {
+            dispatch_mcp_search(action, state)
+        }
         McpAction::RunBuild { command } => mcp_run_build(desktop, state, sink, command),
         McpAction::DiffRevert { name } => mcp_diff_revert(desktop, name),
         McpAction::SendTerminalInput { name, input } => mcp_send_terminal_input(desktop, name, input),

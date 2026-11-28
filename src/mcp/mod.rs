@@ -20,8 +20,10 @@ pub mod terminal_info;
 pub mod tools;
 pub mod tools_defs;
 pub mod tools_defs_extra;
+pub mod tools_defs_search;
 pub mod tools_defs_write;
 pub mod tools_extra;
+pub mod tools_search;
 pub mod tools_todo;
 pub mod tools_write;
 

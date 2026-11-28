@@ -131,10 +131,19 @@ pub enum McpAction {
     },
     /// Get last build errors.
     GetBuildErrors,
-    /// Search project files (synchronous grep).
+    /// Start a background search; replies `{"task_id": n}`.
     SearchProject {
         pattern: String,
         all_roots: bool,
+    },
+    /// Up to `max` unread matches of a search task, plus its progress.
+    SearchPoll {
+        task_id: u64,
+        max: usize,
+    },
+    /// Stop a search task and forget its unread matches.
+    SearchCancel {
+        task_id: u64,
     },
     /// Trigger a build command.
     RunBuild {

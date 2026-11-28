@@ -2,7 +2,7 @@
 
 use serde_json::{json, Map, Value};
 
-use super::args::{opt_bool, opt_str, require_queue, require_str, require_u64};
+use super::args::{opt_str, require_queue, require_str, require_u64};
 use super::commands::{McpAction, McpCommandQueue};
 
 pub fn tool_open_file(cmd_queue: Option<&McpCommandQueue>, args: &Map<String, Value>) -> Result<Value, String> {
@@ -107,16 +107,6 @@ pub fn tool_get_diagnostics(cmd_queue: Option<&McpCommandQueue>, args: &Map<Stri
 pub fn tool_get_build_errors(cmd_queue: Option<&McpCommandQueue>, _args: &Map<String, Value>) -> Result<Value, String> {
     let queue = require_queue(cmd_queue)?;
     queue.send(McpAction::GetBuildErrors)
-}
-
-pub fn tool_search_project(cmd_queue: Option<&McpCommandQueue>, args: &Map<String, Value>) -> Result<Value, String> {
-    let queue = require_queue(cmd_queue)?;
-    let pattern = require_str(args, "pattern")?;
-    let all_roots = opt_bool(args, "all_roots", false);
-    queue.send(McpAction::SearchProject {
-        pattern: pattern.to_string(),
-        all_roots,
-    })
 }
 
 pub fn tool_run_build(cmd_queue: Option<&McpCommandQueue>, args: &Map<String, Value>) -> Result<Value, String> {

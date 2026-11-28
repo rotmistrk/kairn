@@ -7,8 +7,9 @@ use serde_json::Value;
 
 use crate::mcp::commands::McpCommandQueue;
 use crate::mcp::snapshot::McpSnapshot;
+use crate::mcp_searches::McpSearches;
 
-/// MCP snapshot, command queue, and tick counter.
+/// MCP snapshot, command queue, tick counter, and search tasks.
 #[derive(Default)]
 pub struct McpState {
     /// MCP snapshot (updated periodically for MCP server reads).
@@ -18,6 +19,8 @@ pub struct McpState {
     tick: u16,
     /// Pending confirm reply channel (for tool permission prompts).
     pending_confirm_reply: Option<SyncSender<Result<Value, String>>>,
+    /// search_project tasks whose matches the agent has not read yet.
+    searches: McpSearches,
 }
 
 impl McpState {
@@ -51,5 +54,9 @@ impl McpState {
 
     pub(crate) fn set_confirm_reply(&mut self, reply: SyncSender<Result<Value, String>>) {
         self.pending_confirm_reply = Some(reply);
+    }
+
+    pub(crate) fn searches_mut(&mut self) -> &mut McpSearches {
+        &mut self.searches
     }
 }

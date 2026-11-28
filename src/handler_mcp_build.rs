@@ -1,10 +1,5 @@
-//! MCP build/search handlers — Tier 5 operations.
+//! MCP build handlers — Tier 5 operations.
 
-use std::fs::read_to_string;
-use std::path::Path;
-
-use ignore::WalkBuilder;
-use regex::RegexBuilder;
 use txv_core::prelude::*;
 use txv_widgets::tiled_workspace::TiledWorkspace;
 
@@ -28,59 +23,6 @@ pub fn mcp_get_build_errors(desktop: &mut TiledWorkspace, state: &AppState) -> R
         })
         .collect();
     Ok(serde_json::json!({"errors": errors}))
-}
-
-pub fn mcp_search_project(state: &AppState, pattern: &str, all_roots: bool) -> Result<serde_json::Value, String> {
-    let re = RegexBuilder::new(pattern)
-        .case_insensitive(false)
-        .build()
-        .map_err(|e| format!("Invalid regex: {e}"))?;
-    let mut results = Vec::new();
-    let dirs: Vec<&Path> = if all_roots && state.roots().len() > 1 {
-        state.roots().all().iter().map(|r| r.path.as_path()).collect()
-    } else {
-        vec![state.root_dir().as_path()]
-    };
-    for dir in dirs {
-        let walker = WalkBuilder::new(dir).hidden(true).git_ignore(true).build();
-        for entry in walker.flatten() {
-            if !entry.file_type().is_some_and(|ft| ft.is_file()) {
-                continue;
-            }
-            let path = entry.path();
-            let Ok(content) = read_to_string(path) else {
-                continue;
-            };
-            if let Some(val) = search_file_lines(&re, path, &content, dir, &mut results) {
-                return Ok(val);
-            }
-        }
-    }
-    Ok(serde_json::json!({"matches": results, "truncated": false}))
-}
-
-fn search_file_lines(
-    re: &regex::Regex,
-    path: &std::path::Path,
-    content: &str,
-    root: &std::path::Path,
-    results: &mut Vec<serde_json::Value>,
-) -> Option<serde_json::Value> {
-    for (i, line) in content.lines().enumerate() {
-        if !re.is_match(line) {
-            continue;
-        }
-        let rel = path.strip_prefix(root).unwrap_or(path);
-        results.push(serde_json::json!({
-            "file": rel.to_string_lossy(),
-            "line": i + 1,
-            "text": line,
-        }));
-        if results.len() >= 200 {
-            return Some(serde_json::json!({"matches": results, "truncated": true}));
-        }
-    }
-    None
 }
 
 pub fn mcp_run_build(
