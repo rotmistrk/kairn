@@ -203,8 +203,7 @@ fn fmt_on_a_line_range_formats_only_the_tables_it_touches() {
     // Visual-select from inside the 3rd capacity table into the 4th section's table.
     goto_line(&mut s.h, headers[2] + 2);
     keys(&mut s.h, "V");
-    // Counts are ignored in visual mode, so extend the selection line by line.
-    keys(&mut s.h, &"j".repeat(headers[3] - headers[2]));
+    keys(&mut s.h, &format!("{}j", headers[3] - headers[2]));
     colon(&mut s.h, "fmt");
     let out = saved(&mut s);
     let lines: Vec<&str> = out.lines().collect();

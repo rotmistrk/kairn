@@ -12,8 +12,9 @@ Reformat Markdown in the editor:
   `:fmt all`, and `:fmt` on a visual selection, in `.md` / `.markdown`
   files. Paragraph reflow, rendered tables and live editing are not
   built yet.
-- Known editor bug found on the way, not fixed: counts are ignored in
-  visual mode (`5j` moves one line, `120G` jumps to the end).
+- Editor bugs found on the way, both fixed: format edits that did not
+  start at offset 0 left the old text in place, and counts were ignored
+  in visual mode (`5j` moved one line, `120G` jumped to the end).
 
 ## Commands
 
