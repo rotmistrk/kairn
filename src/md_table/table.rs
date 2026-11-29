@@ -27,6 +27,26 @@ impl MdTable {
         Some(Self { header, aligns, rows })
     }
 
+    /// A table made of already split parts.
+    pub fn from_parts(header: Vec<String>, aligns: Vec<Align>, rows: Vec<Vec<String>>) -> Self {
+        Self { header, aligns, rows }
+    }
+
+    /// Alignment of every column of the delimiter row.
+    pub fn aligns(&self) -> &[Align] {
+        &self.aligns
+    }
+
+    /// The cells of table line `line`: 0 is the header, 2 and up the body
+    /// rows. The delimiter row (1) has none.
+    pub fn cells(&self, line: usize) -> Option<&Vec<String>> {
+        match line {
+            0 => Some(&self.header),
+            1 => None,
+            n => self.rows.get(n - 2),
+        }
+    }
+
     /// Columns: the widest of the header and every row.
     pub fn ncols(&self) -> usize {
         self.rows.iter().map(Vec::len).fold(self.header.len(), usize::max)

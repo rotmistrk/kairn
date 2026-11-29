@@ -109,6 +109,13 @@ fn help_ex_commands() -> &'static str {
   V:fmt            Format selected range via LSP (Markdown: tables in the selection)
   :fmt!            Format file using built-in formatter (JSON/JSONC)
   :md-tables [raw|rendered]  Show this tab's Markdown tables as text or drawn
+  :md-sort [N] [asc|desc]    Sort the table's rows by column N (default: the cursor's)
+  Markdown tables (drawn):  Tab / Shift-Tab  next / previous cell (aligns the table)
+    Enter next row, same column (adds a row at the end)   Alt-Enter  <br> in the cell
+    |  split the cell (new column)   Ctrl-V |  or  \\|  a pipe in the text
+    Backspace at cell start / Delete at cell end: twice merges the columns
+    o / O  add a row   A / I  cell end / start   D / C  to the end of the cell
+    h l  across cells   j k  by screen row   0 $  row ends   Home End  cell ends
   :fmt! --indent 4 --sort-keys
 "
 }

@@ -100,6 +100,7 @@ pub mod handler_mcp_edit;
 pub mod handler_mcp_helpers;
 pub mod handler_mcp_search;
 pub mod handler_mcp_snapshot;
+mod handler_md_sort;
 mod handler_md_tables;
 pub mod handler_open;
 pub mod handler_open_diff;

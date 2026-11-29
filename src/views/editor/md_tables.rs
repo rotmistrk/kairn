@@ -5,7 +5,7 @@
 //! every line it draws; lines outside tables get None and are drawn as
 //! text.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 
 use txv_edit::editor::keymap::EditorMode;
 use txv_edit::editor::Editor;
@@ -22,8 +22,14 @@ use crate::settings::EditorSettings;
 /// Rendered-table state of one editor tab.
 pub struct MdTables {
     rendered: bool,
-    min_col: usize,
-    cache: RefCell<TableCache>,
+    pub(super) min_col: usize,
+    pub(super) cache: RefCell<TableCache>,
+    /// Width of the pane at the last draw.
+    pub(super) avail: Cell<usize>,
+    /// Column whose left line is marked red: a second Backspace merges it.
+    merge: Option<usize>,
+    /// Ctrl-V was pressed: the next `|` is text.
+    literal: bool,
 }
 
 impl MdTables {
@@ -32,7 +38,26 @@ impl MdTables {
             rendered: settings.md_tables(),
             min_col: settings.md_table_min_col(),
             cache: RefCell::new(TableCache::default()),
+            avail: Cell::new(0),
+            merge: None,
+            literal: false,
         }
+    }
+
+    pub fn merge_mark(&self) -> Option<usize> {
+        self.merge
+    }
+
+    pub fn set_merge_mark(&mut self, col: Option<usize>) {
+        self.merge = col;
+    }
+
+    pub fn literal(&self) -> bool {
+        self.literal
+    }
+
+    pub fn set_literal(&mut self, literal: bool) {
+        self.literal = literal;
     }
 
     pub fn rendered(&self) -> bool {
@@ -46,6 +71,7 @@ impl MdTables {
     /// The rows of line `line` if it is in a table, for a pane `avail`
     /// columns wide.
     pub fn line_layout(&self, editor: &Editor, line: usize, avail: usize, cursor: &CursorRender) -> Option<LineLayout> {
+        self.avail.set(avail);
         let mut cache = self.cache.borrow_mut();
         let revision = editor.buf().revision();
         cache.sync(revision, avail, self.min_col, || editor.buf().content());
@@ -56,7 +82,7 @@ impl MdTables {
         Some(paint_line(
             layout,
             line - first,
-            &paint_ctx(editor, line, cursor, x_off, avail),
+            &paint_ctx(editor, line, cursor, x_off, avail).with_merge_mark(focus.and(self.merge)),
         ))
     }
 

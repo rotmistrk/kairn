@@ -2258,7 +2258,7 @@ dependencies = [
 [[package]]
 name = "txv-core"
 version = "0.1.0"
-source = "git+https://github.com/rotmistrk/txv.git#cf3306d3c85d4cff4196fe01a58c1e716b110377"
+source = "git+https://github.com/rotmistrk/txv.git#149f93e544d3f06367809dc2af0914d49d53c0a2"
 dependencies = [
  "libc",
  "log",
@@ -2268,7 +2268,7 @@ dependencies = [
 [[package]]
 name = "txv-edit"
 version = "0.1.0"
-source = "git+https://github.com/rotmistrk/txv.git#cf3306d3c85d4cff4196fe01a58c1e716b110377"
+source = "git+https://github.com/rotmistrk/txv.git#149f93e544d3f06367809dc2af0914d49d53c0a2"
 dependencies = [
  "regex",
  "syntect",
@@ -2279,7 +2279,7 @@ dependencies = [
 [[package]]
 name = "txv-render"
 version = "0.1.0"
-source = "git+https://github.com/rotmistrk/txv.git#cf3306d3c85d4cff4196fe01a58c1e716b110377"
+source = "git+https://github.com/rotmistrk/txv.git#149f93e544d3f06367809dc2af0914d49d53c0a2"
 dependencies = [
  "crossterm",
  "libc",
@@ -2292,7 +2292,7 @@ dependencies = [
 [[package]]
 name = "txv-widgets"
 version = "0.1.0"
-source = "git+https://github.com/rotmistrk/txv.git#cf3306d3c85d4cff4196fe01a58c1e716b110377"
+source = "git+https://github.com/rotmistrk/txv.git#149f93e544d3f06367809dc2af0914d49d53c0a2"
 dependencies = [
  "ignore",
  "libc",

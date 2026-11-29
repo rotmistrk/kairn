@@ -25,6 +25,15 @@ Reformat Markdown in the editor:
   editing in place is step 3. Not done: search-match highlighting inside
   rendered rows, mouse (the editor has no mouse support).
 
+- Step 3 (live editing in rendered tables) is implemented: Tab and
+  Shift-Tab, Enter, Alt-Enter (`<br>`), `|` splits a cell, Ctrl-V `|` and
+  `\|` for a literal pipe, Backspace/Delete merge with a red mark and
+  status hint, `o`/`O`/`A`/`I`/`D`/`C` on cells, `h`/`l`/`j`/`k`/`0`/`$`/
+  Home/End, `:md-sort [N] [asc|desc]`. The table is realigned on Tab,
+  Shift-Tab, Enter, Esc from insert mode and structural edits, not on
+  every keystroke (the screen already adapts live). Not done: `w`/`b`/`e`
+  do not stop at cell borders, and `j`/`k` do not remember their column.
+
 ## Commands
 
 - `:fmt` on a `.md` file formats the paragraph or table under the cursor.
@@ -155,8 +164,10 @@ Phases:
 
 ## Undo (live editing)
 
-Each typed character is one undo step, as in normal insert mode; the
-reformat it caused is part of that step.
+An insert session is one undo step, as in normal insert mode; a row
+added or a column split or merged inside the session is part of it. In
+normal mode each structural change (merge, `o`, sort, Tab's realign) is
+one undo step.
 
 ## Tests (behavioral, realistic input)
 

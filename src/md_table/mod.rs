@@ -6,6 +6,8 @@
 
 pub mod align;
 pub mod cell_box;
+pub mod cell_nav;
+pub mod cell_pos;
 pub mod cell_row;
 pub mod cell_text;
 pub mod column_kind;
@@ -14,15 +16,22 @@ pub mod doc_format;
 pub mod find;
 pub mod fit;
 pub mod frame;
+pub mod ops_columns;
+pub mod ops_rows;
+pub mod ops_sort;
 pub mod render;
+pub mod sort_args;
 pub mod split;
 pub mod table;
 pub mod table_cache;
+pub mod table_edit;
+pub mod table_key;
 pub mod table_layout;
 pub mod table_line;
 pub mod table_paint;
 pub mod table_rows;
 pub mod table_styles;
+pub mod vertical;
 pub mod wrap;
 pub mod wrap_row;
 
@@ -43,3 +52,23 @@ mod parse_tests;
 #[cfg(test)]
 #[path = "md_table_format_tests.rs"]
 mod format_tests;
+
+#[cfg(test)]
+#[path = "md_table_ops_tests.rs"]
+mod ops_tests;
+
+#[cfg(test)]
+#[path = "md_table_nav_tests.rs"]
+mod nav_tests;
+
+#[cfg(test)]
+#[path = "md_table_key_tests.rs"]
+mod key_tests;
+
+#[cfg(test)]
+#[path = "md_table_vertical_tests.rs"]
+mod vertical_tests;
+
+#[cfg(test)]
+#[path = "md_table_sort_args_tests.rs"]
+mod sort_args_tests;

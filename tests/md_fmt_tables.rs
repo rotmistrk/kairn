@@ -115,6 +115,7 @@ fn cursor_stays_on_the_same_character() {
     let (mut s, doc) = session();
     let at = capacity_headers(&doc)[2];
     // The search row: move onto the `$` of "$380", format, insert a marker.
+    // Leaving insert mode aligns the table again, and the column is text now.
     goto_line(&mut s.h, at + 3);
     keys(&mut s.h, "0f$");
     colon(&mut s.h, "fmt");
@@ -123,7 +124,7 @@ fn cursor_stays_on_the_same_character() {
     let out = saved(&mut s);
     let row = out.lines().nth(at + 2).unwrap_or_default();
     assert!(
-        row.contains("|         X$380 |"),
+        row.contains("| X$380 "),
         "formatted, and the marker is right before the same `$`: {row}"
     );
     assert_eq!(

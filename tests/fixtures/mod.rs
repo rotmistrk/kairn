@@ -19,6 +19,7 @@ pub mod plans;
 pub mod runbook;
 pub mod screen;
 pub mod session;
+pub mod table_edit;
 pub mod tabs;
 
 /// Files created by [`realistic_project`], relative to the project root.

@@ -181,7 +181,10 @@ impl EditorViewDelegate for KairnDelegate {
         if let Some(r) = self.handle_diff_key(key) {
             return Some(r);
         }
-        self.handle_completion_key(key, editor)
+        if let Some(r) = self.handle_completion_key(key, editor) {
+            return Some(r);
+        }
+        self.handle_table_key(key, editor)
     }
 
     fn on_action(&mut self, _action: &EditorAction) -> bool {
