@@ -161,6 +161,7 @@ pub mod palette_todo;
 pub mod palette_tree;
 pub mod pending_ops;
 pub mod project_root;
+pub mod query;
 pub mod root_paths;
 pub mod script_state;
 pub mod scripting;
