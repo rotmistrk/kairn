@@ -177,6 +177,13 @@ impl View for CsvView {
         Some(self)
     }
 
+    fn can_close(&self) -> CloseResult {
+        if self.has_unsaved() {
+            return CloseResult::Denied("unsaved changes".to_string());
+        }
+        CloseResult::Ok
+    }
+
     fn set_bounds(&mut self, r: Rect) {
         if self.group.bounds() != r {
             self.cancel_edit();

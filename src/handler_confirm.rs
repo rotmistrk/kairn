@@ -5,14 +5,16 @@ use std::fs::read_to_string;
 use txv_core::message::Message;
 use txv_core::prelude::CM_QUIT;
 use txv_core::program::CommandContext;
+use txv_core::view::View;
 
 use crate::app_state::AppState;
 use crate::commands::*;
 use crate::desktop::SlotId;
-use crate::editor::save::save_file;
 use crate::handler::downcast_desktop;
 use crate::handler_close::save_all_dirty;
 use crate::handler_evict::complete_pending_insert;
+use crate::open_files::view_file;
+use crate::tab_save::{discard_document, save_document};
 use crate::views::csv_view::CsvView;
 use crate::views::editor::{EditorView, EditorViewExt};
 use crate::views::todo_tree::TodoTreeView;
@@ -62,36 +64,13 @@ fn handle_editor_close(ctx: &mut CommandContext, state: &mut AppState, path: &st
 
 fn save_and_close(ctx: &mut CommandContext, state: &mut AppState, path: &str) {
     let sink = ctx.sink().clone();
-    let Some(desktop) = downcast_desktop(ctx.desktop_mut()) else {
-        return;
-    };
-    let Some(panel) = desktop.panel_mut(SlotId::Center as usize) else {
-        return;
-    };
-    for i in 0..panel.tab_count() {
-        let Some(view) = panel.view_at_mut(i) else {
-            continue;
-        };
-        let Some(any) = view.as_any_mut() else {
-            continue;
-        };
-        let Some(editor) = any.downcast_mut::<EditorView>() else {
-            continue;
-        };
-        if editor.path().to_string_lossy() != path {
-            continue;
-        }
-        let content = editor.editor().buf().content();
-        let result = save_file(editor.path(), &content);
-        if let Ok(()) = result {
-            editor.editor().buf().mark_saved();
-        }
+    let result = with_tab_document(ctx, path, save_document).flatten();
+    if let Some(result) = result {
         emit_save_result(&sink, result, state);
-        break;
     }
 }
 
-fn emit_save_result(sink: &txv_core::prelude::EventSink, result: std::io::Result<()>, state: &AppState) {
+fn emit_save_result(sink: &txv_core::prelude::EventSink, result: Result<(), String>, state: &AppState) {
     match result {
         Ok(()) => {
             // The tab close (CM_TAB_CLOSE, or complete_pending_insert for an
@@ -109,31 +88,23 @@ fn emit_save_result(sink: &txv_core::prelude::EventSink, result: std::io::Result
 
 fn discard_and_close(ctx: &mut CommandContext, state: &mut AppState, path: &str) {
     let sink = ctx.sink().clone();
-    let Some(desktop) = downcast_desktop(ctx.desktop_mut()) else {
-        return;
-    };
-    let Some(panel) = desktop.panel_mut(SlotId::Center as usize) else {
-        return;
-    };
-    for i in 0..panel.tab_count() {
-        let Some(view) = panel.view_at_mut(i) else {
-            continue;
-        };
-        let Some(any) = view.as_any_mut() else {
-            continue;
-        };
-        let Some(editor) = any.downcast_mut::<EditorView>() else {
-            continue;
-        };
-        if editor.path().to_string_lossy() != path {
-            continue;
-        }
-        editor.editor().buf().mark_saved();
-        if state.pending().pending_tab().is_none() {
-            sink.push_command(CM_TAB_CLOSE, None);
-        }
-        break;
+    if with_tab_document(ctx, path, |view| discard_document(view)).is_some() && state.pending().pending_tab().is_none()
+    {
+        sink.push_command(CM_TAB_CLOSE, None);
     }
+}
+
+/// Run `f` on the center tab that holds the document `path`.
+fn with_tab_document<R>(ctx: &mut CommandContext, path: &str, f: impl FnOnce(&mut dyn View) -> R) -> Option<R> {
+    let desktop = downcast_desktop(ctx.desktop_mut())?;
+    let panel = desktop.panel_mut(SlotId::Center as usize)?;
+    for i in 0..panel.tab_count() {
+        let view = panel.view_at_mut(i)?;
+        if view_file(view).is_some_and(|p| p.to_string_lossy() == path) {
+            return Some(f(view));
+        }
+    }
+    None
 }
 
 fn handle_file_reload(ctx: &mut CommandContext, path: &str, ch: char) {

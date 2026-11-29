@@ -45,6 +45,8 @@ pub struct AppState {
     pub(crate) diff_base: HashMap<PathBuf, String>,
     /// Watches for file renames in the project root.
     pub(crate) rename_watcher: Option<crate::file_rename_watcher::FileRenameWatcher>,
+    /// How long each table/tree tab has been unsaved (autosave).
+    pub(crate) table_autosave: crate::table_autosave::TableAutosave,
 }
 
 impl AppState {
@@ -201,6 +203,10 @@ impl AppState {
 
     pub(crate) fn pending(&self) -> &PendingOps {
         &self.pending
+    }
+
+    pub(crate) fn table_autosave_mut(&mut self) -> &mut crate::table_autosave::TableAutosave {
+        &mut self.table_autosave
     }
 
     pub(crate) fn pending_mut(&mut self) -> &mut PendingOps {

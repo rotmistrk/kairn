@@ -52,6 +52,9 @@ impl View for StructuredView {
     }
 
     fn can_close(&self) -> CloseResult {
+        if self.dirty {
+            return CloseResult::Denied("unsaved changes".to_string());
+        }
         CloseResult::Ok
     }
 

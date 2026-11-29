@@ -5,6 +5,7 @@ use std::path::Path;
 use rusticle::interpreter::Interpreter;
 use txv_core::prelude::KeyEvent;
 
+use crate::config_autosave::extract_autosave_settings;
 use crate::config_keys::parse_key_var;
 use crate::config_limits::extract_limit_settings;
 use crate::config_markdown::extract_markdown_settings;
@@ -64,6 +65,7 @@ fn extract_settings(interp: &Interpreter) -> AppSettings {
     extract_key_settings(interp, &mut settings);
     extract_kiro_settings(interp, &mut settings);
     extract_limit_settings(interp, &mut settings);
+    extract_autosave_settings(interp, &mut settings);
     extract_markdown_settings(interp, &mut settings);
     if let Some(val) = interp.get_var("clipboard.max_entries") {
         if let Ok(n) = val.as_int() {

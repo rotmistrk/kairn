@@ -19,6 +19,25 @@ impl CsvView {
         self.before_query.is_some()
     }
 
+    /// True when the file's table has edits not written to it, even while a
+    /// query result hides that table.
+    pub(crate) fn has_unsaved(&self) -> bool {
+        self.dirty || self.before_query.as_ref().is_some_and(SavedTable::is_dirty)
+    }
+
+    /// Save the file's table (leaving a query result first, since a result
+    /// is never written).
+    pub(crate) fn save_table(&mut self) -> Result<(), String> {
+        self.end_select();
+        self.save()
+    }
+
+    /// Forget unsaved edits (the tab is closing without saving).
+    pub(crate) fn discard_edits(&mut self) {
+        self.end_select();
+        self.dirty = false;
+    }
+
     /// Replace the table by the result of `query`, run over the whole
     /// table. The answer is what to tell the user.
     pub(crate) fn run_select(&mut self, query: &str) -> Result<String, String> {

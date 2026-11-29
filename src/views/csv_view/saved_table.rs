@@ -66,6 +66,11 @@ impl SavedTable {
         &self.rows
     }
 
+    /// True when the table that was replaced has unsaved edits.
+    pub(super) fn is_dirty(&self) -> bool {
+        self.dirty
+    }
+
     pub(super) fn ncols(&self) -> usize {
         self.col_widths.len()
     }

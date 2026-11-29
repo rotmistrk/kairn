@@ -233,3 +233,33 @@ error.
   supported for now.
 - Header detection interacts with CSV `#` comment/header detection
   (separate feature request) — `$name` needs the detected header row.
+
+## Missing tasks (2025-11-29)
+
+Gaps found when auditing the test matrix against the implementation.
+
+Behavioral tests to add (`tests/csv_select*.rs`, on a real export of
+hundreds of rows, driven by keys):
+- `group by` with an explicit key, and an implicit group over two keys.
+- Ranges (`$2..4`) in the select list and in `order by`.
+- `first(n, e)` / `last(n, e)` / `any(n, e)` columns and the duplicate-name
+  error shown in the status bar.
+- `s/re/repl/flags` and `sub()` in a query run from the command line,
+  including a `|` delimiter and a `$` in the replacement.
+- A table without a header (`$1`, `$2`; `$name` gives a message).
+- `unixt` / `strftime` on a column of dates.
+- `limit 0`, an empty result (headers only), a query on a one-row table.
+- Quotes and delimiters inside cells survive into the result.
+- A result with 10,000+ rows scrolls and sorts without a visible stall.
+- Message ring (F6) holds the error text, not only the status bar.
+
+Features still open:
+- Query history: Up/Down in the command line recalls earlier `:select`s.
+- `:select` result export: `:w FILE` on a result writes the result
+  (today saving a result is refused).
+- Session persistence: reopening kairn does not restore a query (decide:
+  restore the table only, which is today's behavior).
+- Settings in place of constants: none known; check `limit` default.
+
+See `tasks/017-dirty-tabs-close-and-csv-autosave.md` for the CSV
+autosave setting and close confirmation, which affect table mode.

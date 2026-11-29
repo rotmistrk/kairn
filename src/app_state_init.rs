@@ -23,6 +23,7 @@ use crate::app_state::AppState;
 use crate::build_state::BuildState;
 use crate::handler_context::open_tty_for_title;
 use crate::kiro_registry::KiroTabRegistry;
+use crate::table_autosave::TableAutosave;
 use crate::ui_chrome::UiChrome;
 use crate::workspace_state::WorkspaceState;
 
@@ -73,6 +74,7 @@ impl AppState {
             ui: UiChrome::new(),
             diff_base: HashMap::new(),
             rename_watcher: None,
+            table_autosave: TableAutosave::default(),
         }
     }
 

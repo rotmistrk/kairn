@@ -1,6 +1,7 @@
 //! Shared command handler — used by both main.rs and test harness.
 //! App handlers call each other directly (queue is for cross-view communication).
 
+use crate::handler_table_autosave::autosave_tables;
 use txv_core::prelude::*;
 use txv_core::program::CommandContext;
 use txv_widgets::tiled_workspace::commands::{CM_TW_SPLIT_H, CM_TW_SPLIT_V, CM_TW_TAB_CLOSE};
@@ -136,6 +137,7 @@ fn handle_tick(ctx: &mut CommandContext, state: &mut AppState) {
         state.ui_mut().set_show_messages_on_start(false);
         handle_show_messages(ctx, state);
     }
+    autosave_tables(ctx, state);
     broadcast_context(ctx, state);
     update_window_title(state, ctx.sink());
 }

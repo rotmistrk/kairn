@@ -44,6 +44,17 @@ set editor.cursor_command software
 
 # NOTE: editor.autosave and editor.autosave_delay are not yet configurable via Tcl.
 
+# Autosave of tables and trees (not text editors), each set apart:
+# a CSV/TSV tab in table mode, and a JSON/JSONC/JSONL tree. Off by default,
+# because each save rewrites the whole file. A tab that has been unsaved for
+# the delay (seconds, at least 1, default 5) is written; a failed write is
+# reported once and retried after another delay. With it on, closing the tab
+# saves instead of asking. A :select result on screen holds the write back.
+# set csv.autosave true
+# set csv.autosave-delay 5
+# set json.autosave true
+# set json.autosave-delay 5
+
 
 # ─── Terminal ────────────────────────────────────────────────────────────────
 set terminal.scrollback 2000

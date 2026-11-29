@@ -2,6 +2,7 @@
 
 use std::time::Duration;
 
+pub use crate::autosave_settings::AutosaveSettings;
 pub use crate::editor_settings::{CursorStyle, EditorSettings};
 pub use crate::git_keys::GitKeys;
 pub use crate::git_log_pages::LogPages;
@@ -43,6 +44,10 @@ pub struct AppSettings {
     pub(crate) structured_max_mb: u64,
     pub(crate) log_pages: LogPages,
     pub(crate) mcp_search: McpSearchSettings,
+    /// Autosave of CSV tables in tabular mode (`csv.autosave`).
+    pub(crate) csv_autosave: AutosaveSettings,
+    /// Autosave of JSON trees (`json.autosave`).
+    pub(crate) json_autosave: AutosaveSettings,
 }
 
 impl Default for AppSettings {
@@ -76,6 +81,8 @@ impl Default for AppSettings {
             structured_max_mb: 10,
             log_pages: LogPages::new(200, 400),
             mcp_search: McpSearchSettings::new(Duration::from_millis(3000), 500, 8),
+            csv_autosave: AutosaveSettings::new(false, Duration::from_secs(5)),
+            json_autosave: AutosaveSettings::new(false, Duration::from_secs(5)),
         }
     }
 }
@@ -137,6 +144,18 @@ impl AppSettings {
     /// Files larger than this (bytes) open as text, not as a table/tree.
     pub fn structured_max_bytes(&self) -> u64 {
         self.structured_max_mb.saturating_mul(1024 * 1024)
+    }
+    pub fn csv_autosave(&self) -> AutosaveSettings {
+        self.csv_autosave
+    }
+    pub fn json_autosave(&self) -> AutosaveSettings {
+        self.json_autosave
+    }
+    pub fn set_csv_autosave(&mut self, v: AutosaveSettings) {
+        self.csv_autosave = v;
+    }
+    pub fn set_json_autosave(&mut self, v: AutosaveSettings) {
+        self.json_autosave = v;
     }
     pub fn log_pages(&self) -> LogPages {
         self.log_pages

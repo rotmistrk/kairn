@@ -1,5 +1,6 @@
 //! Close and quit handlers — checks unsaved buffers before closing/quitting.
 
+use txv_core::message::Message;
 use txv_core::prelude::*;
 use txv_core::program::CommandContext;
 use txv_widgets::tab_panel::TabPanel;
@@ -9,7 +10,10 @@ use txv_widgets::tiled_workspace::TiledWorkspace;
 use crate::app_state::AppState;
 use crate::commands::*;
 use crate::handler::downcast_desktop;
+use crate::handler_table_autosave::autosave_for;
+use crate::open_files::view_file;
 use crate::slots::SlotId;
+use crate::tab_save::save_if_dirty;
 use crate::views::editor::{EditorView, EditorViewExt};
 
 /// Handle CM_APP_QUIT: always confirm before quitting.
@@ -40,8 +44,8 @@ pub(crate) fn handle_tab_close(ctx: &mut CommandContext, state: &mut AppState) {
             .unwrap_or(CloseResult::Ok);
         (cc, f)
     };
-    if can_close != CloseResult::Ok {
-        if let Some(path) = active_editor_path(ctx, focused) {
+    if can_close != CloseResult::Ok && !autosaves_on_close(ctx, state, focused) {
+        if let Some(path) = active_file_path(ctx, focused) {
             state
                 .pending_mut()
                 .set_confirm_context(Some(ConfirmContext::EditorClose(path)));
@@ -60,35 +64,46 @@ pub(crate) fn handle_tab_close(ctx: &mut CommandContext, state: &mut AppState) {
         return;
     }
     // Save autosave-pending buffer before closing (race: tick may not have fired)
-    save_active_if_dirty(ctx, focused);
-    close_active_tab(ctx, focused);
+    if save_active_if_dirty(ctx, focused) {
+        close_active_tab(ctx, focused);
+    }
 }
 
-fn active_editor_path(ctx: &mut CommandContext, panel_id: usize) -> Option<String> {
+/// True when the tab is a table or tree whose autosave setting is on:
+/// closing it saves instead of asking.
+fn autosaves_on_close(ctx: &mut CommandContext, state: &AppState, panel_id: usize) -> bool {
+    let Some(desktop) = downcast_desktop(ctx.desktop_mut()) else {
+        return false;
+    };
+    let Some(view) = desktop.panel_mut(panel_id).and_then(|p| p.active_view_mut()) else {
+        return false;
+    };
+    autosave_for(view, state.settings()).is_some_and(|a| a.enabled())
+}
+
+fn active_file_path(ctx: &mut CommandContext, panel_id: usize) -> Option<String> {
     let desktop = downcast_desktop(ctx.desktop_mut())?;
     let panel = desktop.panel_mut(panel_id)?;
-    let view = panel.active_view_mut()?;
-    let any = view.as_any_mut()?;
-    let editor = any.downcast_ref::<EditorView>()?;
-    Some(editor.path().to_string_lossy().to_string())
+    let path = view_file(panel.active_view_mut()?)?;
+    Some(path.to_string_lossy().to_string())
 }
 
-fn save_active_if_dirty(ctx: &mut CommandContext, panel_id: usize) {
+/// Save the active tab before it closes. False (the tab stays open) when
+/// the write failed; the error is shown in the status bar.
+fn save_active_if_dirty(ctx: &mut CommandContext, panel_id: usize) -> bool {
+    let sink = ctx.sink().clone();
     let Some(desktop) = downcast_desktop(ctx.desktop_mut()) else {
-        return;
+        return true;
     };
-    let Some(panel) = desktop.panel_mut(panel_id) else {
-        return;
+    let Some(view) = desktop.panel_mut(panel_id).and_then(|p| p.active_view_mut()) else {
+        return true;
     };
-    let Some(view) = panel.active_view_mut() else {
-        return;
-    };
-    let Some(any) = view.as_any_mut() else {
-        return;
-    };
-    if let Some(editor) = any.downcast_mut::<EditorView>() {
-        if editor.editor().buf().is_dirty() {
-            editor.save_now();
+    match save_if_dirty(view) {
+        Ok(()) => true,
+        Err(e) => {
+            let msg = Message::error("save", format!("Save failed, tab kept open: {e}"));
+            sink.push_command(txv_widgets::CM_STATUS_MESSAGE, Some(Box::new(msg)));
+            false
         }
     }
 }
@@ -152,23 +167,17 @@ pub(crate) fn handle_save_all(ctx: &mut CommandContext) {
     save_all_dirty(desktop);
 }
 
-/// Save all dirty editor buffers in the center panel.
+/// Save every tab with unsaved changes in the center panel (editors,
+/// CSV tables, JSON trees). A failure is logged and the tab stays dirty.
 pub(crate) fn save_all_dirty(desktop: &mut TiledWorkspace) {
     let Some(panel) = desktop.panel_mut(SlotId::Center as usize) else {
         return;
     };
     for i in 0..panel.tab_count() {
-        let Some(view) = panel.view_at_mut(i) else {
-            continue;
-        };
-        let Some(any) = view.as_any_mut() else {
-            continue;
-        };
-        let Some(editor) = any.downcast_mut::<EditorView>() else {
-            continue;
-        };
-        if editor.editor().buf().is_dirty() {
-            editor.save_now();
+        if let Some(view) = panel.view_at_mut(i) {
+            if let Err(e) = save_if_dirty(view) {
+                log::error!("save all: {e}");
+            }
         }
     }
 }

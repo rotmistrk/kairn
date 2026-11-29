@@ -69,7 +69,7 @@ pub fn has_unsaved_changes(view: &mut dyn View) -> bool {
         return editor.editor().buf().is_dirty();
     }
     if let Some(csv) = any.downcast_ref::<CsvView>() {
-        return csv.dirty;
+        return csv.has_unsaved();
     }
     any.downcast_ref::<StructuredView>().is_some_and(|s| s.dirty)
 }
