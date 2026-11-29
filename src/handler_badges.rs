@@ -2,6 +2,7 @@
 //!
 //! PTY activity badges live in `handler_badges_pty`.
 
+use crate::views::csv_view::CsvView;
 use std::collections::{HashMap, HashSet};
 use std::path::{PathBuf, MAIN_SEPARATOR};
 
@@ -115,10 +116,24 @@ pub(crate) fn disambiguate_panel(panel: &mut TabPanel, root: &std::path::Path, o
     for (i, rel) in rel_paths.iter().enumerate() {
         if let Some(&title) = label_map.get(rel.as_str()) {
             if !title.is_empty() {
-                panel.set_title(i, title);
+                let shown = if shows_query(panel, i) {
+                    format!("query:{title}")
+                } else {
+                    title.to_string()
+                };
+                panel.set_title(i, shown);
             }
         }
     }
+}
+
+/// True when tab `i` is a CSV table showing a `:select` result.
+fn shows_query(panel: &mut TabPanel, i: usize) -> bool {
+    panel
+        .view_at_mut(i)
+        .and_then(|v| v.as_any_mut())
+        .and_then(|a| a.downcast_mut::<CsvView>())
+        .is_some_and(|csv| csv.in_query())
 }
 
 /// Collect relative paths for each tab, inserting absolute paths into open_set.

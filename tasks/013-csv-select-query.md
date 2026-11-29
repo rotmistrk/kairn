@@ -1,5 +1,23 @@
 # CSV/TSV `:select` Query Language
 
+## Status
+
+Implemented: engine in `src/query/`, `:select` / `:noselect` on the CSV view
+(`views/csv_view/query_mode.rs`), `:help select`.
+
+Decisions made while building it:
+- The M-x argument reaches the parser unevaluated: exec-table commands
+  are dispatched before any Tcl evaluation.
+- Error columns count from the start of the text after `:select `.
+- `last(n, e)`: `last.1` is the final row, `last.2` the one before.
+- `p(N, e)` and `median` interpolate linearly between ranks.
+- The "cells are not times" count covers every row the query evaluated,
+  before `limit`.
+- An empty cell is never `<` or `>` anything; `==` compares text, so
+  `$x == ""` finds empty cells.
+- A string where arithmetic needs a number gives an empty result.
+- The result tab shows `query:` before its title; saving is refused.
+
 ## Summary
 
 A read-only query view over the table (CSV/TSV) mode of the editor.

@@ -6,6 +6,7 @@ use crate::help_topic_commands::help_commands;
 use crate::help_topic_hooks::help_hooks;
 use crate::help_topic_keys::help_keys_from_bindings;
 use crate::help_topic_mcp::help_mcp;
+use crate::help_topic_select::help_select;
 use crate::help_topic_tcl::help_tcl;
 use crate::help_topic_tutorial::help_tutorial;
 use crate::help_topic_views::{help_csv, help_editor, help_struct, help_todo, help_tree};
@@ -13,7 +14,7 @@ use crate::help_topic_views::{help_csv, help_editor, help_struct, help_todo, hel
 /// All available help topic names.
 pub fn topic_names() -> &'static [&'static str] {
     &[
-        "commands", "csv", "editor", "hooks", "keys", "mcp", "struct", "tcl", "todo", "tree", "tutorial",
+        "commands", "csv", "editor", "hooks", "keys", "mcp", "select", "struct", "tcl", "todo", "tree", "tutorial",
     ]
 }
 
@@ -29,6 +30,7 @@ pub fn generate_topic(topic: &str, bindings: &[KeyHelpEntry]) -> String {
         "editor" => help_editor(),
         "tree" => help_tree(),
         "csv" => help_csv(),
+        "select" => help_select(),
         "struct" => help_struct(),
         "todo" => help_todo(),
         "tutorial" => help_tutorial(),
@@ -51,6 +53,7 @@ Topics:
   → :help editor      Editor (vim) keys
   → :help tree        File tree keys
   → :help csv         CSV view keys
+  → :help select      Query a CSV table with :select
   → :help struct      Structured view keys
   → :help todo        Todo tree keys
 

@@ -151,6 +151,7 @@ fn help_csv_view() -> &'static str {
   a  Add row | d  Delete (confirm) | v  Visual select
   Shift+↓/↑  Extend visual | y  Yank | p  Paste
   u  Undo | Ctrl-R  Redo | Esc  Cancel visual | :  Command mode
+  :select QUERY  Query (:help select) | :noselect  Back
   :w  Save | Leading # lines are kept; #id,name,... names the columns
 
 "

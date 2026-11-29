@@ -99,6 +99,7 @@ pub(crate) fn help_csv() -> String {
   y / p           Yank / paste
   u / Ctrl-R      Undo / redo (also :undo / :redo)
   :w              Save (also :save / :write)
+  :select QUERY   Query the table (:help select); :noselect to return
 
 Leading # lines (title, export notes) are not rows and are saved as
 they were. A # line with one name per column, like #id,name,salary,

@@ -6,7 +6,9 @@ mod format;
 pub(crate) mod handle;
 mod nav;
 pub(crate) mod numeric_scale;
+mod query_mode;
 pub(crate) mod row_ops;
+mod saved_table;
 mod undo;
 
 use std::fs;
@@ -56,6 +58,8 @@ pub struct CsvView {
     pub(crate) col_scales: Vec<numeric_scale::NumericScale>,
     /// Table data before each change, for u / Ctrl-R.
     pub(crate) undo_stack: UndoStack<CsvSnapshot>,
+    /// The table `:select` replaced with a query result.
+    before_query: Option<saved_table::SavedTable>,
 }
 
 impl CsvView {
@@ -99,6 +103,7 @@ impl CsvView {
             clipboard: None,
             col_scales: vec![numeric_scale::NumericScale::default(); ncols],
             undo_stack: UndoStack::new(undo_budget),
+            before_query: None,
         }
     }
 
@@ -133,6 +138,9 @@ impl CsvView {
     }
 
     pub(crate) fn save(&mut self) -> Result<(), String> {
+        if self.in_query() {
+            return Err(self.read_only_error());
+        }
         let text = csv_parse::serialize(&self.prelude, self.headers.as_deref(), &self.rows, self.delimiter);
         fs::write(&self.path, text).map_err(|e| e.to_string())?;
         self.dirty = false;
@@ -223,7 +231,7 @@ fn column_count(headers: Option<&[String]>, rows: &[Vec<String>]) -> usize {
     headers.map_or_else(|| rows.first().map_or(0, |r| r.len()), |h| h.len())
 }
 
-fn file_title(path: &Path) -> String {
+pub(super) fn file_title(path: &Path) -> String {
     path.file_name()
         .map(|f| f.to_string_lossy().to_string())
         .unwrap_or_else(|| "csv".into())

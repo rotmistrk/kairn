@@ -4,6 +4,18 @@ use crate::handler_exec::ExecEntry;
 
 pub static TABLE_PART2: &[ExecEntry] = &[
     ExecEntry {
+        names: &["select"],
+        description: "Query the CSV table (select $name, sum($3) where ... order by ... limit N)",
+        requires_arg: false,
+        handler: crate::handler_select::cmd_select,
+    },
+    ExecEntry {
+        names: &["noselect"],
+        description: "Leave the query result and show the whole CSV table",
+        requires_arg: false,
+        handler: crate::handler_select::cmd_noselect,
+    },
+    ExecEntry {
         names: &["add-root"],
         description: "Add directory as workspace root",
         requires_arg: true,

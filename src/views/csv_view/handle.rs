@@ -14,6 +14,9 @@ pub fn handle_csv_event(view: &mut CsvView, event: &Event) -> HandleResult {
     let Event::Key(key) = event else {
         return HandleResult::Ignored;
     };
+    if view.blocks_key(key) {
+        return HandleResult::Consumed;
+    }
     if key.modifiers().shift() {
         if let Some(r) = handle_shift_motion(view, key.code()) {
             return r;
