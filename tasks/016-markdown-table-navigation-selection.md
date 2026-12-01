@@ -2,6 +2,23 @@
 
 Follows `014-markdown-autoformat.md`, step 3. Requested 2025-11-29.
 
+## Status
+
+Implemented and tested (`tests/md_table_edit_motion.rs`, `_rows.rs`,
+`_select.rs`, `md_table_creation.rs`):
+- arrows, h j k l, w b e, counts, sticky screen column for j/k;
+- `v` inside a cell (clamped to it), `V` rows (touching the header takes
+  the delimiter row too), Ctrl-V columns (h l 0 $ o extend, d y p P);
+- `o`/`O` and Enter after the last row open a plain line; `|` first in it
+  makes it a row, Backspace on it makes it a line again; Tab in the last
+  cell still adds a real row;
+- typing a table out: header, delimiter row (draws at once), rows.
+Decisions: typing `|` at the end of a row that has no closing pipe is
+text (so `| apples | 3 |` can be typed); Enter in the last row no longer
+adds an aligned empty row (it opens a line, like `o`).
+Not done: the `v` selection is not painted inside the cell (only the
+cursor shows); a column selection is painted, a row selection (`V`) too.
+
 ## Navigation (insert and normal mode)
 
 Arrows, `h j k l`, `w b e`, `0 $`, Home/End must behave naturally in a

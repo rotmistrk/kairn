@@ -25,6 +25,14 @@ pub enum TableKey {
     CellEnd,
     RowStart,
     RowEnd,
+    WordStart,
+    WordBack,
+    WordEnd,
+    /// Ctrl-V: select whole columns.
+    ColumnSelect,
+    /// `p` / `P`: paste rows or columns after / before the cursor.
+    Paste,
+    PasteBefore,
     OpenBelow,
     OpenAbove,
     AppendCell,
@@ -57,6 +65,9 @@ pub fn classify(code: KeyCode, alt: bool, ctrl: bool, insert: bool) -> Option<Ta
     if insert {
         return insert_key(code, ctrl);
     }
+    if ctrl && code == KeyCode::Char('v') {
+        return Some(ColumnSelect);
+    }
     if ctrl || alt {
         return None;
     }
@@ -86,6 +97,11 @@ fn normal_key(ch: char) -> Option<TableKey> {
         'k' => Up,
         '0' => RowStart,
         '$' => RowEnd,
+        'w' => WordStart,
+        'b' => WordBack,
+        'e' => WordEnd,
+        'p' => Paste,
+        'P' => PasteBefore,
         'o' => OpenBelow,
         'O' => OpenAbove,
         'A' => AppendCell,

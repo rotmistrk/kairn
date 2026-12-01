@@ -168,7 +168,7 @@ fn a_row_added_in_an_insert_session_is_undone_with_the_session() {
     tab(&mut s);
     keys(&mut s.h, "six");
     enter(&mut s);
-    keys(&mut s.h, "seven");
+    keys(&mut s.h, "| seven");
     escape(&mut s.h);
     assert_eq!(saved_table(&mut s).len(), 9);
     keys(&mut s.h, "u");
@@ -197,7 +197,7 @@ fn a_crlf_file_keeps_its_line_endings_when_a_row_is_added() {
     tab(&mut s);
     keys(&mut s.h, "A");
     enter(&mut s);
-    keys(&mut s.h, "6");
+    keys(&mut s.h, "| 6 |");
     escape(&mut s.h);
     let saved = s.saved();
     assert_eq!(

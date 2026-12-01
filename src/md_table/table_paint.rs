@@ -29,6 +29,8 @@ pub struct PaintCtx {
     cursor: CursorPaint,
     selected: bool,
     merge_before: Option<usize>,
+    /// Columns drawn as selected (first, last).
+    columns: Option<(usize, usize)>,
     x_off: usize,
     avail: usize,
 }
@@ -41,6 +43,7 @@ impl PaintCtx {
             cursor: CursorPaint::Away,
             selected: false,
             merge_before: None,
+            columns: None,
             x_off: 0,
             avail: usize::MAX,
         }
@@ -61,6 +64,11 @@ impl PaintCtx {
             merge_before: col,
             ..self
         }
+    }
+
+    /// Draw columns `first..=last` as selected.
+    pub fn with_columns(self, columns: Option<(usize, usize)>) -> Self {
+        Self { columns, ..self }
     }
 
     /// Show only `avail` columns starting at table column `x_off`.
@@ -84,7 +92,8 @@ impl PaintCtx {
 /// The styled rows of table line `idx`, windowed, with the cursor.
 pub fn paint_line(layout: &TableLayout, idx: usize, ctx: &PaintCtx) -> LineLayout {
     let (glyphs, first) = line_rows(layout, idx, ctx.frame, ctx.merge_before);
-    let mut rows: Vec<Vec<LayoutCell>> = glyphs.iter().map(|row| styled(row, ctx)).collect();
+    let band = ctx.columns.map(|(first, last)| column_band(layout, first, last));
+    let mut rows: Vec<Vec<LayoutCell>> = glyphs.iter().map(|row| styled(row, ctx, band)).collect();
     let at = cursor_at(layout, idx, first, ctx.cursor);
     if let (Some((row, x)), CursorPaint::Software(_)) = (at, ctx.cursor) {
         if let Some(r) = rows.get_mut(row) {
@@ -99,10 +108,31 @@ pub fn paint_line(layout: &TableLayout, idx: usize, ctx: &PaintCtx) -> LineLayou
     }
 }
 
-fn styled(row: &[Glyph], ctx: &PaintCtx) -> Vec<LayoutCell> {
-    row.iter()
-        .map(|(ch, role)| LayoutCell::new(*ch, ctx.style_of(*role)))
-        .collect()
+/// Display columns `start..end` of the table covered by columns
+/// `first..=last`, their padding included.
+fn column_band(layout: &TableLayout, first: usize, last: usize) -> (usize, usize) {
+    let last = last.min(layout.widths().len().saturating_sub(1));
+    let start = layout.cell_left(first).saturating_sub(1);
+    (
+        start,
+        layout.cell_left(last) + layout.widths().get(last).copied().unwrap_or(0) + 1,
+    )
+}
+
+fn styled(row: &[Glyph], ctx: &PaintCtx, band: Option<(usize, usize)>) -> Vec<LayoutCell> {
+    let mut x = 0;
+    let mut out = Vec::with_capacity(row.len());
+    for (ch, role) in row {
+        let picked = band.is_some_and(|(from, to)| x >= from && x < to) && matches!(role, Role::Header | Role::Body);
+        let style = if picked {
+            ctx.styles.selected()
+        } else {
+            ctx.style_of(*role)
+        };
+        out.push(LayoutCell::new(*ch, style));
+        x += usize::from(display_char_width(*ch));
+    }
+    out
 }
 
 /// (row among the line's rows, x in the table) of the cursor.

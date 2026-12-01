@@ -18,7 +18,12 @@ impl KairnDelegate {
         let cell = ctx.pos().cell();
         let (line, text) = (ctx.first() + ctx.line(), ctx.text());
         match tk {
-            TableKey::OpenBelow | TableKey::OpenAbove => open_row(ctx, editor, tk == TableKey::OpenBelow),
+            TableKey::Paste | TableKey::PasteBefore => return self.paste_key(tk == TableKey::PasteBefore, ctx, editor),
+            TableKey::OpenBelow | TableKey::OpenAbove => {
+                if !open_row(ctx, editor, tk == TableKey::OpenBelow) {
+                    return Outcome::Pass;
+                }
+            }
             TableKey::AppendCell => {
                 editor.execute(Command::EnterInsertMode);
                 editor.place_cursor(line, cell_end(text, cell));
@@ -35,9 +40,14 @@ impl KairnDelegate {
 
 /// `o`/`O`: a new empty row below or above the cursor's row and insert
 /// mode in its first cell. On the header or delimiter row the new row is
-/// the first body row.
-fn open_row(ctx: &TableCtx, editor: &mut Editor, below: bool) {
+/// the first body row. False when the editor should open a plain line:
+/// `o` under the last row and `O` above the header (typing `|` first in
+/// such a line makes it a row).
+fn open_row(ctx: &TableCtx, editor: &mut Editor, below: bool) -> bool {
+    let last = ctx.lines().len() - 1;
     let index = match (ctx.line(), below) {
+        (line, true) if line == last => return false,
+        (0, false) => return false,
         (line, _) if line < 2 => 0,
         (line, true) => line - 1,
         (line, false) => line - 2,
@@ -45,6 +55,7 @@ fn open_row(ctx: &TableCtx, editor: &mut Editor, below: bool) {
     editor.execute(Command::EnterInsertMode);
     let (grown, at) = add_row(ctx.table(), index);
     write_table(editor, ctx, &grown, at);
+    true
 }
 
 /// `D`: delete from the cursor to the end of the cell; `C` also enters

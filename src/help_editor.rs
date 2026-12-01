@@ -74,6 +74,7 @@ fn help_visual_search_ex() -> String {
 ",
     );
     s.push_str(help_ex_commands());
+    s.push_str(help_markdown_tables());
     s
 }
 
@@ -108,14 +109,6 @@ fn help_ex_commands() -> &'static str {
   :fmt all         Markdown: align every pipe table in the file
   V:fmt            Format selected range via LSP (Markdown: tables in the selection)
   :fmt!            Format file using built-in formatter (JSON/JSONC)
-  :md-tables [raw|rendered]  Show this tab's Markdown tables as text or drawn
-  :md-sort [N] [asc|desc]    Sort the table's rows by column N (default: the cursor's)
-  Markdown tables (drawn):  Tab / Shift-Tab  next / previous cell (aligns the table)
-    Enter next row, same column (adds a row at the end)   Alt-Enter  <br> in the cell
-    |  split the cell (new column)   Ctrl-V |  or  \\|  a pipe in the text
-    Backspace at cell start / Delete at cell end: twice merges the columns
-    o / O  add a row   A / I  cell end / start   D / C  to the end of the cell
-    h l  across cells   j k  by screen row   0 $  row ends   Home End  cell ends
   :fmt! --indent 4 --sort-keys
 "
 }
@@ -153,5 +146,22 @@ fn help_diff_insert() -> &'static str {
   Down / Up       Select next / previous item
   Enter / Tab     Accept completion
   Esc             Dismiss popup
+"
+}
+
+fn help_markdown_tables() -> &'static str {
+    "\
+─── Editor — Markdown Tables ─────────────────────────
+  :md-tables [raw|rendered]  Show this tab's Markdown tables as text or drawn
+  :md-sort [N] [asc|desc]    Sort the table's rows by column N (default: the cursor's)
+  Markdown tables (drawn):  Tab / Shift-Tab  next / previous cell (aligns the table)
+    Enter next row, same column (after the last row: a plain line; a | first in it makes it a row)
+    Tab in the last cell adds a row   Alt-Enter  <br> in the cell
+    |  split the cell (new column)   Ctrl-V |  or  \\|  a pipe in the text
+    Backspace at cell start / Delete at cell end: twice merges the columns
+    o / O  add a row   A / I  cell end / start   D / C  to the end of the cell
+    h l  across cells   j k  by screen row   0 $  row ends   Home End  cell ends
+    w b e  words, across cells   v  select inside a cell   V  select rows
+    Ctrl-V  select columns (h l extend): d delete, y yank, p / P paste right / left
 "
 }

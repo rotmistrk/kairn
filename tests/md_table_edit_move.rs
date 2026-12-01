@@ -93,18 +93,18 @@ fn enter_goes_to_the_same_column_of_the_next_row() {
 }
 
 #[test]
-fn enter_in_the_last_row_adds_a_row_and_never_splits_the_line() {
+fn enter_in_the_last_row_opens_a_line_that_a_pipe_turns_into_a_row() {
     let mut s = rollout(WIDE);
     goto_line(&mut s.h, HEADER + 6);
     tabs(&mut s, 1);
     keys(&mut s.h, "I");
     enter(&mut s);
-    keys(&mut s.h, "6");
+    keys(&mut s.h, "| 6 | sre | check the dashboards");
     escape(&mut s.h);
     let text = s.saved();
     let table = saved_table(&mut s);
     assert_eq!(table.len(), 8, "one row added: {table:#?}");
-    assert_eq!(cells(&table[7]), vec!["", "6", "", ""]);
+    assert_eq!(cells(&table[7]), vec!["6", "sre", "check the dashboards", ""]);
     assert!(
         text.contains("\n\nQuestions go to the on-call channel."),
         "text after the table kept"

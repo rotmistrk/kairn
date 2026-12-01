@@ -10,6 +10,8 @@ pub mod cell_nav;
 pub mod cell_pos;
 pub mod cell_row;
 pub mod cell_text;
+pub mod cell_words;
+pub mod column_clip;
 pub mod column_kind;
 pub mod column_layout;
 pub mod doc_format;
@@ -18,6 +20,7 @@ pub mod fit;
 pub mod frame;
 pub mod ops_columns;
 pub mod ops_rows;
+pub mod ops_select;
 pub mod ops_sort;
 pub mod render;
 pub mod sort_args;
@@ -72,3 +75,11 @@ mod vertical_tests;
 #[cfg(test)]
 #[path = "md_table_sort_args_tests.rs"]
 mod sort_args_tests;
+
+#[cfg(test)]
+#[path = "md_table_words_tests.rs"]
+mod words_tests;
+
+#[cfg(test)]
+#[path = "md_table_select_tests.rs"]
+mod select_tests;

@@ -28,7 +28,8 @@ impl MdTables {
             editor.buf().content()
         });
         let layout = cache.layout(ctx.first())?;
-        let (idx, col) = vertical_move(layout, ctx.line(), ctx.col(), down)?;
+        let (idx, col, x) = vertical_move(layout, ctx.line(), ctx.col(), down, self.aim.get())?;
+        self.aim.set(Some(x));
         Some((ctx.first() + idx, col))
     }
 }

@@ -13,7 +13,7 @@ use crate::md_table::table_key::{classify, TableKey};
 
 /// What a table key handler did.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
-pub(super) enum Outcome {
+pub(crate) enum Outcome {
     /// Not ours: the editor handles the key.
     Pass,
     /// Handled.
@@ -35,20 +35,35 @@ impl KairnDelegate {
         if !self.is_markdown() || !self.md_tables.rendered() {
             return None;
         }
-        let insert = match editor.mode() {
-            EditorMode::Insert => true,
-            EditorMode::Normal => false,
-            _ => return None,
+        let outcome = match editor.mode() {
+            EditorMode::Insert => self.edit_key(key, editor, true),
+            EditorMode::Normal if self.md_tables.col_select().is_some() => self.column_select_key(key, editor),
+            EditorMode::Normal => self.edit_key(key, editor, false),
+            EditorMode::Visual => self.stream_select_key(key, editor),
+            EditorMode::VisualLine => self.row_select_key(key, editor),
+            _ => Outcome::Pass,
         };
+        (outcome == Outcome::Done).then_some(HandleResult::Consumed)
+    }
+
+    /// A key in insert mode or (when `insert` is false) normal mode.
+    fn edit_key(&mut self, key: &KeyEvent, editor: &mut Editor, insert: bool) -> Outcome {
         let env = self.take_key_env(insert, editor);
         let mods = key.modifiers();
         if !insert && (editor.keymap().has_pending_key() || count_digit(key, editor)) {
-            return None;
+            return Outcome::Pass;
         }
-        let tk = classify(key.code(), mods.alt(), mods.ctrl(), insert)?;
-        let ctx = self.md_tables.context(editor)?;
-        let outcome = self.run_table_key(tk, &ctx, editor, &env);
-        (outcome == Outcome::Done).then_some(HandleResult::Consumed)
+        let tk = classify(key.code(), mods.alt(), mods.ctrl(), insert);
+        if !matches!(tk, Some(TableKey::Up | TableKey::Down)) {
+            self.md_tables.clear_aim();
+        }
+        let Some(ctx) = tk.and_then(|_| self.md_tables.context(editor)) else {
+            return Outcome::Pass;
+        };
+        match tk {
+            Some(tk) => self.run_table_key(tk, &ctx, editor, &env),
+            None => Outcome::Pass,
+        }
     }
 
     /// Read and clear the merge mark and literal flag: any key but the
@@ -77,7 +92,10 @@ impl KairnDelegate {
             TableKey::Pipe | TableKey::Backspace | TableKey::Delete | TableKey::Literal | TableKey::Leave => {
                 self.column_key(tk, ctx, editor, env)
             }
+            TableKey::ColumnSelect => self.start_column_select(ctx, editor),
             TableKey::OpenBelow
+            | TableKey::Paste
+            | TableKey::PasteBefore
             | TableKey::OpenAbove
             | TableKey::AppendCell
             | TableKey::InsertCell

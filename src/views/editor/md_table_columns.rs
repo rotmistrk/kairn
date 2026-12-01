@@ -41,7 +41,7 @@ impl KairnDelegate {
             return Outcome::Done;
         }
         let before = ctx.text().chars().nth(ctx.col().wrapping_sub(1));
-        if before == Some('\\') || ctx.line() == 1 {
+        if before == Some('\\') || ctx.line() == 1 || typing_open_row(ctx) {
             return Outcome::Pass;
         }
         if let Some((table, at)) = split_cell(ctx.table(), pos) {
@@ -54,6 +54,10 @@ impl KairnDelegate {
     /// Backspace at a cell's start or Delete at its end: the first press
     /// marks the column line, the second merges the two columns.
     fn merge_key(&mut self, ctx: &TableCtx, editor: &mut Editor, env: &KeyEnv, edge: Edge) -> Outcome {
+        if ctx.text().trim().chars().all(|c| c == '|') {
+            // A new row that is only pipes: Backspace deletes a pipe.
+            return Outcome::Pass;
+        }
         let pos = ctx.pos();
         let spans = cell_spans(ctx.text());
         let Some(span) = spans.get(pos.cell()) else {
@@ -99,6 +103,15 @@ impl KairnDelegate {
         let msg = Message::info("md-table", text);
         self.emit(CM_STATUS_MESSAGE, Some(Box::new(msg)));
     }
+}
+
+/// True when the cursor is at the end of a row that has no closing pipe yet:
+/// the user is typing the row out (`| apples | 3 |`), so a pipe is part of
+/// the text and does not split a column.
+fn typing_open_row(ctx: &TableCtx) -> bool {
+    let text = ctx.text();
+    let at_end = ctx.col() >= text.chars().count();
+    at_end && !text.trim_end().ends_with('|')
 }
 
 /// Which edge of the cell the key acts on.

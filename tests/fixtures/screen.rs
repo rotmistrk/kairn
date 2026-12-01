@@ -94,3 +94,18 @@ pub fn cursor_line(h: &TestHarness) -> usize {
         })
         .unwrap_or(0)
 }
+
+/// The cursor's file position (line, column; both 1-based) as the status
+/// bar shows it. In a table this is the physical position in the file, not
+/// a position on the screen.
+pub fn cursor_pos(h: &TestHarness) -> (usize, usize) {
+    let height = h.backend.buffer().map_or(0, |b| b.height());
+    let status = row_text(h, height.saturating_sub(1));
+    status
+        .split_whitespace()
+        .find_map(|word| {
+            let (line, col) = word.split_once(',')?;
+            Some((line.parse().ok()?, col.parse().ok()?))
+        })
+        .unwrap_or((0, 0))
+}

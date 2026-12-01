@@ -24,7 +24,7 @@ impl KairnDelegate {
                 write_table(editor, ctx, ctx.table(), to);
             }
             TableKey::Break => insert_break(editor),
-            _ => self.row_down_key(ctx, editor),
+            _ => return self.row_down_key(ctx, editor, env.insert),
         }
         Outcome::Done
     }
@@ -43,16 +43,21 @@ impl KairnDelegate {
         }
     }
 
-    /// Enter: the same column of the next row; a new row after the last.
-    fn row_down_key(&mut self, ctx: &TableCtx, editor: &mut Editor) {
+    /// Enter: the same column of the next row. After the last row it opens
+    /// a plain line under the table, as `o` does (a `|` first in that line
+    /// makes it a row); in normal mode there the editor moves on as usual.
+    fn row_down_key(&mut self, ctx: &TableCtx, editor: &mut Editor, insert: bool) -> Outcome {
         let cell = ctx.pos().cell();
-        match row_below(ctx.line(), ctx.lines().len()) {
-            Some(next) => write_table(editor, ctx, ctx.table(), CellPos::new(next, cell, 0)),
-            None => {
-                let (grown, at) = add_row(ctx.table(), ctx.table().rows().len());
-                write_table(editor, ctx, &grown, CellPos::new(at.line(), cell, 0));
-            }
+        if let Some(next) = row_below(ctx.line(), ctx.lines().len()) {
+            write_table(editor, ctx, ctx.table(), CellPos::new(next, cell, 0));
+            return Outcome::Done;
         }
+        if !insert {
+            return Outcome::Pass;
+        }
+        write_table(editor, ctx, ctx.table(), ctx.pos());
+        open_line_below(editor, ctx.first() + ctx.lines().len() - 1);
+        Outcome::Done
     }
 }
 
@@ -60,6 +65,20 @@ impl KairnDelegate {
 pub(super) fn write_table(editor: &mut Editor, ctx: &TableCtx, table: &MdTable, pos: CellPos) {
     let edit = ctx.edit(table, pos);
     apply_table_edit(editor, ctx.first(), ctx.lines(), &edit);
+}
+
+/// A new empty line after document line `last`, with the cursor on it.
+fn open_line_below(editor: &mut Editor, last: usize) {
+    let len = editor.buf().line_len(last);
+    let crlf = editor.buf().line(last).is_some_and(|l| l.ends_with('\r'));
+    let eol = if crlf {
+        "\r\n"
+    } else {
+        "\n"
+    };
+    let at = len - usize::from(crlf);
+    editor.buf().insert_at(last, at, eol);
+    editor.place_cursor(last + 1, 0);
 }
 
 /// Alt-Enter: a line break inside the cell.
