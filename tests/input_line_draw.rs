@@ -39,8 +39,8 @@ fn no_extra_chars_after_text() {
     assert_eq!(cells[0].0, 'h');
     assert_eq!(cells[4].0, 'o');
     // Cell 5 is cursor (space), cells 6..20 must be spaces
-    for i in 6..20 {
-        assert_eq!(cells[i].0, ' ', "cell {i} should be space, got '{}'", cells[i].0);
+    for (i, cell) in cells.iter().enumerate().take(20).skip(6) {
+        assert_eq!(cell.0, ' ', "cell {i} should be space, got '{}'", cell.0);
     }
 }
 
@@ -51,23 +51,23 @@ fn background_fills_entire_width() {
     let cells = draw_cells(&mut input, 10);
     let text_style = palette().style(StyleId::Text);
     // All non-cursor cells should have Text bg
-    for i in 0..10 {
+    for (i, cell) in cells.iter().enumerate().take(10) {
         if i == 2 {
             continue; // cursor position
         }
         assert_eq!(
-            cells[i].1.bg(),
+            cell.1.bg(),
             text_style.bg(),
             "cell {i} bg should be Text bg ({:?}), got {:?}",
             text_style.bg(),
-            cells[i].1.bg()
+            cell.1.bg()
         );
     }
 }
 
 #[test]
 fn cursor_at_end_of_text() {
-    use txv_core::cursor::{CursorRequest, CursorShape};
+    use txv_core::cursor::CursorShape;
     use txv_core::geometry::Rect;
     let mut input = InputLine::new();
     input.set_text("abc");
@@ -110,11 +110,11 @@ fn select_all_highlights_entire_text() {
     let cells = draw_cells(&mut input, 10);
     let sel_style = palette().style(StyleId::EditSelection);
     let text_style = palette().style(StyleId::Text);
-    for i in 0..5 {
-        assert_eq!(cells[i].1, sel_style, "cell {i} should be EditSelection");
+    for (i, cell) in cells.iter().enumerate().take(5) {
+        assert_eq!(cell.1, sel_style, "cell {i} should be EditSelection");
     }
-    for i in 5..10 {
-        assert_eq!(cells[i].1, text_style, "cell {i} past text should be Text");
+    for (i, cell) in cells.iter().enumerate().take(10).skip(5) {
+        assert_eq!(cell.1, text_style, "cell {i} past text should be Text");
     }
 }
 
@@ -159,8 +159,8 @@ fn no_overflow_when_text_fits() {
     let mut input = InputLine::new();
     input.set_text("abc");
     let cells = draw_cells(&mut input, 10);
-    for i in 0..10 {
-        assert_ne!(cells[i].0, '…', "cell {i} should not be overflow indicator");
+    for (i, cell) in cells.iter().enumerate().take(10) {
+        assert_ne!(cell.0, '…', "cell {i} should not be overflow indicator");
     }
 }
 
@@ -194,8 +194,8 @@ fn typing_replaces_selection_no_extra_chars() {
     let cells = draw_cells(&mut input, 10);
     assert_eq!(cells[0].0, 'x');
     // Cell 1 is cursor, rest spaces
-    for i in 2..10 {
-        assert_eq!(cells[i].0, ' ', "cell {i} should be space after replace");
+    for (i, cell) in cells.iter().enumerate().take(10).skip(2) {
+        assert_eq!(cell.0, ' ', "cell {i} should be space after replace");
     }
 }
 

@@ -11,7 +11,7 @@ use super::CsvView;
 use crate::csv_parse::detect_col_types;
 use crate::query::run_query;
 
-const READ_ONLY: &str = "Query results are read-only: :noselect brings the table back";
+const READ_ONLY: &str = "Query results are read-only (:w FILE writes one, :noselect brings the table back)";
 
 impl CsvView {
     /// True while the view shows a query result.

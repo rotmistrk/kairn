@@ -42,7 +42,7 @@ fn confirm_prompt_long_does_not_overflow() {
 
     // Should not crash or corrupt — just check we get here
     let screen = h.screen_text();
-    assert!(screen.len() > 0, "screen should render");
+    assert!(!screen.is_empty(), "screen should render");
 
     // No prompt text in editor area
     let lines: Vec<&str> = screen.lines().collect();

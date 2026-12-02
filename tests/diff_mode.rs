@@ -1,6 +1,6 @@
 //! Tests for :diff / :nodiff editor mode.
 
-use kairn::views::editor::{EditorView, EditorViewDiffExt, EditorViewExt};
+use kairn::views::editor::EditorView;
 use txv_core::event::{KeyCode, KeyMod};
 use txv_core::prelude::*;
 

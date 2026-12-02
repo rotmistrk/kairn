@@ -1,6 +1,6 @@
 //! Tests for goto scroll behavior — target line should be visible with margin.
 
-use kairn::views::editor::{EditorView, EditorViewDiffExt, EditorViewExt};
+use kairn::views::editor::{EditorView, EditorViewExt};
 use txv_core::prelude::*;
 
 fn make_view(lines: usize) -> EditorView {

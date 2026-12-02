@@ -2,6 +2,8 @@
 //! result back from the saved file.
 #![allow(dead_code)]
 
+use std::mem::take;
+
 use txv_core::event::{KeyCode, KeyMod};
 
 use crate::fixtures::keys::{escape, key, keys};
@@ -68,22 +70,21 @@ pub fn saved_table(s: &mut Session) -> Vec<String> {
 
 /// Cells of a table line, trimmed; `\|` stays inside its cell.
 pub fn cells(line: &str) -> Vec<String> {
-    let mut out = vec![String::new()];
-    let mut chars = line.trim().trim_start_matches('|').chars().peekable();
+    let mut done: Vec<String> = Vec::new();
+    let mut cell = String::new();
+    let mut chars = line.trim().trim_start_matches('|').chars();
     while let Some(ch) = chars.next() {
         match ch {
             '\\' => {
-                out.last_mut().map(|c| c.push(ch));
-                if let Some(next) = chars.next() {
-                    out.last_mut().map(|c| c.push(next));
-                }
+                cell.push(ch);
+                cell.extend(chars.next());
             }
-            '|' => out.push(String::new()),
-            _ => out.last_mut().map(|c| c.push(ch)).unwrap_or(()),
+            '|' => done.push(take(&mut cell)),
+            _ => cell.push(ch),
         }
     }
-    if out.last().is_some_and(|c| c.trim().is_empty()) {
-        out.pop();
+    if !cell.trim().is_empty() {
+        done.push(cell);
     }
-    out.into_iter().map(|c| c.trim().to_string()).collect()
+    done.into_iter().map(|c| c.trim().to_string()).collect()
 }

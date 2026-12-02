@@ -40,7 +40,7 @@ fn mx_problems_opens_when_tools_hidden() {
 /// :diff command (via toggle_diff) sets pending_diff and flush_diff processes it.
 #[test]
 fn colon_diff_activates_diff_mode() {
-    use kairn::views::editor::{EditorView, EditorViewDiffExt, EditorViewExt};
+    use kairn::views::editor::EditorViewDiffExt;
     use txv_core::prelude::*;
 
     let mut view = kairn::views::editor::build::from_text("hello\nworld\n");

@@ -76,6 +76,7 @@ pub mod handler_clipboard;
 pub mod handler_close;
 pub mod handler_confirm;
 pub mod handler_context;
+mod handler_csv_export;
 pub(crate) mod handler_deleted_files;
 pub mod handler_diff_view;
 pub mod handler_dired;

@@ -10,7 +10,7 @@ use txv_core::run::Waker;
 fn temp_project_with_todo(items: &[&str]) -> tempfile::TempDir {
     let dir = tempfile::tempdir().unwrap();
     let mut todo = duir_core::TodoFile::new("Todo");
-    todo.items = items.iter().map(|t| duir_core::TodoItem::new(*t)).collect();
+    todo.items = items.iter().map(|t| duir_core::TodoItem::new(t)).collect();
     let content = serde_json::to_string_pretty(&todo).unwrap();
     std::fs::write(dir.path().join(".kairn.todo"), content).unwrap();
     dir

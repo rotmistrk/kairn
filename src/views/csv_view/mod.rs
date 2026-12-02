@@ -2,6 +2,7 @@
 
 mod cell_edit;
 mod draw;
+mod export;
 mod format;
 pub(crate) mod handle;
 mod nav;

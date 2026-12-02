@@ -127,10 +127,8 @@ fn gradient_bg_uses_distinct_rgb_values() {
     for x in divider..w {
         let cell = buf.cell(x, 0);
         if let Color::Rgb(r, g, b) = cell.style().bg() {
-            if r == g && g == b && r > 0x10 && r < 0x80 {
-                if !grays.contains(&r) {
-                    grays.push(r);
-                }
+            if r == g && g == b && r > 0x10 && r < 0x80 && !grays.contains(&r) {
+                grays.push(r);
             }
         }
     }

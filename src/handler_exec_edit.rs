@@ -6,6 +6,7 @@ use txv_core::program::CommandContext;
 use crate::commands::*;
 use crate::desktop::{focus_tab_by_title, next_tab_name, SlotId};
 use crate::handler::{downcast_desktop, AppState};
+use crate::handler_csv_export::export_if_csv;
 use crate::handler_evict::try_insert_tab;
 use crate::handler_git_base::base_change_for;
 use crate::handler_log::open_git_log;
@@ -173,11 +174,22 @@ pub(crate) fn cmd_run(ctx: &mut CommandContext, _state: &mut AppState, _arg: &st
     ctx.sink().push_command(CM_RUN, None);
 }
 
-pub(crate) fn cmd_save(ctx: &mut CommandContext, state: &mut AppState, _arg: &str) {
+pub(crate) fn cmd_save(ctx: &mut CommandContext, state: &mut AppState, arg: &str) {
+    if export_if_csv(ctx, state, arg, false) {
+        return;
+    }
     fire_hooks_for_event(state, &HookEvent::PreSave, "", ctx);
     ctx.sink().push_command(CM_SAVE, None);
     ctx.sink().push_broadcast(CM_FS_CHANGED, None);
     fire_hooks_for_event(state, &HookEvent::FileSave, "", ctx);
+}
+
+/// `:w! FILE` on a CSV table replaces FILE; anything else is a plain save.
+pub(crate) fn cmd_save_force(ctx: &mut CommandContext, state: &mut AppState, arg: &str) {
+    if export_if_csv(ctx, state, arg, true) {
+        return;
+    }
+    cmd_save(ctx, state, "");
 }
 
 pub(crate) fn cmd_shell(ctx: &mut CommandContext, state: &mut AppState, _arg: &str) {

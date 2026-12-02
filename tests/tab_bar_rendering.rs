@@ -187,19 +187,17 @@ fn between_tabs_powercap_has_correct_colors() {
         let cap_cell = &row0[mid_cap];
         // fg should be the left tab's bg (a gray)
         // bg should be the right tab's bg (a darker gray)
-        match (cap_cell.style().fg(), cap_cell.style().bg()) {
-            (Color::Rgb(fr, fg, fb), Color::Rgb(br, bg, bb)) => {
-                assert_eq!(fr, fg, "cap fg should be gray");
-                assert_eq!(fr, fb, "cap fg should be gray");
-                assert_eq!(br, bg, "cap bg should be gray");
-                assert_eq!(br, bb, "cap bg should be gray");
-                // fg (left tab) should be brighter than bg (right tab)
-                assert!(
-                    fr > br,
-                    "cap fg (left tab bg) should be brighter than cap bg (right tab bg): 0x{fr:02x} vs 0x{br:02x}"
-                );
-            }
-            _ => {} // Skip if not RGB (might be active tab transition)
+        // Skipped when not RGB (might be an active tab transition).
+        if let (Color::Rgb(fr, fg, fb), Color::Rgb(br, bg, bb)) = (cap_cell.style().fg(), cap_cell.style().bg()) {
+            assert_eq!(fr, fg, "cap fg should be gray");
+            assert_eq!(fr, fb, "cap fg should be gray");
+            assert_eq!(br, bg, "cap bg should be gray");
+            assert_eq!(br, bb, "cap bg should be gray");
+            // fg (left tab) should be brighter than bg (right tab)
+            assert!(
+                fr > br,
+                "cap fg (left tab bg) should be brighter than cap bg (right tab bg): 0x{fr:02x} vs 0x{br:02x}"
+            );
         }
     }
 }

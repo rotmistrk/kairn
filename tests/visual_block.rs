@@ -1,7 +1,7 @@
 //! Test: visual block mode operations.
 
 use kairn::editor::keymap::EditorMode;
-use kairn::views::editor::{EditorView, EditorViewDiffExt, EditorViewExt};
+use kairn::views::editor::EditorView;
 use txv_core::prelude::*;
 
 fn inject_keys(view: &mut EditorView, keys: &[KeyEvent]) {

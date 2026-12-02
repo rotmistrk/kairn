@@ -23,7 +23,7 @@ pub fn staff_row(i: usize) -> Vec<String> {
         (40_000 + (i * 137 % 50) * 1000).to_string(),
         (20 + i % 40).to_string(),
         format!("2021-{:02}-{:02}", 1 + i % 12, 1 + i % 28),
-        if i % 7 == 0 {
+        if i.is_multiple_of(7) {
             String::new()
         } else {
             format!("note {i}")

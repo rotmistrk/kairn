@@ -37,23 +37,26 @@ fn restore(csv: &mut CsvView) -> String {
     }
 }
 
+/// The CSV view in the focused panel, if that is what is shown there.
+pub(crate) fn focused_csv<'a>(ctx: &'a mut CommandContext) -> Option<&'a mut CsvView> {
+    let desktop = downcast_desktop(ctx.desktop_mut())?;
+    let slot = desktop.focused_panel();
+    desktop
+        .panel_mut(slot)
+        .and_then(|p| p.active_view_mut())
+        .and_then(|v| v.as_any_mut())
+        .and_then(|a| a.downcast_mut::<CsvView>())
+}
+
 /// Run `f` on the focused panel's CSV view.
 fn with_csv(
     ctx: &mut CommandContext,
     f: impl FnOnce(&mut CsvView) -> Result<String, String>,
 ) -> Result<String, String> {
-    let desktop = downcast_desktop(ctx.desktop_mut()).ok_or(NOT_CSV)?;
-    let slot = desktop.focused_panel();
-    let csv = desktop
-        .panel_mut(slot)
-        .and_then(|p| p.active_view_mut())
-        .and_then(|v| v.as_any_mut())
-        .and_then(|a| a.downcast_mut::<CsvView>())
-        .ok_or(NOT_CSV)?;
-    f(csv)
+    f(focused_csv(ctx).ok_or(NOT_CSV)?)
 }
 
-fn report(ctx: &mut CommandContext, origin: &'static str, result: Result<String, String>) {
+pub(crate) fn report(ctx: &mut CommandContext, origin: &'static str, result: Result<String, String>) {
     let msg = match result {
         Ok(text) => Message::info(origin, text),
         Err(e) => Message::error(origin, e),

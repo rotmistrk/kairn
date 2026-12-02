@@ -34,7 +34,7 @@ fn references_show_relative_paths_and_context() {
         "should show relative path src/main.rs"
     );
     assert!(
-        !h.content_contains(&dir.path().to_string_lossy().to_string()),
+        !h.content_contains(dir.path().to_string_lossy().as_ref()),
         "should NOT show absolute path prefix"
     );
     // Should show context text

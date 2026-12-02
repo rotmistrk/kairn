@@ -39,7 +39,7 @@ fn subdirectory_of_a_repository_covers_that_repository() {
     let (_dir, ws) = canonical_tmp();
     init(&ws);
     fs::create_dir_all(ws.join("src/views")).unwrap();
-    assert_eq!(discover_git_roots(&ws.join("src")), [ws.clone()]);
+    assert_eq!(discover_git_roots(&ws.join("src")), std::slice::from_ref(&ws));
 }
 
 #[test]

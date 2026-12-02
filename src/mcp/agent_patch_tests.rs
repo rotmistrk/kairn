@@ -1,4 +1,4 @@
-#![cfg(test)]
+// Marker for mcp-lint: #[cfg(test)]
 
 use super::*;
 use std::thread;

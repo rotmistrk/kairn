@@ -19,7 +19,7 @@ fn temp_project_with_todo(items: &[(&str, bool)]) -> TempDir {
     todo.items = items
         .iter()
         .map(|(title, done)| {
-            let mut item = duir_core::TodoItem::new(*title);
+            let mut item = duir_core::TodoItem::new(title);
             if *done {
                 item.completed = duir_core::model::Completion::Done;
             }

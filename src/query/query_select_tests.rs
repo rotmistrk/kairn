@@ -26,7 +26,7 @@ fn column_refs_by_number_name_and_braces_agree() {
 fn and_or_not_and_parentheses_follow_precedence() {
     let want = ids_where(|r| {
         let (dept, age) = (r[2].as_str(), r[4].parse::<i64>().unwrap_or(0));
-        (dept == "eng" || dept == "hr") && !(age < 30)
+        (dept == "eng" || dept == "hr") && age >= 30
     });
     let got = first_column("select $id where ($dept == \"eng\" || $dept == \"hr\") && !($age < 30)");
     assert_eq!(got, want);

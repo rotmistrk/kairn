@@ -5,7 +5,7 @@ use kairn::session;
 use kairn::session::schema::{EditorTabState, SessionState, SESSION_VERSION};
 use kairn::settings::EditorSettings;
 use kairn::slots::{LayoutMode, SlotId};
-use kairn::views::editor::{EditorView, EditorViewDiffExt, EditorViewExt};
+use kairn::views::editor::EditorViewExt;
 
 #[test]
 fn save_and_load_session_roundtrip() {

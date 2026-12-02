@@ -50,5 +50,8 @@ fn pressing_b_in_log_does_not_hang() {
     h.run_cycles(60);
 
     // If we get here, no hang. Verify something rendered.
-    assert!(h.screen_text().len() > 0, "screen should have content after pressing b");
+    assert!(
+        !h.screen_text().is_empty(),
+        "screen should have content after pressing b"
+    );
 }

@@ -239,7 +239,11 @@ error.
 Done: the behavioral tests below are in `tests/csv_select_more.rs`
 (group by, ranges, first/last/any, substitution, headerless table, dates,
 limit 0 and empty results, quoting, a 12,000-row result, the message
-ring). Still open: query history and exporting a result.
+ring). Query history is the command line's own history (Up/Down), tested in
+`tests/csv_select_export.rs`. Exporting: `:w FILE` writes the shown table or
+result to FILE (`:w! FILE` replaces an existing file; `.tsv` tabs, `.csv`
+commas). Plain `:w` on a result stays refused. `:w NAME` on a text editor
+tab still ignores NAME (known, not changed).
 
 Gaps found when auditing the test matrix against the implementation.
 

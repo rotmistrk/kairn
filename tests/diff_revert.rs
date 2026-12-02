@@ -1,7 +1,7 @@
 //! Tests for diff revert hunk feature (R hotkey / :revert).
 
 use kairn::views::editor::diff_model::{DiffLine, DiffState};
-use kairn::views::editor::{EditorView, EditorViewDiffExt, EditorViewExt};
+use kairn::views::editor::EditorViewDiffExt;
 use txv_core::event::{KeyCode, KeyEvent, KeyMod};
 use txv_core::prelude::*;
 

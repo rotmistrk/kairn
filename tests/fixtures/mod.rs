@@ -115,7 +115,7 @@ pub fn markdown_doc(rel: &str, lines: usize) -> String {
 }
 
 pub fn csv_table(rows: usize) -> String {
-    let mut out = format!("id,name,email,age,score\n");
+    let mut out = "id,name,email,age,score\n".to_string();
     for i in 1..=rows {
         out.push_str(&format!(
             "{i},user{i},user{i}@example.com,{},{}\n",

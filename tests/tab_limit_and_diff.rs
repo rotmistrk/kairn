@@ -39,7 +39,6 @@ fn tab_count_never_exceeds_max() {
 /// Verify that session restore respects tab limit.
 #[test]
 fn session_restore_respects_tab_limit() {
-    use kairn::session::schema::SessionState;
     use std::fs;
     // Create a project with a saved session of 15 tabs
     let files: Vec<(String, String)> = (0..15)

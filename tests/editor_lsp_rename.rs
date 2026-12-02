@@ -64,5 +64,5 @@ fn gr_on_empty_file_no_crash() {
     h.run_cycles(3);
 
     // Should not crash
-    assert!(h.screen_text().len() > 0);
+    assert!(!h.screen_text().is_empty());
 }

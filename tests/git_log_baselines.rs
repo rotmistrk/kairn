@@ -118,7 +118,7 @@ fn wait_for_screen(h: &mut TestHarness, text: &str) {
 
 /// Open the Log tab zoomed and wait until it shows `status`.
 fn open_log(h: &mut TestHarness, arg: &str, status: &str) {
-    mx(h, &format!("log {arg}").trim().to_string());
+    mx(h, format!("log {arg}").trim());
     h.inject_key(KeyCode::F(5), KeyMod::default());
     h.run_cycles(2);
     wait_for_screen(h, status);

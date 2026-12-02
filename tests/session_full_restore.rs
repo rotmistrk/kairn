@@ -7,7 +7,7 @@ use kairn::session;
 use kairn::session::schema::SESSION_VERSION;
 use kairn::settings::EditorSettings;
 use kairn::slots::SlotId;
-use kairn::views::editor::{EditorView, EditorViewDiffExt, EditorViewExt};
+use kairn::views::editor::EditorViewExt;
 
 #[test]
 fn session_save_restore_preserves_cursor_positions() {

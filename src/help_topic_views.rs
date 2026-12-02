@@ -102,6 +102,7 @@ pub(crate) fn help_csv_body() -> &'static str {
   u / Ctrl-R      Undo / redo (also :undo / :redo)
   :w              Save (also :save / :write)
   :               Command mode
+  :w FILE         Write the table (or a query result) to another file
   :select QUERY   Query the table (:help select); :noselect to return
 
 Leading # lines (title, export notes) are not rows and are saved as

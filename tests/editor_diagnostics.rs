@@ -1,7 +1,7 @@
 //! Test: editor diagnostic underline rendering.
 
 use kairn::lsp::diagnostics::{Diagnostic, Severity};
-use kairn::views::editor::{EditorView, EditorViewDiffExt, EditorViewExt};
+use kairn::views::editor::EditorViewExt;
 use txv_core::event::Event;
 use txv_core::prelude::*;
 

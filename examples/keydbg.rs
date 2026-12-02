@@ -7,15 +7,12 @@ fn main() {
     println!("Press keys (Ctrl-C to quit):\r");
     loop {
         if event::poll(std::time::Duration::from_millis(100)).unwrap() {
-            match event::read().unwrap() {
-                event::Event::Key(k) => {
-                    print!("  {:?}\r\n", k);
-                    std::io::stdout().flush().unwrap();
-                    if k.code == event::KeyCode::Char('c') && k.modifiers.contains(event::KeyModifiers::CONTROL) {
-                        break;
-                    }
+            if let event::Event::Key(k) = event::read().unwrap() {
+                print!("  {:?}\r\n", k);
+                std::io::stdout().flush().unwrap();
+                if k.code == event::KeyCode::Char('c') && k.modifiers.contains(event::KeyModifiers::CONTROL) {
+                    break;
                 }
-                _ => {}
             }
         }
     }
