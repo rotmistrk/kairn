@@ -236,6 +236,11 @@ error.
 
 ## Missing tasks (2025-11-29)
 
+Done: the behavioral tests below are in `tests/csv_select_more.rs`
+(group by, ranges, first/last/any, substitution, headerless table, dates,
+limit 0 and empty results, quoting, a 12,000-row result, the message
+ring). Still open: query history and exporting a result.
+
 Gaps found when auditing the test matrix against the implementation.
 
 Behavioral tests to add (`tests/csv_select*.rs`, on a real export of
