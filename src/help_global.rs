@@ -1,6 +1,7 @@
 //! Help text: global, tree, terminal, git, todo, commands, and scripting.
 
 use crate::help_global_extra;
+use crate::help_topic_views::help_csv_body;
 
 /// Generate help text for global keys, panels, commands, and scripting.
 pub fn help_global() -> String {
@@ -136,25 +137,9 @@ fn help_todo_terminal() -> &'static str {
 
 fn help_views() -> String {
     let mut s = String::new();
-    s.push_str(help_csv_view());
+    s.push_str(help_csv_body());
     s.push_str(help_structured_view());
     s
-}
-
-fn help_csv_view() -> &'static str {
-    "\
-─── CSV/TSV Table View ──────────────────────────
-  j/k ↓/↑  Move row  | h/l ←/→  Move column
-  g/G  First/last row | 0/$  First/last column
-  Enter  Edit cell | s  Sort column (asc/desc toggle)
-  f  Filter column | F  Clear filter | Ctrl-F  Clear all
-  a  Add row | d  Delete (confirm) | v  Visual select
-  Shift+↓/↑  Extend visual | y  Yank | p  Paste
-  u  Undo | Ctrl-R  Redo | Esc  Cancel visual | :  Command mode
-  :select QUERY  Query (:help select) | :noselect  Back
-  :w  Save | Leading # lines are kept; #id,name,... names the columns
-
-"
 }
 
 fn help_structured_view() -> &'static str {

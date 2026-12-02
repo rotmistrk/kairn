@@ -82,10 +82,12 @@ See also:
     .to_string()
 }
 
-pub(crate) fn help_csv() -> String {
+/// The CSV/TSV table view's keys and notes, without the "See also" footer
+/// (the overview and the global help both include this text).
+pub(crate) fn help_csv_body() -> &'static str {
     "\
 ─── CSV/TSV Table View ────────────────────────
-  h/j/k/l         Navigate cells
+  h/j/k/l ←↓↑→    Navigate cells
   g / G           First / last row
   0 / $           First / last column
   Enter           Edit cell
@@ -95,21 +97,30 @@ pub(crate) fn help_csv() -> String {
   Ctrl-F          Clear all filters
   a               Add row
   d               Delete row (confirm)
-  v               Visual select
+  v               Visual select (Shift+↓/↑ extends, Esc cancels)
   y / p           Yank / paste
   u / Ctrl-R      Undo / redo (also :undo / :redo)
   :w              Save (also :save / :write)
+  :               Command mode
   :select QUERY   Query the table (:help select); :noselect to return
 
 Leading # lines (title, export notes) are not rows and are saved as
 they were. A # line with one name per column, like #id,name,salary,
 is the header row, whether it comes before or after the comments.
 
+"
+}
+
+pub(crate) fn help_csv() -> String {
+    let mut s = help_csv_body().to_string();
+    s.push_str(
+        "\
 See also:
   → :help keys        All key bindings
   → :help             Back to overview
-"
-    .to_string()
+",
+    );
+    s
 }
 
 pub(crate) fn help_struct() -> String {
