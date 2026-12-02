@@ -143,7 +143,8 @@ fn paint_ctx(editor: &Editor, line: usize, cursor: &CursorRender, x_off: usize, 
     };
     let ctx = PaintCtx::new(TableStyles::from_palette(cursor_style), Frame::detect())
         .with_window(x_off, avail)
-        .with_selected(in_visual_selection(editor, line));
+        .with_selected(in_visual_selection(editor, line))
+        .with_chars(stream_selection(editor, line));
     if line != editor.cursor_line() {
         return ctx;
     }
@@ -153,6 +154,21 @@ fn paint_ctx(editor: &Editor, line: usize, cursor: &CursorRender, x_off: usize, 
         CursorRender::Hardware => ctx.with_cursor(CursorPaint::Hardware(col)),
         CursorRender::None => ctx,
     }
+}
+
+/// The characters of a stream (`v`) selection on `line`: first and last
+/// file column. A selection in a table stays inside one cell, so it is on
+/// one line; anything else is not painted here.
+fn stream_selection(editor: &Editor, line: usize) -> Option<(usize, usize)> {
+    if editor.mode() != EditorMode::Visual {
+        return None;
+    }
+    let (anchor_line, anchor_col) = editor.visual_anchor()?;
+    let (cursor_line, cursor_col) = (editor.cursor_line(), editor.cursor_col());
+    if anchor_line != line || cursor_line != line {
+        return None;
+    }
+    Some((anchor_col.min(cursor_col), anchor_col.max(cursor_col)))
 }
 
 /// True when `line` is inside a line-wise (`V`) selection. A stream (`v`)

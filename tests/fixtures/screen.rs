@@ -109,3 +109,27 @@ pub fn cursor_pos(h: &TestHarness) -> (usize, usize) {
         })
         .unwrap_or((0, 0))
 }
+
+/// The characters drawn on the selection background, one string per screen
+/// row. The character under a software cursor has the cursor's style, so it
+/// is not among them.
+pub fn selected_text(h: &TestHarness) -> Vec<String> {
+    use txv_core::palette::{palette, StyleId};
+    let Some(buf) = h.backend.buffer() else {
+        return Vec::new();
+    };
+    let bg = palette().style(StyleId::VisualSelection).bg();
+    let mut rows = Vec::new();
+    // Row 0 is the tab bar, which uses the same background for its title.
+    for y in 1..buf.height() {
+        let row: String = (0..buf.width())
+            .map(|x| buf.cell(x, y))
+            .filter(|c| c.style().bg() == bg && c.width() > 0)
+            .map(|c| c.ch())
+            .collect();
+        if !row.trim().is_empty() {
+            rows.push(row.trim().to_string());
+        }
+    }
+    rows
+}

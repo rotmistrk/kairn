@@ -16,8 +16,10 @@ Implemented and tested (`tests/md_table_edit_motion.rs`, `_rows.rs`,
 Decisions: typing `|` at the end of a row that has no closing pipe is
 text (so `| apples | 3 |` can be typed); Enter in the last row no longer
 adds an aligned empty row (it opens a line, like `o`).
-Not done: the `v` selection is not painted inside the cell (only the
-cursor shows); a column selection is painted, a row selection (`V`) too.
+Painting (`tests/md_table_select_paint.rs`): `v` paints only the selected
+characters of the cell, on every screen row the cell wraps over; `V` paints
+the whole rows, Ctrl-V the whole columns. The character under the cursor
+shows in the cursor's style.
 
 ## Navigation (insert and normal mode)
 

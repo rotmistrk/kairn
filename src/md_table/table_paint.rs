@@ -31,6 +31,8 @@ pub struct PaintCtx {
     merge_before: Option<usize>,
     /// Columns drawn as selected (first, last).
     columns: Option<(usize, usize)>,
+    /// File columns of this line drawn as selected (first, last).
+    chars: Option<(usize, usize)>,
     x_off: usize,
     avail: usize,
 }
@@ -44,6 +46,7 @@ impl PaintCtx {
             selected: false,
             merge_before: None,
             columns: None,
+            chars: None,
             x_off: 0,
             avail: usize::MAX,
         }
@@ -64,6 +67,12 @@ impl PaintCtx {
             merge_before: col,
             ..self
         }
+    }
+
+    /// Draw the characters at file columns `first..=last` of this line as
+    /// selected, wherever their cell wraps them.
+    pub fn with_chars(self, chars: Option<(usize, usize)>) -> Self {
+        Self { chars, ..self }
     }
 
     /// Draw columns `first..=last` as selected.
@@ -94,6 +103,9 @@ pub fn paint_line(layout: &TableLayout, idx: usize, ctx: &PaintCtx) -> LineLayou
     let (glyphs, first) = line_rows(layout, idx, ctx.frame, ctx.merge_before);
     let band = ctx.columns.map(|(first, last)| column_band(layout, first, last));
     let mut rows: Vec<Vec<LayoutCell>> = glyphs.iter().map(|row| styled(row, ctx, band)).collect();
+    if let Some((from, to)) = ctx.chars {
+        paint_chars(&mut rows, layout, idx, first, (from, to), ctx.styles.selected());
+    }
     let at = cursor_at(layout, idx, first, ctx.cursor);
     if let (Some((row, x)), CursorPaint::Software(_)) = (at, ctx.cursor) {
         if let Some(r) = rows.get_mut(row) {
@@ -143,6 +155,23 @@ fn cursor_at(layout: &TableLayout, idx: usize, first_cells: usize, cursor: Curso
     };
     let (row, x) = layout.locate(idx, col);
     Some((first_cells + row, x))
+}
+
+/// Restyle the characters at file columns `from..=to` of table line `idx`.
+fn paint_chars(
+    rows: &mut [Vec<LayoutCell>],
+    layout: &TableLayout,
+    idx: usize,
+    first_cells: usize,
+    (from, to): (usize, usize),
+    style: Style,
+) {
+    for col in from..=to {
+        let (row, x) = layout.locate(idx, col);
+        if let Some(r) = rows.get_mut(first_cells + row) {
+            restyle(r, x, style);
+        }
+    }
 }
 
 /// Give the character at display column `x` another style.
