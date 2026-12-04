@@ -6,8 +6,8 @@ use txv_core::program::CommandContext;
 use txv_widgets::PtyTerminal;
 
 use crate::app_state::AppState;
+use crate::commands::CM_PEEK;
 use crate::handler::downcast_desktop;
-use crate::suspend::peek_screen;
 
 /// Turn scroll mode on or off in the focused terminal tab.
 pub(crate) fn toggle_terminal_scroll(ctx: &mut CommandContext, state: &mut AppState) {
@@ -39,7 +39,9 @@ pub(crate) fn cmd_scroll(ctx: &mut CommandContext, state: &mut AppState, _arg: &
     toggle_terminal_scroll(ctx, state);
 }
 
-/// M-x `peek`: show the terminal under kairn until a key is pressed.
-pub(crate) fn cmd_peek(_ctx: &mut CommandContext, _state: &mut AppState, _arg: &str) {
-    peek_screen();
+/// M-x `peek`: show the terminal under kairn until a key is pressed. It
+/// queues CM_PEEK like the key does; the wait for a key happens there, not
+/// inside the command dispatch (which tests run for every command).
+pub(crate) fn cmd_peek(ctx: &mut CommandContext, _state: &mut AppState, _arg: &str) {
+    ctx.sink().push_command(CM_PEEK, None);
 }

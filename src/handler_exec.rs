@@ -209,4 +209,25 @@ mod tests {
         });
         assert!(!produced_unknown, "':help' should be recognized after stripping colon");
     }
+
+    /// No command may wait inside the dispatch: `peek` (which waits for a
+    /// key on the terminal) only queues CM_PEEK. Run in a real terminal, a
+    /// blocking `peek` made dispatch_table_all_recognized hang.
+    #[test]
+    fn peek_queues_the_peek_command_instead_of_waiting() {
+        let dir = std::env::temp_dir();
+        let (mut program, sink, mut state) = setup_test_program(&dir);
+        sink.push_command(CM_EXECUTE_COMMAND, Some(Box::new("peek".to_string())));
+        let mut peeked = false;
+        program.run_cycles(
+            &mut txv_core::prelude::MockBackend::new(80, 24),
+            &mut |ctx| match ctx.command() {
+                CM_EXECUTE_COMMAND => handle_execute_command(ctx, &mut state),
+                crate::commands::CM_PEEK => peeked = true,
+                _ => {}
+            },
+            2,
+        );
+        assert!(peeked, "peek queued CM_PEEK");
+    }
 }

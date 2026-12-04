@@ -1,0 +1,119 @@
+# Key bindings that are data, configurable on the fly
+
+Requested 2025-12-03. Status: design, not started.
+
+## Why
+
+`keymap bind` / `keymap unbind` were documented in `doc/tcl-reference.md`
+and did nothing: the script queued the request and the handler dropped it.
+That must not be possible. Today keys live in many places, each its own
+way:
+
+- status bar: `KeyLabelView(key, command)` slots, prefix menus
+  (`ModalKey`, e.g. `M-f` file ops, `C-w` split), and groups shown only for
+  one view (`FocusGatedGroup`); some keys come from `keys.*` settings, most
+  are literals in `status/keys.rs`;
+- the workspace: `WorkspaceKeymap` (txv), partly set by kairn, "not
+  configurable" for the rest;
+- every view: a `match key.code()` in its handler (about 25 kairn views,
+  15 txv widgets), and the vim editor's keymap in txv-edit;
+- `git.*` keys: a settings struct for the git panel.
+
+A setting that the handler does not read is silently ignored, and a help
+text cannot know what a view really does.
+
+## Design
+
+### One type: `KeyBindings`
+
+In txv-core. A table from key sequences to action names:
+
+- `bind(keys, action) -> Result<(), BindError>`: `keys` is a sequence
+  (`g g`, `C-w s`), `action` must be one of the owner's actions; unknown
+  keys or actions are errors, never ignored;
+- `unbind(keys) -> Result<…>`, `lookup(key) -> Lookup { Action, Prefix,
+  None }` (prefixes make multi-key sequences work), `entries()` for help.
+
+### Views own actions, not keys
+
+Each bindable view class declares its actions (name, description) and
+defaults, and dispatches keys only through its `KeyBindings`:
+
+```rust
+trait KeyBound {
+    fn class() -> &'static str;               // "csv", "tree", "editor.normal", …
+    fn actions() -> &'static [ActionMeta];    // name + description
+    fn default_bindings() -> KeyBindings;
+    fn run_action(&mut self, action: &str, count: usize) -> HandleResult;
+}
+```
+
+`handle(Key)` looks the key up and calls `run_action`; there is no other
+path from a key to behavior. That is what makes "configured but ignored"
+impossible: a binding is either rejected with an error or it is what the
+view runs. Typed keys that are not bound (text input, a terminal) stay
+input.
+
+### A registry, shared, changed live
+
+`BindingRegistry` (kairn app state) holds one `KeyBindings` per class
+behind a shared handle; every view of the class reads it on each key, so
+a change applies at once, without a restart. Classes:
+
+- `global`: what the status bar handles today (F-keys, `C-q`, tabs,
+  panels, `keys.scroll`, …) and the workspace keys;
+- one per view: `tree`, `csv`, `struct`, `todo`, `git`, `log`, `results`,
+  `problems`, `messages`, `help`, `terminal`, …;
+- vim modes: `editor.normal`, `editor.visual`, `editor.insert`,
+  `editor.command`, plus `md-table` (rendered tables);
+- prefix menus are bindings to a sequence (`global: M-f n` → `new-file`).
+
+Later, a view path (`tools/Shell:0`) can override its class.
+
+### Commands (Tcl)
+
+```
+keymap bind   <class> <keys> <action>   ;# error if class/keys/action unknown
+keymap unbind <class> <keys>
+keymap list   <class>                   ;# current bindings
+keymap actions <class>                  ;# what can be bound, with help text
+keymap classes
+```
+
+Errors are Tcl errors: shown in the status bar and message ring from
+M-x, and reported with file and line from `init.tcl`. The `keys.*`
+settings stay as shorthands that do `keymap bind global …`.
+
+### Help comes from the tables
+
+`:help keys` and each view's help page list the live bindings of their
+class (`entries()` + action descriptions), so a rebinding shows up in the
+help at once.
+
+### Documentation is checked
+
+- `doc/example-init.tcl` with every example uncommented loads with no
+  error and no warning (test).
+- every `keymap …` example in `doc/tcl-reference.md` runs (test).
+- every key named in the help pages exists in the default tables (test).
+
+## Phases
+
+1. txv-core `KeyBindings` (+ sequences, errors), kairn registry, Tcl
+   `keymap` commands, help from tables, doc tests; class `global` (status
+   bar + workspace keys) and two views (`csv`, `tree`) fully table-driven.
+2. The other kairn views and txv widgets they use.
+3. The vim editor (txv-edit keymap: modes, counts, operators + motions,
+   `g`/`z`/`[` prefixes) and `md-table`.
+4. Status bar layout as configuration (menus, submenus, items).
+
+Each phase: behavioral tests that bind from M-x and from `init.tcl`,
+press the key, and check the effect; unbind and check it is gone; bad
+class/key/action give an error.
+
+## Open questions
+
+- Key syntax: keep `ctrl+x` (tcl-reference) or `C-x` / `Ctrl-x` (the
+  `keys.*` settings)? Proposal: accept all three, print `C-x`.
+- Can a binding run a Tcl script (`keymap bind global C-q { … }`), or
+  only actions? Proposal: actions, plus `tcl:<proc name>` to call a proc.
