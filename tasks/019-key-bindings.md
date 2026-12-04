@@ -111,9 +111,22 @@ Each phase: behavioral tests that bind from M-x and from `init.tcl`,
 press the key, and check the effect; unbind and check it is gone; bad
 class/key/action give an error.
 
-## Open questions
+## Decisions (2025-12-04)
 
-- Key syntax: keep `ctrl+x` (tcl-reference) or `C-x` / `Ctrl-x` (the
-  `keys.*` settings)? Proposal: accept all three, print `C-x`.
-- Can a binding run a Tcl script (`keymap bind global C-q { … }`), or
-  only actions? Proposal: actions, plus `tcl:<proc name>` to call a proc.
+- Key syntax: `ctrl+x`, `C-x` and `Ctrl-x` (any case, `alt`/`M-`,
+  `shift`/`S-`) are all accepted; help and `keymap list` print `C-x`.
+- A binding runs a command line, resolved like M-x: kairn commands first,
+  then Tcl. No `tcl:` prefix. A body in braces is a Tcl script, so
+  view-specific scripts work, e.g. an electric pair in the editor:
+  `keymap bind editor.insert ( { editor insert "()"; editor move left }`.
+- `keymap bind -tcl <class> <keys> <name>` prefers the Tcl proc `name`
+  when a kairn command has the same name.
+- Shadowing is reported, never silent:
+  - `proc` with the name of a kairn M-x command: warning (M-x keeps
+    running the kairn command; use `-tcl` or another name);
+  - `proc` with the name of a Tcl builtin (`proc set …`): warning (as in
+    Tcl, the proc replaces the builtin).
+- Errors in `init.tcl` never stop kairn from starting. Each error or
+  warning goes to the status bar, the message ring and the Problems
+  window (file and line, so Enter opens `init.tcl` there).
+
