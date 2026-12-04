@@ -72,7 +72,7 @@ pub fn build_workspace(root_dir: &Path, git_keys: GitKeys) -> TiledWorkspace {
 /// Build the workspace with the initial shell configured from `settings`
 /// (`terminal.cursor-area`, scrollback size).
 pub fn build_workspace_for(root_dir: &Path, settings: &AppSettings) -> TiledWorkspace {
-    let term = new_shell_terminal_with_config(&TermSettings::from_settings(settings));
+    let term = new_shell_terminal_with_config(&TermSettings::shell(settings));
     build_workspace_with_terminal(root_dir, settings.git_keys().clone(), term)
 }
 

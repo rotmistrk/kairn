@@ -6,6 +6,7 @@ use std::thread::sleep;
 use std::time::{Duration, Instant};
 
 use kairn::slots::{insert_tab, SlotId};
+use kairn::term_settings::TermSettings;
 use txv_core::event::{KeyCode, KeyMod};
 use txv_widgets::{PageKeys, PtyTerminal};
 
@@ -23,10 +24,24 @@ pub fn build_log_script(lines: usize) -> String {
 /// Open a terminal tab in the tools panel running `script`, focus it and
 /// zoom it, and wait until `ready` is on screen.
 pub fn open_terminal(h: &mut TestHarness, cwd: &Path, script: &str, cursor_area: u16, ready: &str) {
-    let mut term =
-        PtyTerminal::spawn_command("sh", &["-c", script], cwd, 100, 30).unwrap_or_else(|e| panic!("spawn sh: {e}"));
+    let mut term = spawn(cwd, script);
     term.set_cursor_area_lines(cursor_area);
     term.set_page_keys(PageKeys::App);
+    show(h, term, ready);
+}
+
+/// Like [`open_terminal`], set up the way kairn sets up its tabs.
+pub fn open_terminal_with(h: &mut TestHarness, cwd: &Path, script: &str, settings: &TermSettings, ready: &str) {
+    let mut term = spawn(cwd, script);
+    settings.apply(&mut term);
+    show(h, term, ready);
+}
+
+fn spawn(cwd: &Path, script: &str) -> PtyTerminal {
+    PtyTerminal::spawn_command("sh", &["-c", script], cwd, 100, 30).unwrap_or_else(|e| panic!("spawn sh: {e}"))
+}
+
+fn show(h: &mut TestHarness, term: PtyTerminal, ready: &str) {
     insert_tab(desktop(h), SlotId::Tools, "Build", Box::new(term));
     h.inject_key(KeyCode::F(4), KeyMod::default());
     h.run_cycles(2);

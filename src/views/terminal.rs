@@ -16,7 +16,7 @@ use crate::term_settings::TermSettings;
 
 /// Create a shell terminal with the default settings.
 pub fn new_shell_terminal() -> Box<dyn View> {
-    new_shell_terminal_with_config(&TermSettings::from_settings(&AppSettings::default()))
+    new_shell_terminal_with_config(&TermSettings::shell(&AppSettings::default()))
 }
 
 /// Create a shell terminal with these settings.
@@ -38,12 +38,15 @@ pub fn new_shell_terminal_with_config(settings: &TermSettings) -> Box<dyn View> 
 }
 
 /// Create a shell terminal that runs a specific command.
-pub fn new_shell_with_command(cmd: &str, cwd: &Path) -> Box<dyn View> {
+pub fn new_shell_with_command(cmd: &str, cwd: &Path, settings: &TermSettings) -> Box<dyn View> {
     if env::var("KAIRN_TEST").is_ok() {
         return Box::new(FallbackTerminal::new("Run"));
     }
     match TerminalView::spawn_command("sh", &["-c", cmd], cwd, 80, 24) {
-        Ok(term) => Box::new(term),
+        Ok(mut term) => {
+            settings.apply(&mut term);
+            Box::new(term)
+        }
         Err(e) => {
             log::error!("Failed to run command '{}': {}", cmd, e);
             Box::new(FallbackTerminal::with_error("Run (failed)", format!("{e}")))

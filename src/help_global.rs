@@ -133,7 +133,10 @@ fn help_todo_terminal() -> &'static str {
     Up/Down a line, PgUp/PgDn a page, Home/End oldest/newest, Esc leaves
     Split view (terminal.cursor-area > 0): typing goes to the program
     Full view (cursor-area 0): typing leaves scroll mode
-  PgUp / PgDn    Go to the program (terminal.pageup scroll: scroll back)
+  PgUp / PgDn    Go to the program (terminal.pageup scroll: scroll back);
+                 always to a full-screen program (vim, less)
+  Full-screen programs get their own screen: terminal.alt-screen,
+    kiro.alt-screen, run.alt-screen (on by default)
   (all other keys pass through to the shell/kiro)
   M-x peek       Show the terminal under kairn (keys.peek; no default key)
 "

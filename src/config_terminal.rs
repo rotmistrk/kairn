@@ -3,7 +3,7 @@
 use rusticle::interpreter::Interpreter;
 use txv_widgets::PageKeys;
 
-use crate::settings::AppSettings;
+use crate::settings::{AltScreenSettings, AppSettings};
 
 /// Read the terminal settings set by the config script.
 pub(crate) fn extract_terminal_settings(interp: &Interpreter, settings: &mut AppSettings) {
@@ -24,6 +24,11 @@ pub(crate) fn extract_terminal_settings(interp: &Interpreter, settings: &mut App
             other => log::warn!("config: terminal.pageup must be 'app' or 'scroll', got '{other}'; using the default"),
         }
     }
+    settings.alt_screen = AltScreenSettings::new(
+        flag(interp, "terminal.alt-screen", settings.alt_screen.shell()),
+        flag(interp, "kiro.alt-screen", settings.alt_screen.kiro()),
+        flag(interp, "run.alt-screen", settings.alt_screen.run()),
+    );
     if let Some(val) = interp.get_var("terminal.idle-timeout") {
         if let Ok(n) = val.as_int() {
             settings.terminal_idle_timeout = n as u64;
@@ -34,6 +39,24 @@ pub(crate) fn extract_terminal_settings(interp: &Interpreter, settings: &mut App
     }
     if let Some(val) = interp.get_var("editor.close-on-delete") {
         settings.close_tab_on_delete = val.as_str() == "true" || val.as_str() == "1";
+    }
+}
+
+/// The on/off value of `var`, or `current` when it is unset or not a
+/// boolean (reported at WARN).
+fn flag(interp: &Interpreter, var: &str, current: bool) -> bool {
+    let Some(val) = interp.get_var(var) else {
+        return current;
+    };
+    match val.as_bool() {
+        Ok(b) => b,
+        Err(_) => {
+            log::warn!(
+                "config: {var} must be on or off, got '{}'; using the default",
+                val.as_str()
+            );
+            current
+        }
     }
 }
 

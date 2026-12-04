@@ -4,6 +4,7 @@ use std::time::Duration;
 
 use txv_widgets::PageKeys;
 
+pub use crate::alt_screen_settings::AltScreenSettings;
 pub use crate::autosave_settings::AutosaveSettings;
 pub use crate::editor_settings::{CursorStyle, EditorSettings};
 pub use crate::git_keys::GitKeys;
@@ -20,6 +21,8 @@ pub struct AppSettings {
     pub(crate) cursor_area_lines: u16,
     /// What PgUp/PgDn do in a terminal outside scroll mode (`terminal.pageup`).
     pub(crate) terminal_page_keys: PageKeys,
+    /// Alternate screen per kind of terminal tab (`*.alt-screen`).
+    pub(crate) alt_screen: AltScreenSettings,
     pub(crate) max_tabs: u16,
     pub(crate) theme_mode: String,
     pub(crate) theme_syntax_dark: String,
@@ -61,6 +64,7 @@ impl Default for AppSettings {
             scrollback_lines: 2000,
             cursor_area_lines: 3,
             terminal_page_keys: PageKeys::App,
+            alt_screen: AltScreenSettings::default(),
             max_tabs: 10,
             theme_mode: "auto".to_string(),
             theme_syntax_dark: "base16-eighties.dark".to_string(),
@@ -215,6 +219,12 @@ impl AppSettings {
     }
     pub fn scrollback_lines(&self) -> u16 {
         self.scrollback_lines
+    }
+    pub fn alt_screen(&self) -> AltScreenSettings {
+        self.alt_screen
+    }
+    pub fn set_alt_screen(&mut self, v: AltScreenSettings) {
+        self.alt_screen = v;
     }
     pub fn terminal_page_keys(&self) -> PageKeys {
         self.terminal_page_keys

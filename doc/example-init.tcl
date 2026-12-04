@@ -65,6 +65,13 @@ set terminal.scrollback 2000
 # set terminal.idle-timeout 3
 # Auto-close shell tabs when the shell process exits (default: true)
 # set terminal.auto-close-on-exit true
+# Full-screen programs (vim, less, htop) get their own screen; the shell's
+# screen comes back when they exit and their lines stay out of the scroll
+# history. Each kind of terminal tab has its own switch (default: on):
+# shell tabs, kiro tabs, and tabs that run a command (M-x run).
+# set terminal.alt-screen on
+# set kiro.alt-screen on
+# set run.alt-screen on
 # PgUp/PgDn in a terminal outside scroll mode: "app" sends them to the
 # program (default), "scroll" scrolls kairn's history instead.
 # set terminal.pageup app

@@ -1,6 +1,10 @@
 # Terminal alt screen
 
-Requested 2025-12-04. Status: agreed, not started.
+Requested 2025-12-04. Status: implemented (txv ba337f1; kairn
+`TermSettings::shell/kiro/run`). Tests: `txv-render/src/termbuf/alt_screen_tests.rs`
+(7), `tests/terminal_alt_screen.rs` (4, real shell), config tests.
+Run tabs now get the terminal settings too (cursor area, PgUp/PgDn), which
+they did not before.
 
 Full-screen programs (vim, less, htop, `git log` in a pager) switch the
 terminal to its alternate screen (`ESC [ ? 1049 h`, also `?47` / `?1047`)
@@ -14,8 +18,8 @@ the scrollback.
   `?1049 h` saves the cursor and switches (cleared); `?1049 l` switches
   back and restores the cursor; `?47`/`?1047` the same without the cursor.
   Resize applies to both grids.
-- While the alt screen is on, scroll mode shows the main screen's history
-  (not the full-screen program), and PgUp/PgDn always go to the program.
+- While the alt screen is on, PgUp/PgDn always go to the program; scroll
+  mode shows the history, which holds only the main screen's lines.
 - Settings, each `on|off`, default on:
   - `terminal.alt-screen` for shell tabs,
   - `kiro.alt-screen` for kiro tabs,

@@ -14,6 +14,7 @@ use crate::open_files::active_file;
 use crate::root_paths::RootPaths;
 use crate::task_handle::TaskHandle;
 use crate::task_progress::TaskKind;
+use crate::term_settings::TermSettings;
 use crate::views::editor::EditorView;
 use crate::views::results::ResultsView;
 use crate::views::terminal::new_shell_with_command;
@@ -46,7 +47,7 @@ pub fn handle_run(ctx: &mut CommandContext, state: &mut AppState) {
     };
     if let Some(desktop) = downcast_desktop(ctx.desktop_mut()) {
         close_tab_by_title(desktop, SlotId::Tools, "Run");
-        let term = new_shell_with_command(&cmd, state.root_dir());
+        let term = new_shell_with_command(&cmd, state.root_dir(), &TermSettings::run(state.settings()));
         try_insert_tab(desktop, state, &sink, SlotId::Tools, "Run".into(), term);
         desktop.focus_panel(SlotId::Tools as usize);
     }

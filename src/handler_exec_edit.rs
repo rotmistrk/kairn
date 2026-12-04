@@ -197,7 +197,7 @@ pub(crate) fn cmd_shell(ctx: &mut CommandContext, state: &mut AppState, _arg: &s
     let sink = ctx.sink().clone();
     if let Some(desktop) = downcast_desktop(ctx.desktop_mut()) {
         let name = next_tab_name(desktop, SlotId::Tools, "Shell");
-        let term = new_shell_terminal_with_config(&TermSettings::from_settings(state.settings()));
+        let term = new_shell_terminal_with_config(&TermSettings::shell(state.settings()));
         try_insert_tab(desktop, state, &sink, SlotId::Tools, name.clone(), term);
         sink.push_command(
             txv_widgets::CM_STATUS_MESSAGE,

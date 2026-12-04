@@ -31,7 +31,7 @@ pub(crate) fn cmd_kiro(ctx: &mut CommandContext, state: &mut AppState, arg: &str
 
     let argv = build_kiro_argv(state.settings().kiro().cmd(), &patched_agent, &extra_args);
     let name = next_tab_name(desktop, SlotId::Tools, "Kiro");
-    let term_settings = TermSettings::from_settings(state.settings());
+    let term_settings = TermSettings::kiro(state.settings());
     let term = new_kiro_terminal_argv(&argv, state.root_dir(), &term_settings);
     try_insert_tab(desktop, state, &sink, SlotId::Tools, name.clone(), term);
     state.kiro_registry.register(&name);

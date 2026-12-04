@@ -58,3 +58,16 @@ fn peek_has_no_key_unless_one_is_set() {
         Some(KeyEvent::new(KeyCode::Char('o'), KeyMod::CTRL))
     );
 }
+
+#[test]
+fn the_alt_screen_is_on_for_every_kind_of_tab_unless_turned_off() {
+    use crate::settings::AltScreenSettings;
+    assert_eq!(
+        load("set editor.wrap false\n").alt_screen(),
+        AltScreenSettings::new(true, true, true)
+    );
+    let s = load("set terminal.alt-screen off\nset kiro.alt-screen false\nset run.alt-screen on\n");
+    assert_eq!(s.alt_screen(), AltScreenSettings::new(false, false, true));
+    let bad = load("set kiro.alt-screen sometimes\n");
+    assert!(bad.alt_screen().kiro(), "a bad value keeps the default");
+}
