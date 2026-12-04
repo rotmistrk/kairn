@@ -8,7 +8,8 @@ Implemented: engine in `src/query/`, `:select` / `:noselect` on the CSV view
 Decisions made while building it:
 - The M-x argument reaches the parser unevaluated: exec-table commands
   are dispatched before any Tcl evaluation.
-- Error columns count from the start of the text after `:select `.
+- Errors name both columns: `(query col 6, command col 13)` for
+  `select $id, $nope` (query: the text after `select `).
 - `last(n, e)`: `last.1` is the final row, `last.2` the one before.
 - `p(N, e)` and `median` interpolate linearly between ranks.
 - The "cells are not times" count covers every row the query evaluated,

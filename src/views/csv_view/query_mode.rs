@@ -40,13 +40,22 @@ impl CsvView {
 
     /// Replace the table by the result of `query`, run over the whole
     /// table. The answer is what to tell the user.
-    pub(crate) fn run_select(&mut self, query: &str) -> Result<String, String> {
+    /// `command_offset` is how many characters of the typed command line
+    /// come before the query, so an error can name both columns.
+    pub(crate) fn run_select(&mut self, query: &str, command_offset: usize) -> Result<String, String> {
         let result = {
             let (headers, rows, ncols) = match &self.before_query {
                 Some(saved) => (saved.headers().to_vec(), saved.rows(), saved.ncols()),
                 None => (self.headers.clone().unwrap_or_default(), &self.rows[..], self.ncols()),
             };
-            run_query(query, &headers, ncols, rows).map_err(|e| e.to_string())?
+            run_query(query, &headers, ncols, rows).map_err(|e| {
+                let col = e.pos() + 1;
+                format!(
+                    "{} (query col {col}, command col {})",
+                    e.message(),
+                    col + command_offset
+                )
+            })?
         };
         let note = match result.bad_times() {
             0 => String::new(),

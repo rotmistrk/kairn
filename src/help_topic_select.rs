@@ -19,6 +19,7 @@ the whole table, not on the previous result.
 :w FILE writes the result (or, with no query, the table) to FILE;
 :w! FILE replaces an existing file. .tsv gets tabs, .csv commas.
 Up/Down in the command line recall earlier queries.
+An error names where it is: (query col 6, command col 13).
 
 Columns:   $3  $name  ${any header text}   $4..7 (a range)
 Literals:  12  1.5  \"text\" (\\\" \\\\ \\n \\t)  /re/ims  s/re/repl/gims

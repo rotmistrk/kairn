@@ -95,13 +95,13 @@ pub static TABLE_PART2: &[ExecEntry] = &[
     },
     ExecEntry {
         names: &["save", "write", "w"],
-        description: "Save current file (CSV table or result: :w FILE writes it to FILE)",
+        description: "Save current file; :w FILE writes a copy to FILE (the tab keeps its file)",
         requires_arg: false,
         handler: crate::handler_exec_edit::cmd_save,
     },
     ExecEntry {
         names: &["save!", "write!", "w!"],
-        description: "Save, replacing FILE if it exists (:w! FILE on a CSV table)",
+        description: "Write to FILE, replacing it if it exists (:w! FILE)",
         requires_arg: false,
         handler: crate::handler_exec_edit::cmd_save_force,
     },

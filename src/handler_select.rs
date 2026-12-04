@@ -13,11 +13,13 @@ const NOT_CSV: &str = "select works on CSV/TSV tables";
 
 pub(crate) fn cmd_select(ctx: &mut CommandContext, state: &mut AppState, arg: &str) {
     let query = arg.trim();
+    // The command line reads "select <arg>": the query starts after both.
+    let command_offset = "select ".len() + (arg.len() - arg.trim_start().len());
     let result = with_csv(ctx, |csv| {
         if query.is_empty() || query == "*" {
             return Ok(restore(csv));
         }
-        csv.run_select(query)
+        csv.run_select(query, command_offset)
     });
     state.ui_mut().set_tab_titles_dirty(true);
     report(ctx, "select", result);

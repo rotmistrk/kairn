@@ -201,6 +201,6 @@ fn errors_reach_the_message_ring_with_their_column() {
             .unwrap_or_default();
     let found = ring
         .iter()
-        .any(|t| t.contains("No column named 'nope'") && t.contains("(at column 6)"));
+        .any(|t| t.contains("No column named 'nope'") && t.contains("(query col 6, command col 13)"));
     assert!(found, "ring: {ring:#?}");
 }

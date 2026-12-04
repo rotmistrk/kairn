@@ -82,6 +82,8 @@ fn help_ex_commands() -> &'static str {
     "\
 ─── Editor — Ex Commands (:) ─────────────────────────
   :w              Save
+  :w FILE         Write the buffer to FILE (the tab keeps its file); :w! FILE replaces
+  :wq FILE        Write to FILE, then close
   :q              Close (prompts if unsaved)
   :q!             Force close (discard changes)
   :wq / :x        Save and close

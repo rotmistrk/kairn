@@ -127,6 +127,7 @@ mod handler_tabs;
 mod handler_terminal_scroll;
 pub mod handler_theme;
 pub mod handler_undo;
+mod handler_write_to;
 pub mod help;
 pub mod help_editor;
 pub mod help_global;

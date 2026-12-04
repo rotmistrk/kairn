@@ -136,7 +136,10 @@ fn a_bad_query_says_where_and_keeps_the_table() {
     let mut s = session();
     colon(&mut s.h, "select $account_id, $nope");
     let screen = s.h.screen_text();
-    assert!(screen.contains("nope") && screen.contains("column 14"), "{screen}");
+    assert!(
+        screen.contains("nope") && screen.contains("query col 14, command col 21"),
+        "{screen}"
+    );
     assert!(screen.contains("owner_email"), "the table is still shown:\n{screen}");
     colon(&mut s.h, "select $seats where");
     assert!(s.h.screen_text().contains("ends too early"), "{}", s.h.screen_text());

@@ -17,6 +17,17 @@ impl KairnDelegate {
                 self.refilter_completion(editor);
             }
             EditorAction::SaveRequested => self.save_requested = true,
+            EditorAction::WriteTo { path, force, quit } => {
+                let bang = if *force {
+                    "!"
+                } else {
+                    ""
+                };
+                self.emit(CM_EXECUTE_COMMAND, Some(Box::new(format!("w{bang} {path}"))));
+                if *quit {
+                    self.emit(CM_TAB_CLOSE, None);
+                }
+            }
             EditorAction::CloseRequested => self.emit(CM_TAB_CLOSE, None),
             EditorAction::ForceCloseRequested => self.force_close = true,
             EditorAction::ShellOutput(output) => {
