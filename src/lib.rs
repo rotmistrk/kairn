@@ -201,6 +201,7 @@ pub mod ui_chrome;
 pub mod undo_stack;
 pub mod views;
 pub mod watch_handle;
+pub mod watcher_thread;
 pub mod workspace_root;
 pub mod workspace_roots;
 pub mod workspace_state;

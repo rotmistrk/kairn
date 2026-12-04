@@ -24,7 +24,7 @@
 1. `cargo fmt --check`
 2. `cargo clippy -- -D warnings`
 3. File length ≤ 240 code lines
-4. `cargo test --workspace --no-fail-fast` (zero failures, zero ignored)
+4. all tests via `hooks/run-tests-parallel.sh` (every test binary of `cargo test --workspace`, several at a time, plus doc tests) (zero failures, zero ignored)
 5. No hardcoded colors outside palette files
 6. No bare `pub` fields (use `pub(crate)`)
 7. `mcp-lint-cli` (method-length, nesting, no-deep-path, etc.)

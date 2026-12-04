@@ -37,7 +37,9 @@ fi
 echo "  tests..."
 # `set -e` would exit silently on a failing $(...); capture the code instead.
 TEST_EXIT=0
-TEST_OUTPUT=$(cargo test --workspace --no-fail-fast 2>&1) || TEST_EXIT=$?
+# Test binaries run several at a time (hooks/run-tests-parallel.sh); the
+# checks below read the combined output exactly as they read `cargo test`'s.
+TEST_OUTPUT=$(bash "$(git rev-parse --show-toplevel)/hooks/run-tests-parallel.sh" 2>&1) || TEST_EXIT=$?
 if [ $TEST_EXIT -ne 0 ]; then
     echo "Failing tests:"
     grep -E "^test .* FAILED$" <<< "$TEST_OUTPUT" || true

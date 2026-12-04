@@ -5,40 +5,32 @@
 //! for the main thread to process.
 
 use std::mem;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use notify::{RecommendedWatcher, RecursiveMode, Watcher};
 use txv_core::run::Waker;
+
+use crate::watcher_thread::WatcherThread;
 
 /// A queued rename event: (old_path, new_path).
 pub(crate) type RenameEvent = (PathBuf, PathBuf);
 
 /// Watches for file renames in the project root.
 pub struct FileRenameWatcher {
-    _watcher: RecommendedWatcher,
+    _watcher: WatcherThread,
     events: Arc<Mutex<Vec<RenameEvent>>>,
 }
 
 impl FileRenameWatcher {
-    /// Create a watcher on the project root. Returns None if creation fails.
+    /// Watch the project root for renames. The watch starts in the
+    /// background (see WatcherThread), so this never blocks. Returns None
+    /// only to keep the old contract; failures are logged by the thread.
     pub fn new(root: &std::path::Path, waker: Waker) -> Option<Self> {
         let events: Arc<Mutex<Vec<RenameEvent>>> = Arc::new(Mutex::new(Vec::new()));
         let events_clone = events.clone();
-        let pending_from: Arc<Mutex<Option<PathBuf>>> = Arc::new(Mutex::new(None));
-
-        let mut watcher = notify::recommended_watcher(move |res: notify::Result<notify::Event>| {
-            let Ok(event) = res else {
-                return;
-            };
-            handle_notify_event(&event, &events_clone, &pending_from, &waker);
-        })
-        .ok()?;
-
-        if watcher.watch(root, RecursiveMode::Recursive).is_err() {
-            return None;
-        }
-
+        let root = root.to_path_buf();
+        let watcher = WatcherThread::spawn("rename-watcher", move || watch_root(&root, events_clone, waker));
         Some(Self {
             _watcher: watcher,
             events,
@@ -53,6 +45,29 @@ impl FileRenameWatcher {
             .map(|mut v| mem::take(&mut *v))
             .unwrap_or_default()
     }
+}
+
+/// The recursive watch on `root` that queues rename events.
+fn watch_root(root: &Path, events: Arc<Mutex<Vec<RenameEvent>>>, waker: Waker) -> Option<RecommendedWatcher> {
+    let pending_from: Arc<Mutex<Option<PathBuf>>> = Arc::new(Mutex::new(None));
+    let made = notify::recommended_watcher(move |res: notify::Result<notify::Event>| {
+        let Ok(event) = res else {
+            return;
+        };
+        handle_notify_event(&event, &events, &pending_from, &waker);
+    });
+    let mut watcher = match made {
+        Ok(w) => w,
+        Err(e) => {
+            log::warn!("rename watcher: cannot create: {e}");
+            return None;
+        }
+    };
+    if let Err(e) = watcher.watch(root, RecursiveMode::Recursive) {
+        log::warn!("rename watcher: cannot watch {}: {e}", root.display());
+        return None;
+    }
+    Some(watcher)
 }
 
 fn handle_notify_event(

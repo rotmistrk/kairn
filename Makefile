@@ -81,7 +81,7 @@ test-fast: check-hooks
 # Full tests: all integration tests
 test:
 	@bash -c '\
-	cargo test --workspace 2>&1 | tee /tmp/kairn-test-output.txt; \
+	bash hooks/run-tests-parallel.sh 2>&1 | tee /tmp/kairn-test-output.txt; \
 	STATUS=$${PIPESTATUS[0]}; \
 	if [ $$STATUS -ne 0 ]; then \
 		echo "❌ Tests failed (exit code $$STATUS)"; \

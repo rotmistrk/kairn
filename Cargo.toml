@@ -41,3 +41,9 @@ ignore = "0.4.25"
 
 [dev-dependencies]
 tempfile = "3.15"
+
+# Tests: line tables only (panics and backtraces still show file:line),
+# which makes the 240+ test binaries much smaller and faster to link. A
+# debugger uses `cargo build` (the dev profile), which keeps full debug info.
+[profile.test]
+debug = "line-tables-only"

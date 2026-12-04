@@ -1,5 +1,6 @@
 //! GitWatcher — reactive file watching for git status changes.
-//! Uses notify crate (inotify/kqueue) to detect changes without polling.
+//! Uses the notify crate to detect changes without polling; the watch runs
+//! on a background thread so creating it never blocks.
 //! Supports multiple consumers via generation counter.
 
 use std::path::{Path, PathBuf};
@@ -8,44 +9,24 @@ use std::sync::Arc;
 
 use notify::{RecommendedWatcher, RecursiveMode, Watcher};
 
+use crate::watcher_thread::WatcherThread;
+
 /// Shared generation counter — incremented on each relevant change.
 pub struct GitWatcher {
     generation: Arc<AtomicU64>,
-    _watcher: RecommendedWatcher,
+    _watcher: WatcherThread,
 }
 
 impl GitWatcher {
-    /// Create a watcher for the given project root.
-    /// Returns None if watcher creation fails.
+    /// Create a watcher for the given project root. Returns None when the
+    /// root is not in a git repository. The file watch itself starts in the
+    /// background (see WatcherThread), so this never blocks.
     pub fn new(root: &Path) -> Option<Self> {
         let git_dir = find_git_dir(root)?;
         let generation = Arc::new(AtomicU64::new(1));
         let gen = generation.clone();
-
-        let mut watcher = notify::recommended_watcher(move |res: notify::Result<notify::Event>| {
-            if let Ok(event) = res {
-                if is_relevant(&event) {
-                    gen.fetch_add(1, Ordering::Relaxed);
-                }
-            }
-        })
-        .ok()?;
-
-        // Only watch git internals (cheap, few FDs)
-        if let Err(e) = watcher.watch(&git_dir.join("index"), RecursiveMode::NonRecursive) {
-            log::warn!("git watcher: cannot watch index: {e}");
-        }
-        if let Err(e) = watcher.watch(&git_dir.join("refs"), RecursiveMode::NonRecursive) {
-            log::warn!("git watcher: cannot watch refs: {e}");
-        }
-        // Watch .gitignore for rule changes
         let gitignore = root.join(".gitignore");
-        if gitignore.exists() {
-            if let Err(e) = watcher.watch(&gitignore, RecursiveMode::NonRecursive) {
-                log::warn!("git watcher: cannot watch .gitignore: {e}");
-            }
-        }
-
+        let watcher = WatcherThread::spawn("git-watcher", move || watch_git(&git_dir, &gitignore, gen));
         Some(Self {
             generation,
             _watcher: watcher,
@@ -64,6 +45,39 @@ impl GitWatcher {
 }
 
 pub use crate::watch_handle::WatchHandle;
+
+/// The watcher behind GitWatcher: the index, refs and .gitignore, each
+/// change bumping `gen`.
+fn watch_git(git_dir: &Path, gitignore: &Path, gen: Arc<AtomicU64>) -> Option<RecommendedWatcher> {
+    let made = notify::recommended_watcher(move |res: notify::Result<notify::Event>| {
+        if let Ok(event) = res {
+            if is_relevant(&event) {
+                gen.fetch_add(1, Ordering::Relaxed);
+            }
+        }
+    });
+    let mut watcher = match made {
+        Ok(w) => w,
+        Err(e) => {
+            log::warn!("git watcher: cannot create: {e}");
+            return None;
+        }
+    };
+    // Only watch git internals (cheap, few FDs)
+    if let Err(e) = watcher.watch(&git_dir.join("index"), RecursiveMode::NonRecursive) {
+        log::warn!("git watcher: cannot watch index: {e}");
+    }
+    if let Err(e) = watcher.watch(&git_dir.join("refs"), RecursiveMode::NonRecursive) {
+        log::warn!("git watcher: cannot watch refs: {e}");
+    }
+    // Watch .gitignore for rule changes
+    if gitignore.exists() {
+        if let Err(e) = watcher.watch(gitignore, RecursiveMode::NonRecursive) {
+            log::warn!("git watcher: cannot watch .gitignore: {e}");
+        }
+    }
+    Some(watcher)
+}
 
 /// Find the .git directory for a given root.
 fn find_git_dir(root: &Path) -> Option<PathBuf> {
@@ -159,5 +173,28 @@ mod tests {
         watcher.signal_change();
         assert!(h1.has_changes());
         assert!(h2.has_changes());
+    }
+
+    /// The watch is set up in the background; once it is, a change to the
+    /// index bumps the generation. The index is touched until that happens
+    /// (the first touch may come before the watch started).
+    #[test]
+    fn a_change_to_the_index_bumps_the_generation() {
+        use std::thread::sleep;
+        use std::time::{Duration, Instant};
+        let dir = tempfile::tempdir().unwrap();
+        let root = dir.path().canonicalize().unwrap();
+        fs::create_dir_all(root.join(".git/refs")).unwrap();
+        fs::write(root.join(".git/index"), "").unwrap();
+        let watcher = GitWatcher::new(&root).unwrap();
+        let start = watcher.generation();
+        let deadline = Instant::now() + Duration::from_secs(20);
+        let mut n = 0;
+        while watcher.generation() == start && Instant::now() < deadline {
+            n += 1;
+            fs::write(root.join(".git/index"), format!("index {n}")).unwrap();
+            sleep(Duration::from_millis(200));
+        }
+        assert!(watcher.generation() > start, "no change seen after {n} writes");
     }
 }

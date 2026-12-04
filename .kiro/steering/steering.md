@@ -34,7 +34,7 @@ The pre-commit hook enforces ALL of the following. Code MUST pass before commit:
 1. `cargo fmt --all -- --check` (rustfmt with project's rustfmt.toml)
 2. `cargo clippy --workspace -- -D warnings` (zero warnings)
 3. **240 CODE lines per file maximum** (blank/comment lines don't count)
-4. `cargo test --workspace --no-fail-fast` (all tests pass)
+4. all tests via `hooks/run-tests-parallel.sh` (every test binary of `cargo test --workspace`, several at a time, plus doc tests) (all tests pass)
 
 **NEVER use `--no-verify`.** This is absolute — no exceptions, no "I'll fix it later", no "unrelated test hang". If the hook fails or hangs, the correct action is to fix the underlying problem, not bypass the hook.
 
