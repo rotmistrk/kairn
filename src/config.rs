@@ -9,6 +9,7 @@ use crate::config_autosave::extract_autosave_settings;
 use crate::config_keys::parse_key_var;
 use crate::config_limits::extract_limit_settings;
 use crate::config_markdown::extract_markdown_settings;
+use crate::config_terminal::extract_terminal_settings;
 use crate::settings::{AppSettings, CursorStyle};
 
 /// Load configuration from `$XDG_CONFIG_HOME/kairn/init.tcl` (or `~/.config/kairn/init.tcl`).
@@ -144,30 +145,6 @@ fn extract_app_settings(interp: &Interpreter, settings: &mut AppSettings) {
     extract_theme_settings(interp, settings);
 }
 
-fn extract_terminal_settings(interp: &Interpreter, settings: &mut AppSettings) {
-    if let Some(val) = interp.get_var("terminal.scrollback") {
-        if let Ok(n) = val.as_int() {
-            settings.scrollback_lines = n as u16;
-        }
-    }
-    if let Some(val) = interp.get_var("terminal.cursor-area") {
-        if let Ok(n) = val.as_int() {
-            settings.cursor_area_lines = n as u16;
-        }
-    }
-    if let Some(val) = interp.get_var("terminal.idle-timeout") {
-        if let Ok(n) = val.as_int() {
-            settings.terminal_idle_timeout = n as u64;
-        }
-    }
-    if let Some(val) = interp.get_var("terminal.auto-close-on-exit") {
-        settings.terminal_auto_close = val.as_str() == "true" || val.as_str() == "1";
-    }
-    if let Some(val) = interp.get_var("editor.close-on-delete") {
-        settings.close_tab_on_delete = val.as_str() == "true" || val.as_str() == "1";
-    }
-}
-
 fn extract_layout_settings(interp: &Interpreter, settings: &mut AppSettings) {
     if let Some(val) = interp.get_var("layout.wide-threshold") {
         if let Ok(n) = val.as_int() {
@@ -242,6 +219,7 @@ fn extract_key_settings(interp: &Interpreter, settings: &mut AppSettings) {
         ("keys.subpanel_move", |s| &mut s.status_keys.subpanel_move),
         ("keys.subpanel_grow", |s| &mut s.status_keys.subpanel_grow),
         ("keys.subpanel_shrink", |s| &mut s.status_keys.subpanel_shrink),
+        ("keys.scroll", |s| &mut s.status_keys.scroll),
     ];
     for (var, accessor) in key_map {
         if let Some(val) = interp.get_var(var) {
@@ -249,6 +227,9 @@ fn extract_key_settings(interp: &Interpreter, settings: &mut AppSettings) {
                 *accessor(settings) = k;
             }
         }
+    }
+    if let Some(val) = interp.get_var("keys.peek") {
+        settings.status_keys.peek = parse_key_var(&val.as_str());
     }
 }
 

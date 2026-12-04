@@ -17,11 +17,19 @@ pub struct ExecEntry {
 }
 
 /// The dispatch table — single source of truth for M-x commands.
+impl ExecEntry {
+    /// Command names (first is canonical, rest are aliases).
+    pub fn names(&self) -> &'static [&'static str] {
+        self.names
+    }
+}
+
 /// The completer iterates this directly. No separate list to maintain.
 pub fn dispatch_table() -> impl Iterator<Item = &'static ExecEntry> {
     crate::handler_exec_table1::TABLE_PART1
         .iter()
         .chain(crate::handler_exec_table2::TABLE_PART2.iter())
+        .chain(crate::handler_exec_table_terminal::TABLE_TERMINAL.iter())
 }
 
 /// Handle the M-x command dispatch.

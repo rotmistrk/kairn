@@ -7,6 +7,7 @@ use crate::desktop::{next_tab_name, SlotId};
 use crate::handler::{downcast_desktop, AppState};
 use crate::handler_evict::try_insert_tab;
 use crate::mcp::agent_patch::ensure_agent_patched;
+use crate::term_settings::TermSettings;
 use crate::views::terminal::new_kiro_terminal_argv;
 
 pub(crate) fn cmd_kiro(ctx: &mut CommandContext, state: &mut AppState, arg: &str) {
@@ -30,8 +31,8 @@ pub(crate) fn cmd_kiro(ctx: &mut CommandContext, state: &mut AppState, arg: &str
 
     let argv = build_kiro_argv(state.settings().kiro().cmd(), &patched_agent, &extra_args);
     let name = next_tab_name(desktop, SlotId::Tools, "Kiro");
-    let cursor_area = state.settings().cursor_area_lines();
-    let term = new_kiro_terminal_argv(&argv, state.root_dir(), cursor_area);
+    let term_settings = TermSettings::from_settings(state.settings());
+    let term = new_kiro_terminal_argv(&argv, state.root_dir(), &term_settings);
     try_insert_tab(desktop, state, &sink, SlotId::Tools, name.clone(), term);
     state.kiro_registry.register(&name);
     sink.push_command(

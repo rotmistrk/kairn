@@ -10,6 +10,7 @@ use txv_widgets::tiled_workspace::TiledWorkspace;
 use crate::git_watcher::{GitWatcher, WatchHandle};
 use crate::settings::{AppSettings, GitKeys};
 use crate::slots::{insert_tab, SlotId, PANEL_COUNT};
+use crate::term_settings::TermSettings;
 use crate::views::git_changes::GitChangesView;
 use crate::views::problems::ProblemsView;
 use crate::views::terminal::{new_shell_terminal, new_shell_terminal_with_config};
@@ -54,7 +55,8 @@ fn configure_keymap(ws: &mut TiledWorkspace) {
     use txv_core::event::{KeyCode, KeyEvent, KeyMod};
     let ctrl_shift = |code| KeyEvent::new(code, KeyMod::CTRL.with_shift());
     let mut km = ws.keymap().clone();
-    km.set_tab_dropdown_up(ctrl_shift(KeyCode::Up));
+    // C-S-Up is terminal scroll mode (`keys.scroll`); the dropdown keeps C-S-Down.
+    km.set_tab_dropdown_up(KeyEvent::new(KeyCode::F(127), KeyMod::NONE));
     km.set_tab_dropdown_down(ctrl_shift(KeyCode::Down));
     km.set_focus_up(KeyEvent::new(KeyCode::F(127), KeyMod::NONE));
     km.set_focus_down(KeyEvent::new(KeyCode::F(127), KeyMod::NONE));
@@ -70,7 +72,7 @@ pub fn build_workspace(root_dir: &Path, git_keys: GitKeys) -> TiledWorkspace {
 /// Build the workspace with the initial shell configured from `settings`
 /// (`terminal.cursor-area`, scrollback size).
 pub fn build_workspace_for(root_dir: &Path, settings: &AppSettings) -> TiledWorkspace {
-    let term = new_shell_terminal_with_config(settings.scrollback_lines(), settings.cursor_area_lines());
+    let term = new_shell_terminal_with_config(&TermSettings::from_settings(settings));
     build_workspace_with_terminal(root_dir, settings.git_keys().clone(), term)
 }
 

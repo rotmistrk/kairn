@@ -16,6 +16,10 @@ pub struct StatusKeys {
     pub(crate) subpanel_move: KeyEvent,
     pub(crate) subpanel_grow: KeyEvent,
     pub(crate) subpanel_shrink: KeyEvent,
+    /// Terminal scroll mode on/off.
+    pub(crate) scroll: KeyEvent,
+    /// Peek at the terminal under kairn (`keys.peek`); no default key.
+    pub(crate) peek: Option<KeyEvent>,
 }
 
 impl Default for StatusKeys {
@@ -32,6 +36,8 @@ impl Default for StatusKeys {
             subpanel_move: ctrl_alt_key('w'),
             subpanel_grow: ctrl_alt_key('='),
             subpanel_shrink: ctrl_alt_key('-'),
+            scroll: KeyEvent::new(KeyCode::Up, KeyMod::CTRL.with_shift()),
+            peek: None,
         }
     }
 }

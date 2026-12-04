@@ -177,6 +177,8 @@ pub const CM_OPEN_FILES_CHANGED: CommandId = CM_APP_BASE + 192;
 pub const CM_FILE_FINDER_OPEN: CommandId = CM_APP_BASE + 193;
 pub const CM_DIFF_EXIT: CommandId = CM_APP_BASE + 194;
 pub const CM_DIFF_OPEN_VIEW: CommandId = CM_APP_BASE + 195;
+/// Turn scroll mode on or off in the focused terminal tab (`keys.scroll`).
+pub const CM_TERMINAL_SCROLL: CommandId = CM_APP_BASE + 196;
 
 // ---------------------------------------------------------------------------
 // Command registration for help system

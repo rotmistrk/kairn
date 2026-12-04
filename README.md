@@ -48,12 +48,12 @@ Auto-switches between Wide and Tall based on terminal width (configurable thresh
 | `F6` | Messages |
 | `Ctrl-Q` | Quit |
 | `Ctrl-Z` | Suspend to shell |
-| `Ctrl-O` | Peek (show terminal underneath) |
 | `Ctrl-D` | Diff current file vs HEAD |
 | `Ctrl-L` | Repaint screen |
 | `M-x` (Alt-x / ≈) | Command mode |
 | `Ctrl-Shift-←/→` | Focus prev/next panel |
-| `Ctrl-Shift-↑/↓` | Tab dropdown picker |
+| `Ctrl-Shift-↓` | Tab dropdown picker |
+| `Ctrl-Shift-↑` | Terminal scroll mode on/off (arrows, PgUp/PgDn, Home/End scroll; Esc leaves) |
 | `Alt-0` | Tab dropdown (list all tabs) |
 | `Alt-1..9` | Select tab by number |
 | `Alt-;` / `Alt-'` | Next / previous tab |
@@ -68,7 +68,7 @@ Auto-switches between Wide and Tall based on terminal width (configurable thresh
 | `Alt-Shift-↑/↓` | Resize panel vertically |
 | `≠/–` (macOS Alt+=/Alt+-) | Grow/shrink panel width |
 | `±/—` (macOS Alt+Shift) | Grow/shrink panel height |
-| `PgUp/PgDn` | Terminal scrollback |
+| `PgUp/PgDn` | In a terminal: go to the program (`terminal.pageup scroll` makes them scroll back) |
 
 ### Editor (Vim)
 

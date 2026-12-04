@@ -2,6 +2,8 @@
 
 use std::time::Duration;
 
+use txv_widgets::PageKeys;
+
 pub use crate::autosave_settings::AutosaveSettings;
 pub use crate::editor_settings::{CursorStyle, EditorSettings};
 pub use crate::git_keys::GitKeys;
@@ -16,6 +18,8 @@ pub struct AppSettings {
     pub(crate) clock_interval: u16,
     pub(crate) scrollback_lines: u16,
     pub(crate) cursor_area_lines: u16,
+    /// What PgUp/PgDn do in a terminal outside scroll mode (`terminal.pageup`).
+    pub(crate) terminal_page_keys: PageKeys,
     pub(crate) max_tabs: u16,
     pub(crate) theme_mode: String,
     pub(crate) theme_syntax_dark: String,
@@ -56,6 +60,7 @@ impl Default for AppSettings {
             clock_interval: 60,
             scrollback_lines: 2000,
             cursor_area_lines: 3,
+            terminal_page_keys: PageKeys::App,
             max_tabs: 10,
             theme_mode: "auto".to_string(),
             theme_syntax_dark: "base16-eighties.dark".to_string(),
@@ -210,5 +215,11 @@ impl AppSettings {
     }
     pub fn scrollback_lines(&self) -> u16 {
         self.scrollback_lines
+    }
+    pub fn terminal_page_keys(&self) -> PageKeys {
+        self.terminal_page_keys
+    }
+    pub fn set_terminal_page_keys(&mut self, v: PageKeys) {
+        self.terminal_page_keys = v;
     }
 }

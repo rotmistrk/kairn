@@ -48,7 +48,8 @@
 | M-x / ≈ / : | Command mode (with completion) | ✅ |
 | Ctrl-Shift-Left | Focus previous slot | ✅ |
 | Ctrl-Shift-Right | Focus next slot | ✅ |
-| Ctrl-Shift-Up/Down | Dropdown tab picker | ✅ |
+| Ctrl-Shift-Down | Dropdown tab picker | ✅ |
+| Ctrl-Shift-Up | Terminal scroll mode toggle | ✅ |
 
 ### Features
 

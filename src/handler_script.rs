@@ -96,7 +96,7 @@ fn dispatch_one(cmd: ScriptCommand, ctx: &mut CommandContext, state: &mut AppSta
         | ScriptCommand::SetMark { .. }
         | ScriptCommand::JumpMark { .. } => dispatch_editor_edit(cmd, ctx),
         ScriptCommand::EditorSet { option } => ctx.sink().push_command(CM_EDITOR_SET, Some(Box::new(option))),
-        ScriptCommand::SetKeyBinding { .. } | ScriptCommand::UnbindKey { .. } => {}
+        ScriptCommand::SetKeyBinding { .. } | ScriptCommand::UnbindKey { .. } => warn_keymap_not_built(ctx),
         other => {
             dispatch_extended(other, ctx, state);
         }
@@ -241,4 +241,14 @@ fn dispatch_focus_slot(ctx: &mut CommandContext, slot: &str) {
         _ => return,
     };
     ctx.sink().push_command(CM_TW_FOCUS_PANEL, Some(Box::new(panel_id)));
+}
+
+/// `keymap bind` / `keymap unbind` are documented but not built yet: say so
+/// instead of ignoring the script's request.
+fn warn_keymap_not_built(ctx: &mut CommandContext) {
+    let text = "keymap bind/unbind is not implemented yet; use the keys.* settings";
+    log::warn!("{text}");
+    let msg = Message::warn("keymap", text);
+    ctx.sink()
+        .push_command(txv_widgets::CM_STATUS_MESSAGE, Some(Box::new(msg)));
 }

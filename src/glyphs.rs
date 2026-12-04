@@ -11,6 +11,10 @@ pub struct Glyphs {
     pub(crate) cross: &'static str,
     /// Before the git branch name in the status bar.
     pub(crate) branch: &'static str,
+    /// Tab badge of a terminal in scroll mode.
+    pub(crate) scroll: &'static str,
+    /// The same, when new output arrived meanwhile.
+    pub(crate) scroll_new: &'static str,
 }
 
 /// Nerd Font / Powerline glyphs (default).
@@ -23,6 +27,8 @@ pub const NERD: Glyphs = Glyphs {
     check: "✓",
     cross: "✗",
     branch: "\u{E0A0}",
+    scroll: "⇅",
+    scroll_new: "⇅•",
 };
 
 /// ASCII-safe fallback.
@@ -35,6 +41,8 @@ pub const ASCII: Glyphs = Glyphs {
     check: "[x]",
     cross: "[ ]",
     branch: "git:",
+    scroll: "^v",
+    scroll_new: "^v*",
 };
 
 /// Active glyph set. TODO: make configurable via .kairnrc.

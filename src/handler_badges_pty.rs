@@ -8,6 +8,7 @@ use txv_widgets::tab_panel::TabPanel;
 
 use crate::app_palette::app_palette;
 use crate::desktop::SlotId;
+use crate::glyphs::glyphs;
 use crate::handler::{downcast_desktop, AppState};
 use crate::spinner::spinner_frame;
 
@@ -57,8 +58,28 @@ fn update_pty_output_timestamp(panel: &mut TabPanel, state: &mut AppState, i: us
     }
 }
 
+/// The scroll badge of tab `i`, if its terminal is in scroll mode.
+fn scroll_badge(panel: &mut TabPanel, i: usize) -> Option<&'static str> {
+    let pty = panel
+        .view_at_mut(i)
+        .and_then(|v| v.as_any_mut())
+        .and_then(|a| a.downcast_mut::<PtyTerminal>())?;
+    let g = glyphs();
+    match (pty.in_scroll_mode(), pty.scroll_has_new_output()) {
+        (false, _) => None,
+        (true, false) => Some(g.scroll),
+        (true, true) => Some(g.scroll_new),
+    }
+}
+
 fn apply_pty_badge(panel: &mut TabPanel, state: &AppState, i: usize, now: Instant, idle_dur: Duration, spinner: char) {
     let palette = &app_palette();
+    if let Some(badge) = scroll_badge(panel, i) {
+        panel
+            .bar_mut()
+            .set_badge_styled(i, Some(format!(" {badge}")), Some(palette.badge().scroll()));
+        return;
+    }
     let title = panel.tab_title(i).unwrap_or_default().to_string();
     if title.contains("[exited]") {
         panel
@@ -78,6 +99,9 @@ fn apply_pty_badge(panel: &mut TabPanel, state: &AppState, i: usize, now: Instan
             panel
                 .bar_mut()
                 .set_badge_styled(i, Some(" ○".to_string()), Some(palette.badge().idle()));
+        } else {
+            // Neither busy nor idle yet: no badge (also clears a scroll badge).
+            panel.bar_mut().set_badge_styled(i, None, None);
         }
     }
 }

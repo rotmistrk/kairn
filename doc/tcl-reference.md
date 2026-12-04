@@ -160,6 +160,11 @@ stops it, and closing the tab cancels it.
 
 Key format: `ctrl+x`, `alt+x`, `F1`–`F12`, `ctrl+shift+x`, etc.
 
+**Not implemented yet:** `keymap bind` and `keymap unbind` only show a
+warning in the status bar. To change kairn's own keys, set the `keys.*`
+variables (see `doc/example-init.tcl`), for example
+`set keys.scroll "Ctrl-Shift-Up"` or `set keys.peek "Ctrl-o"`.
+
 ### hook
 
 | Command | Description |
@@ -290,6 +295,8 @@ hook add lsp-start -filter "rust" {
 ```
 
 ## Key Bindings
+
+Planned (`keymap bind` is not implemented yet, see above):
 
 ```tcl
 # Bind Ctrl+Q to wrap selection in quotes

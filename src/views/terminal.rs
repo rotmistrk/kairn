@@ -12,22 +12,22 @@ use txv_core::view::{HandleResult, View};
 pub use txv_widgets::PtyTerminal as TerminalView;
 
 use crate::settings::AppSettings;
+use crate::term_settings::TermSettings;
 
-/// Create a shell terminal with the default scrollback and cursor area.
+/// Create a shell terminal with the default settings.
 pub fn new_shell_terminal() -> Box<dyn View> {
-    let defaults = AppSettings::default();
-    new_shell_terminal_with_config(defaults.scrollback_lines(), defaults.cursor_area_lines())
+    new_shell_terminal_with_config(&TermSettings::from_settings(&AppSettings::default()))
 }
 
-/// Create a shell terminal with custom scrollback and cursor area.
-pub fn new_shell_terminal_with_config(scrollback_lines: u16, cursor_area: u16) -> Box<dyn View> {
+/// Create a shell terminal with these settings.
+pub fn new_shell_terminal_with_config(settings: &TermSettings) -> Box<dyn View> {
     // In test environments, don't spawn a real PTY
     if env::var("KAIRN_TEST").is_ok() {
         return Box::new(FallbackTerminal::new("Shell"));
     }
-    match TerminalView::spawn_shell_with_scrollback(80, 24, scrollback_lines as usize) {
+    match TerminalView::spawn_shell_with_scrollback(80, 24, settings.scrollback()) {
         Ok(mut term) => {
-            term.set_cursor_area_lines(cursor_area);
+            settings.apply(&mut term);
             Box::new(term)
         }
         Err(e) => {
@@ -54,7 +54,7 @@ pub fn new_shell_with_command(cmd: &str, cwd: &Path) -> Box<dyn View> {
 /// Spawn a kiro terminal from a fully-built argv list.
 /// First element is the program, rest are arguments.
 /// KAIRN_MCP_SOCKET is always injected into the environment.
-pub fn new_kiro_terminal_argv(argv: &[String], cwd: &Path, cursor_area: u16) -> Box<dyn View> {
+pub fn new_kiro_terminal_argv(argv: &[String], cwd: &Path, settings: &TermSettings) -> Box<dyn View> {
     if env::var("KAIRN_TEST").is_ok() {
         return Box::new(FallbackTerminal::new("Kiro"));
     }
@@ -76,7 +76,7 @@ pub fn new_kiro_terminal_argv(argv: &[String], cwd: &Path, cursor_area: u16) -> 
     };
     match TerminalView::spawn_command_with_env(program, &arg_refs, cwd, 80, 24, &envs) {
         Ok(mut term) => {
-            term.set_cursor_area_lines(cursor_area);
+            settings.apply(&mut term);
             Box::new(term)
         }
         Err(e) => {

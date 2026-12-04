@@ -35,7 +35,7 @@ fn help_focus_tabs() -> &'static str {
   Ctrl-Shift-Right  Focus next panel (ring)
 
 ─── Tabs ───────────────────────────────────
-  Ctrl-Shift-Up/Down  Open tab dropdown picker
+  Ctrl-Shift-Down     Open tab dropdown picker
   Alt-0               Tab dropdown (list all tabs)
   Alt-1..9            Select tab by number
   Alt-;               Next tab
@@ -87,7 +87,6 @@ fn help_global_tree_git() -> &'static str {
   F1              Show this help
   Ctrl-Q          Quit
   Ctrl-Z          Suspend to shell
-  Ctrl-O          Peek screen (show terminal underneath)
   Ctrl-D          Diff current file vs HEAD
   Ctrl-L          Repaint screen
   M-x (Alt-x/≈)  Command mode prompt
@@ -130,8 +129,13 @@ fn help_todo_terminal() -> &'static str {
   H / L           Promote / demote (change nesting)
 
 ─── Terminal (right slot) ────────────────────────────
-  PgUp / PgDn    Scroll back / forward
+  Ctrl-Shift-Up  Scroll mode on/off (keys.scroll; tab badge ⇅, • = new output)
+    Up/Down a line, PgUp/PgDn a page, Home/End oldest/newest, Esc leaves
+    Split view (terminal.cursor-area > 0): typing goes to the program
+    Full view (cursor-area 0): typing leaves scroll mode
+  PgUp / PgDn    Go to the program (terminal.pageup scroll: scroll back)
   (all other keys pass through to the shell/kiro)
+  M-x peek       Show the terminal under kairn (keys.peek; no default key)
 "
 }
 

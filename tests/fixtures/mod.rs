@@ -21,6 +21,7 @@ pub mod screen;
 pub mod session;
 pub mod table_edit;
 pub mod tabs;
+pub mod terminal;
 
 /// Files created by [`realistic_project`], relative to the project root.
 pub const RUST_FILES: &[&str] = &[

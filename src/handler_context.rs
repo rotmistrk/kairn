@@ -11,6 +11,7 @@ use txv_widgets::tiled_workspace::types::SplitDir;
 
 use crate::app_state::AppState;
 use crate::commands::{ViewContext, CM_CONTEXT_UPDATE};
+use crate::context_terminal::terminal_scroll_mode;
 use crate::desktop::{active_tab_title, slot_from, SlotId};
 use crate::handler::downcast_desktop;
 use crate::open_files::active_file;
@@ -37,6 +38,9 @@ pub fn broadcast_context(ctx: &mut CommandContext, state: &mut AppState) {
 
     let (selection_text, current_line_text) = collect_editor_context(desktop, slot, state, &mut vc);
 
+    if let Some(mode) = terminal_scroll_mode(desktop, slot) {
+        vc.mode = mode;
+    }
     if vc.mode.is_empty() {
         vc.mode = mode_for_slot(slot);
     }

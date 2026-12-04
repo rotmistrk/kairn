@@ -39,6 +39,7 @@ use crate::handler_split::{
 };
 use crate::handler_split_nav::{handle_diff_split, handle_open_in_split};
 use crate::handler_tabs;
+use crate::handler_terminal_scroll::toggle_terminal_scroll;
 use crate::handler_theme::{handle_set_glyphs, handle_set_syntax_theme, handle_toggle_theme};
 use crate::lsp::handler::{handle_lsp_command, poll_lsp};
 use crate::suspend::{peek_screen, suspend_to_shell};
@@ -120,6 +121,7 @@ fn dispatch_core(ctx: &mut CommandContext, state: &mut AppState) -> bool {
         CM_SET_GLOBAL => handle_set_global(ctx, state),
         CM_SUSPEND => handle_suspend(ctx),
         CM_PEEK => peek_screen(),
+        CM_TERMINAL_SCROLL => toggle_terminal_scroll(ctx, state),
         CM_GIT_STAGE => handle_git_stage(ctx, state),
         CM_GIT_UNSTAGE => handle_git_unstage(ctx, state),
         CM_GIT_UNTRACK => handle_git_untrack(ctx, state),

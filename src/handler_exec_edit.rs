@@ -16,6 +16,7 @@ use crate::handler_script_util::fire_hooks_for_event;
 use crate::lsp::config_commands::format_lsp_status;
 use crate::root_paths::RootPaths;
 use crate::scripting::hooks::HookEvent;
+use crate::term_settings::TermSettings;
 use crate::views::help::HelpView;
 use crate::views::problems::ProblemsView;
 use crate::views::terminal::new_shell_terminal_with_config;
@@ -196,9 +197,7 @@ pub(crate) fn cmd_shell(ctx: &mut CommandContext, state: &mut AppState, _arg: &s
     let sink = ctx.sink().clone();
     if let Some(desktop) = downcast_desktop(ctx.desktop_mut()) {
         let name = next_tab_name(desktop, SlotId::Tools, "Shell");
-        let scrollback = state.settings().scrollback_lines();
-        let cursor_area = state.settings().cursor_area_lines();
-        let term = new_shell_terminal_with_config(scrollback, cursor_area);
+        let term = new_shell_terminal_with_config(&TermSettings::from_settings(state.settings()));
         try_insert_tab(desktop, state, &sink, SlotId::Tools, name.clone(), term);
         sink.push_command(
             txv_widgets::CM_STATUS_MESSAGE,

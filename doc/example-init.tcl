@@ -65,6 +65,17 @@ set terminal.scrollback 2000
 # set terminal.idle-timeout 3
 # Auto-close shell tabs when the shell process exits (default: true)
 # set terminal.auto-close-on-exit true
+# PgUp/PgDn in a terminal outside scroll mode: "app" sends them to the
+# program (default), "scroll" scrolls kairn's history instead.
+# set terminal.pageup app
+# Scroll mode on/off in a terminal tab (default: Ctrl-Shift-Up). In scroll
+# mode: Up/Down a line, PgUp/PgDn a page, Home/End oldest/newest, Esc leaves.
+# With terminal.cursor-area > 0 typing goes to the program and scroll mode
+# stays; with 0, typing leaves scroll mode.
+# set keys.scroll "Ctrl-Shift-Up"
+# Peek at the terminal under kairn (M-x peek) has no default key; to bring
+# Ctrl-O back:
+# set keys.peek "Ctrl-o"
 
 # Close a file's tab when the file is deleted on disk (default: true).
 # A tab with unsaved changes stays open either way, with a warning;

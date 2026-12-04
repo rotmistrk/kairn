@@ -7,11 +7,18 @@ pub struct BadgePalette {
     busy: Style,
     idle: Style,
     exited: Style,
+    /// A terminal in scroll mode.
+    scroll: Style,
 }
 
 impl BadgePalette {
-    pub fn new(busy: Style, idle: Style, exited: Style) -> Self {
-        Self { busy, idle, exited }
+    pub fn new(busy: Style, idle: Style, exited: Style, scroll: Style) -> Self {
+        Self {
+            busy,
+            idle,
+            exited,
+            scroll,
+        }
     }
 
     pub fn busy(&self) -> Style {
@@ -22,5 +29,8 @@ impl BadgePalette {
     }
     pub fn exited(&self) -> Style {
         self.exited
+    }
+    pub fn scroll(&self) -> Style {
+        self.scroll
     }
 }

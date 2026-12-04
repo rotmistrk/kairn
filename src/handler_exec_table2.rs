@@ -106,12 +106,6 @@ pub static TABLE_PART2: &[ExecEntry] = &[
         handler: crate::handler_exec_edit::cmd_save_force,
     },
     ExecEntry {
-        names: &["shell"],
-        description: "Open new shell tab",
-        requires_arg: false,
-        handler: crate::handler_exec_edit::cmd_shell,
-    },
-    ExecEntry {
         names: &["shrink"],
         description: "Decrease panel width",
         requires_arg: false,

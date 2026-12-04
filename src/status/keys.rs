@@ -81,6 +81,14 @@ pub fn add_app_bindings(bar: &mut StatusBar, keys: &StatusKeys) {
     bar.add(StatusSlot::new(Box::new(
         KeyLabelView::new(keys.term, CM_TW_FOCUS_PANEL, "").with_data(2),
     )));
+    bar.add(StatusSlot::new(Box::new(KeyLabelView::new(
+        keys.scroll,
+        CM_TERMINAL_SCROLL,
+        "",
+    ))));
+    if let Some(peek) = keys.peek {
+        bar.add(StatusSlot::new(Box::new(KeyLabelView::new(peek, CM_PEEK, ""))));
+    }
     add_hidden_bindings(bar);
 }
 
@@ -112,7 +120,6 @@ fn add_hidden_misc(bar: &mut StatusBar) {
         "",
     ))));
     bar.add(StatusSlot::new(Box::new(KeyLabelView::new(ctrl('z'), CM_SUSPEND, ""))));
-    bar.add(StatusSlot::new(Box::new(KeyLabelView::new(ctrl('o'), CM_PEEK, ""))));
     bar.add(StatusSlot::new(Box::new(KeyLabelView::new(ctrl('d'), CM_DIFF, ""))));
     bar.add(StatusSlot::new(Box::new(KeyLabelView::new(ctrl('l'), CM_REPAINT, ""))));
     let alt_backslash = KeyEvent::new(KeyCode::Char('\\'), KeyMod::ALT);

@@ -35,7 +35,7 @@ impl Default for AppPalette {
             tree: TreePalette::new(fg(14)),
             todo: TodoPalette::new(fg(7), fg(8), fg(1)),
             msg: MsgPalette::new(fg(9), fg(11), fg(7), fg(8)),
-            badge: BadgePalette::new(fg(2), fg(3), fg(1)),
+            badge: BadgePalette::new(fg(2), fg(3), fg(1), fg(6)),
             roots: default_roots_palette(),
         }
     }

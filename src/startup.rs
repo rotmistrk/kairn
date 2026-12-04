@@ -29,6 +29,7 @@ use crate::mcp::snapshot::McpSnapshot;
 use crate::message_ring::MessageRing;
 use crate::project_root::detect_project_root;
 use crate::session;
+use crate::term_settings::TermSettings;
 use crate::theme_state::ThemeState;
 
 /// Global message ring — allows panic hook to report to the user.
@@ -153,14 +154,14 @@ pub fn restore_saved_session(
     );
     patch_editor_clipboard(desktop, app_state);
     let kiro_settings = app_state.settings().kiro().clone();
-    let cursor_area = app_state.settings().cursor_area_lines();
+    let term_settings = TermSettings::from_settings(app_state.settings());
     session::restore_kiro_tabs(
         desktop,
         sess.kiro_sessions(),
         root_dir,
         app_state.kiro_registry_mut(),
         &kiro_settings,
-        cursor_area,
+        &term_settings,
     );
 }
 
