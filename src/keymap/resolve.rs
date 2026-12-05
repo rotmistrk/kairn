@@ -21,6 +21,9 @@ pub fn resolve(class: &ClassBindings, text: &str, mode: BindMode, has_tcl: TclLo
             "nothing to run: give an action, a command or a Tcl script",
         ));
     }
+    if !class.actions().accepts_commands() {
+        return only_action(class, word, rest);
+    }
     if mode == BindMode::PreferTcl || is_script(text) {
         return tcl_target(word, text, has_tcl);
     }
@@ -37,6 +40,17 @@ pub fn resolve(class: &ClassBindings, text: &str, mode: BindMode, has_tcl: TclLo
     }
     Err(format!(
         "'{word}' is not an action of '{}', a kairn command or a Tcl command (see: keymap actions {})",
+        class.name(),
+        class.name()
+    ))
+}
+
+fn only_action(class: &ClassBindings, word: &str, rest: &str) -> Result<BindTarget, String> {
+    if class.actions().has(word) {
+        return action_target(class, word, rest);
+    }
+    Err(format!(
+        "'{word}' is not an action of '{}'; it binds only its actions (see: keymap actions {})",
         class.name(),
         class.name()
     ))

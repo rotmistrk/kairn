@@ -44,7 +44,7 @@ fn settings(alt_screen: AltScreenSettings) -> AppSettings {
 #[test]
 fn the_shell_screen_comes_back_and_the_pager_never_reaches_the_history() {
     let (dir, mut h) = harness();
-    let term = TermSettings::shell(&AppSettings::default());
+    let term = TermSettings::shell(&AppSettings::default(), &kairn::keymap::default_bindings());
     start(&mut h, dir.path(), &term);
     assert!(!h.screen_text().contains("shell-line-0060"), "the pager has the screen");
     press(&mut h, KeyCode::Enter);
@@ -71,7 +71,7 @@ fn page_keys_go_to_the_program_while_it_is_on_the_alternate_screen() {
     let (dir, mut h) = harness();
     let mut app = AppSettings::default();
     app.set_terminal_page_keys(txv_widgets::PageKeys::Scroll);
-    let term = TermSettings::shell(&app);
+    let term = TermSettings::shell(&app, &kairn::keymap::default_bindings());
     start(&mut h, dir.path(), &term);
     press(&mut h, KeyCode::PageUp);
     settle(&mut h);
@@ -85,7 +85,11 @@ fn page_keys_go_to_the_program_while_it_is_on_the_alternate_screen() {
 fn with_the_setting_off_the_pager_draws_over_the_shell_as_before() {
     let (dir, mut h) = harness();
     let off = settings(AltScreenSettings::new(false, true, true));
-    start(&mut h, dir.path(), &TermSettings::shell(&off));
+    start(
+        &mut h,
+        dir.path(),
+        &TermSettings::shell(&off, &kairn::keymap::default_bindings()),
+    );
     press(&mut h, KeyCode::Enter);
     wait_for(&mut h, "back-at-shell");
     settle(&mut h);
@@ -99,10 +103,20 @@ fn with_the_setting_off_the_pager_draws_over_the_shell_as_before() {
 #[test]
 fn each_kind_of_tab_follows_its_own_setting() {
     let only_kiro_off = settings(AltScreenSettings::new(true, false, true));
-    assert_ne!(TermSettings::shell(&only_kiro_off), TermSettings::kiro(&only_kiro_off));
-    assert_eq!(TermSettings::shell(&only_kiro_off), TermSettings::run(&only_kiro_off));
+    assert_ne!(
+        TermSettings::shell(&only_kiro_off, &kairn::keymap::default_bindings()),
+        TermSettings::kiro(&only_kiro_off, &kairn::keymap::default_bindings())
+    );
+    assert_eq!(
+        TermSettings::shell(&only_kiro_off, &kairn::keymap::default_bindings()),
+        TermSettings::run(&only_kiro_off, &kairn::keymap::default_bindings())
+    );
     let (dir, mut h) = harness();
-    start(&mut h, dir.path(), &TermSettings::kiro(&only_kiro_off));
+    start(
+        &mut h,
+        dir.path(),
+        &TermSettings::kiro(&only_kiro_off, &kairn::keymap::default_bindings()),
+    );
     press(&mut h, KeyCode::Enter);
     wait_for(&mut h, "back-at-shell");
     settle(&mut h);

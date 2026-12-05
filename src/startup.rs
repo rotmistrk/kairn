@@ -154,7 +154,7 @@ pub fn restore_saved_session(
     );
     patch_editor_clipboard(desktop, app_state);
     let kiro_settings = app_state.settings().kiro().clone();
-    let term_settings = TermSettings::kiro(app_state.settings());
+    let term_settings = TermSettings::kiro(app_state.settings(), app_state.bindings());
     session::restore_kiro_tabs(
         desktop,
         sess.kiro_sessions(),

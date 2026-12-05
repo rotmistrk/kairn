@@ -11,12 +11,14 @@ use txv_core::view::{HandleResult, View};
 
 pub use txv_widgets::PtyTerminal as TerminalView;
 
+use crate::keymap::SharedBindings;
 use crate::settings::AppSettings;
 use crate::term_settings::TermSettings;
 
 /// Create a shell terminal with the default settings.
-pub fn new_shell_terminal() -> Box<dyn View> {
-    new_shell_terminal_with_config(&TermSettings::shell(&AppSettings::default()))
+/// A shell with the default settings; `bindings`: its scroll-mode keys.
+pub fn new_shell_terminal(bindings: &SharedBindings) -> Box<dyn View> {
+    new_shell_terminal_with_config(&TermSettings::shell(&AppSettings::default(), bindings))
 }
 
 /// Create a shell terminal with these settings.

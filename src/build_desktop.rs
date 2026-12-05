@@ -63,13 +63,13 @@ fn configure_keymap(ws: &mut TiledWorkspace) {
 /// The shell uses default terminal settings; use [`build_workspace_for`] at startup.
 /// `bindings`: the application's key bindings (the tree reads them).
 pub fn build_workspace(root_dir: &Path, bindings: &SharedBindings) -> TiledWorkspace {
-    build_workspace_with_terminal(root_dir, new_shell_terminal(), bindings)
+    build_workspace_with_terminal(root_dir, new_shell_terminal(bindings), bindings)
 }
 
 /// Build the workspace with the initial shell configured from `settings`
 /// (`terminal.cursor-area`, scrollback size).
 pub fn build_workspace_for(root_dir: &Path, settings: &AppSettings, bindings: &SharedBindings) -> TiledWorkspace {
-    let term = new_shell_terminal_with_config(&TermSettings::shell(settings));
+    let term = new_shell_terminal_with_config(&TermSettings::shell(settings, bindings));
     build_workspace_with_terminal(root_dir, term, bindings)
 }
 

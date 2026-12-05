@@ -47,7 +47,11 @@ pub fn handle_run(ctx: &mut CommandContext, state: &mut AppState) {
     };
     if let Some(desktop) = downcast_desktop(ctx.desktop_mut()) {
         close_tab_by_title(desktop, SlotId::Tools, "Run");
-        let term = new_shell_with_command(&cmd, state.root_dir(), &TermSettings::run(state.settings()));
+        let term = new_shell_with_command(
+            &cmd,
+            state.root_dir(),
+            &TermSettings::run(state.settings(), state.bindings()),
+        );
         try_insert_tab(desktop, state, &sink, SlotId::Tools, "Run".into(), term);
         desktop.focus_panel(SlotId::Tools as usize);
     }

@@ -177,7 +177,7 @@ set keys.subpanel_shrink "Ctrl-Alt--"
 # ─── Key Bindings ────────────────────────────────────────────────────────────
 # Every key of the status bar and workspace (class global) and of the views
 # (tree csv struct todo git log results problems messages help clipboard diff
-# replace welcome) can be rebound; a change applies at once. :help <class>
+# replace welcome terminal) can be rebound; a change applies at once. :help <class>
 # lists a class's keys. Keys that are Tcl syntax need braces: {;} {[} {$}
 # See doc/tcl-reference.md (keymap) and, in kairn, M-x keymap list global.
 #   keymap bind ?-tcl? <class> <keys> <action|M-x command|Tcl script>

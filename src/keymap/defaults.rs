@@ -7,6 +7,7 @@ use super::bind_target::BindTarget;
 use super::class_bindings::ClassBindings;
 use super::defaults_global::{tab_digit_keys, GLOBAL_KEYS};
 use super::registry::BindingRegistry;
+use super::terminal_keys::{terminal_actions, TERMINAL, TERMINAL_KEYS};
 use crate::views::clipboard_viewer::ClipboardViewer;
 use crate::views::csv_view::CsvView;
 use crate::views::diff_view::DiffView;
@@ -44,6 +45,7 @@ const VIEW_CLASSES: &[ViewClass] = &[
     view_class::<DiffView>,
     view_class::<SearchReplaceView>,
     view_class::<WelcomeView>,
+    terminal_class,
 ];
 
 /// Every class with its defaults. Errors (a bad default) are returned, and
@@ -64,6 +66,11 @@ pub fn default_registry() -> (BindingRegistry, Vec<String>) {
         bind_all(&mut reg, class.name(), keys.iter().copied(), &mut errors);
     }
     (reg, errors)
+}
+
+fn terminal_class() -> (ClassBindings, &'static [(&'static str, &'static str)]) {
+    let class = ClassBindings::new(TERMINAL, ActionSource::Only(terminal_actions()));
+    (class, TERMINAL_KEYS)
 }
 
 fn view_class<V: KeyBound>() -> (ClassBindings, &'static [(&'static str, &'static str)]) {

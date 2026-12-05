@@ -11,6 +11,9 @@ pub enum ActionSource {
     Commands,
     /// A view's own actions (`KeyBound::actions`); they take no argument.
     View(Vec<ActionMeta>),
+    /// Only these actions: the keys are handled where no command can run
+    /// (a terminal's scroll mode), so M-x lines and scripts are refused.
+    Only(Vec<ActionMeta>),
 }
 
 impl ActionSource {
@@ -20,14 +23,14 @@ impl ActionSource {
                 .into_iter()
                 .map(|(_, meta)| ActionMeta::new(meta.name(), meta.help()))
                 .collect(),
-            Self::View(actions) => actions.clone(),
+            Self::View(actions) | Self::Only(actions) => actions.clone(),
         }
     }
 
     pub fn has(&self, name: &str) -> bool {
         match self {
             Self::Commands => command_registry::find(name).is_some(),
-            Self::View(actions) => actions.iter().any(|a| a.name() == name),
+            Self::View(actions) | Self::Only(actions) => actions.iter().any(|a| a.name() == name),
         }
     }
 
@@ -35,11 +38,16 @@ impl ActionSource {
     pub fn description(&self, name: &str) -> Option<String> {
         match self {
             Self::Commands => command_registry::find(name).map(|(_, m)| m.help().to_string()),
-            Self::View(actions) => actions
+            Self::View(actions) | Self::Only(actions) => actions
                 .iter()
                 .find(|a| a.name() == name)
                 .map(|a| a.description().to_string()),
         }
+    }
+
+    /// False when only the class's own actions can be bound.
+    pub fn accepts_commands(&self) -> bool {
+        !matches!(self, Self::Only(_))
     }
 
     /// True when actions take a number argument.

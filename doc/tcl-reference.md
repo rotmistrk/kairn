@@ -156,7 +156,9 @@ stops it, and closing the tab cancels it.
 Key bindings are data: every key of the status bar and workspace (class
 `global`) and of the views (`tree`, `csv`, `struct`, `todo`, `git`, `log`,
 `results`, `problems`, `messages`, `help`, `clipboard`, `diff`, `replace`,
-`welcome`) is looked up in a live table. The editor (vim) follows. A change applies at once, without a restart, and shows in the
+`welcome`, and `terminal` for a terminal tab's scroll mode) is looked up
+in a live table. The editor (vim) follows. Class `terminal` binds only its
+scroll actions: outside scroll mode every key is the program's input. A change applies at once, without a restart, and shows in the
 help (`:help keys`, and `:help <class>` for each class) and the status bar labels.
 
 | Command | Description |

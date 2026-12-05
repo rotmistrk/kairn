@@ -1,6 +1,6 @@
 # Key bindings that are data, configurable on the fly
 
-Requested 2025-12-03. Status: phases 1–2 done (2025-12-05, phase 2 without the terminal); 3–4 open.
+Requested 2025-12-03. Status: phases 1–2 done (2025-12-05); 3–4 open.
 
 ## Why
 
@@ -159,7 +159,7 @@ Not in phase 1 (open):
 - shadowing warnings for `proc` named like a kairn command or a builtin;
 - a view path overriding its class.
 
-## Phase 2 (done, except the terminal)
+## Phase 2 (done)
 
 - Classes `struct`, `todo`, `git`, `log`, `results`, `problems`,
   `messages`, `help`, `clipboard`, `diff`, `replace`, `welcome`; each view
@@ -171,6 +171,9 @@ Not in phase 1 (open):
   `HelpView` reads the live bindings when it changes page.
 - A new view class: one line in `keymap/defaults.rs::VIEW_CLASSES`.
 
-Open in phase 2: the terminal tab (txv `PtyTerminal`: scroll-mode keys;
-everything else is the program's input).
+- Class `terminal`: a terminal tab's scroll-mode keys (txv
+  `PtyTerminal::set_scroll_keys` with `ScrollKeys`; kairn's
+  `BoundScrollKeys` reads the live table). It binds only its scroll
+  actions (`ActionSource::Only`); outside scroll mode every key is the
+  program's input.
 

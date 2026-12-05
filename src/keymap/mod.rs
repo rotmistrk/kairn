@@ -18,6 +18,7 @@ mod key_step;
 mod registry;
 mod resolve;
 mod shared;
+mod terminal_keys;
 mod view_actions;
 
 #[cfg(test)]
@@ -37,4 +38,5 @@ pub use key_step::KeyStep;
 pub use registry::BindingRegistry;
 pub use resolve::{is_kairn_command, resolve, TclLookup};
 pub use shared::{default_bindings, SharedBindings};
+pub use terminal_keys::{BoundScrollKeys, TERMINAL};
 pub use view_actions::{action_metas, run_view_action, ViewAction};
