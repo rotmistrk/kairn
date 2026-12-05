@@ -10,11 +10,11 @@ use txv_widgets::tiled_workspace::TiledWorkspace;
 
 use crate::desktop::{close_tab_by_title, insert_tab, LayoutMode, SlotId};
 use crate::kiro_registry::KiroTabRegistry;
-use crate::settings::EditorSettings;
 use crate::views::editor::{build as editor_build, EditorViewExt};
 use crate::views::terminal::new_kiro_terminal_argv;
 use crate::views::tree::FileTreeView;
 
+use super::editor_open::EditorOpen;
 use super::schema::{KiroSessionState, SessionState};
 
 /// Apply restored layout mode and panel proportions to the desktop.
@@ -35,14 +35,7 @@ pub fn restore_session(desktop: &mut TiledWorkspace, state: &SessionState) {
 }
 
 /// Restore editor tabs, splits, and unfolded directories.
-pub fn restore_tabs(
-    desktop: &mut TiledWorkspace,
-    state: &SessionState,
-    root_dir: &Path,
-    editor_defaults: &EditorSettings,
-    syntax_theme: &str,
-    max_tabs: usize,
-) {
+pub fn restore_tabs(desktop: &mut TiledWorkspace, state: &SessionState, open: &EditorOpen, max_tabs: usize) {
     if state.editor_tabs.is_empty() {
         return;
     }
@@ -54,30 +47,20 @@ pub fn restore_tabs(
         .map(|s| s.second_tabs.iter().copied().collect())
         .unwrap_or_default();
 
-    open_first_panel_tabs(
-        desktop,
-        state,
-        &second_set,
-        root_dir,
-        editor_defaults,
-        syntax_theme,
-        max_tabs,
-    );
+    open_first_panel_tabs(desktop, state, &second_set, open, max_tabs);
     set_first_panel_active(desktop, state);
 
     if let Some(ref split) = state.split {
-        restore_split::restore_split(desktop, state, split, root_dir, editor_defaults, syntax_theme);
+        restore_split::restore_split(desktop, state, split, open);
     }
-    restore_unfolded_dirs(desktop, state, root_dir);
+    restore_unfolded_dirs(desktop, state, open.root_dir);
 }
 
 fn open_first_panel_tabs(
     desktop: &mut TiledWorkspace,
     state: &SessionState,
     second_set: &HashSet<usize>,
-    root_dir: &Path,
-    editor_defaults: &EditorSettings,
-    syntax_theme: &str,
+    open: &EditorOpen,
     max_tabs: usize,
 ) {
     let mut count = 0;
@@ -88,7 +71,7 @@ fn open_first_panel_tabs(
         if max_tabs > 0 && count >= max_tabs {
             break;
         }
-        open_tab_in_panel(desktop, tab, root_dir, editor_defaults, syntax_theme);
+        open_tab_in_panel(desktop, tab, open);
         count += 1;
     }
 }
@@ -124,13 +107,7 @@ fn restore_unfolded_dirs(desktop: &mut TiledWorkspace, state: &SessionState, roo
     }
 }
 
-fn open_tab_in_panel(
-    desktop: &mut TiledWorkspace,
-    tab: &super::schema::EditorTabState,
-    root_dir: &Path,
-    editor_defaults: &EditorSettings,
-    syntax_theme: &str,
-) {
+fn open_tab_in_panel(desktop: &mut TiledWorkspace, tab: &super::schema::EditorTabState, open: &EditorOpen) {
     let path = PathBuf::from(&tab.path);
     // Reject relative paths — session must store absolute
     let path = if path.is_absolute() {
@@ -143,9 +120,9 @@ fn open_tab_in_panel(
         return;
     }
     let title = path.file_name().and_then(|n| n.to_str()).unwrap_or("untitled");
-    let mut editor = editor_build::open_with_theme(&path, editor_defaults, syntax_theme)
-        .unwrap_or_else(|_| editor_build::new_file(&path, editor_defaults));
-    editor.set_root_dir(discover_root_for(&path, root_dir));
+    let mut editor = editor_build::open_with_theme(&path, open.defaults, open.theme, open.keys)
+        .unwrap_or_else(|_| editor_build::new_file(&path, open.defaults, open.keys));
+    editor.set_root_dir(discover_root_for(&path, open.root_dir));
     editor.goto(tab.line, tab.col);
     insert_tab(desktop, SlotId::Center, title, Box::new(editor));
 }

@@ -4,39 +4,26 @@ use txv_core::key_help::KeyHelpEntry;
 
 use crate::help_topic_keys::{class_page, class_section};
 
-pub(crate) fn help_editor() -> String {
-    let mut s = help_editor_normal();
+pub(crate) fn help_editor(entries: &[KeyHelpEntry]) -> String {
+    let mut s = class_section(
+        entries,
+        "editor.normal",
+        "Editor — Normal Mode (keymap list editor.normal)",
+    );
+    s.push_str("  A count before a command repeats it (3j, 2dd); 12G and 12gg go to line 12.\n");
+    s.push_str("  \"x before a yank or paste names register x.\n\n");
+    s.push_str(&class_section(
+        entries,
+        "editor.insert",
+        "Editor — Insert Mode (keymap list editor.insert)",
+    ));
+    s.push_str(&class_section(
+        entries,
+        "editor.visual",
+        "Editor — Visual Modes (keymap list editor.visual)",
+    ));
     s.push_str(help_editor_extras());
     s
-}
-
-fn help_editor_normal() -> String {
-    "\
-─── Editor — Normal Mode ─────────────────────
-  h/j/k/l         Move left/down/up/right
-  w / b / e       Word forward / backward / end
-  0 / $ / ^       Line start / end / first non-blank
-  gg / G          File start / end
-  f/F/t/T <ch>    Find char forward/back, till
-  %               Match bracket
-
-  i / a / I / A   Insert (before/after/start/end)
-  o / O           Open line below / above
-  dd / yy / p     Delete line / yank line / paste
-  u / Ctrl-R      Undo / redo
-  . (dot)         Repeat last edit
-  v / V           Visual / visual-line mode
-  >> / <<         Indent / unindent
-  /pattern        Search forward
-  n / N           Next / previous match
-
-─── Editor — LSP ─────────────────────────────
-  gd              Go to definition
-  gr              Find references
-  gR              Rename symbol
-  K               Hover info
-"
-    .to_string()
 }
 
 fn help_editor_extras() -> &'static str {
@@ -48,12 +35,8 @@ fn help_editor_extras() -> &'static str {
   :diff -y         Side-by-side diff
   :blame / :noblame
 
-─── Editor — Diff Mode ───────────────────────
-  j/k  n/N  g/G   Navigate
-  R               Revert hunk
-  Enter           Exit diff, jump to line
-
 See also:
+  → :help diff        Diff view keys
   → :help keys        All key bindings
   → :help             Back to overview
 "

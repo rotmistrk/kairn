@@ -3,6 +3,7 @@
 use txv_core::prelude::*;
 
 use super::editor::{build as editor_build, EditorView, EditorViewExt};
+use crate::keymap::SharedBindings;
 
 /// A notes editor, identifiable by type for lookup via `as_any_mut`.
 pub struct NotesView {
@@ -10,8 +11,9 @@ pub struct NotesView {
 }
 
 impl NotesView {
-    pub fn new(content: &str) -> Self {
-        let mut editor = editor_build::from_text(content);
+    /// `keys`: the application's key bindings.
+    pub fn new(content: &str, keys: &SharedBindings) -> Self {
+        let mut editor = editor_build::from_text(content, keys);
         editor.set_file_ext("md");
         editor.set_display_title("Notes");
         Self { editor }

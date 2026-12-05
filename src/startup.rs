@@ -28,7 +28,7 @@ use crate::mcp::listener::{start_mcp_listener, SharedCommandQueue};
 use crate::mcp::snapshot::McpSnapshot;
 use crate::message_ring::MessageRing;
 use crate::project_root::detect_project_root;
-use crate::session;
+use crate::session::{self, EditorOpen};
 use crate::term_settings::TermSettings;
 use crate::theme_state::ThemeState;
 
@@ -144,14 +144,13 @@ pub fn restore_saved_session(
         }
     }
     session::restore_session(desktop, sess);
-    session::restore_tabs(
-        desktop,
-        sess,
+    let open = EditorOpen::new(
         root_dir,
         app_state.settings().editor_defaults(),
         app_state.current_syntax_theme(),
-        app_state.settings().max_tabs() as usize,
+        app_state.bindings(),
     );
+    session::restore_tabs(desktop, sess, &open, app_state.settings().max_tabs() as usize);
     patch_editor_clipboard(desktop, app_state);
     let kiro_settings = app_state.settings().kiro().clone();
     let term_settings = TermSettings::kiro(app_state.settings(), app_state.bindings());

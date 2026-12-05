@@ -47,7 +47,7 @@ fn count_3j_joins_3_lines() {
 // === Keymap integration: count prefix through keymap ===
 
 use kairn::editor::keymap::Keymap;
-use kairn::editor::keymap_vim::VimKeymap;
+use kairn::editor::keymap_table::TableKeymap;
 use txv_core::event::{KeyCode, KeyEvent, KeyMod};
 
 fn key(ch: char) -> KeyEvent {
@@ -56,7 +56,7 @@ fn key(ch: char) -> KeyEvent {
 
 #[test]
 fn keymap_5j_produces_repeat() {
-    let mut km = VimKeymap::new();
+    let mut km = TableKeymap::new();
     let cmd = km.handle_key(&key('5'), EditorMode::Normal);
     assert_eq!(cmd, Command::Noop); // accumulating
     let cmd = km.handle_key(&key('j'), EditorMode::Normal);
@@ -65,7 +65,7 @@ fn keymap_5j_produces_repeat() {
 
 #[test]
 fn keymap_3dd_produces_repeat() {
-    let mut km = VimKeymap::new();
+    let mut km = TableKeymap::new();
     km.handle_key(&key('3'), EditorMode::Normal);
     km.handle_key(&key('d'), EditorMode::Normal); // pending 'd'
     let cmd = km.handle_key(&key('d'), EditorMode::Normal);
@@ -74,7 +74,7 @@ fn keymap_3dd_produces_repeat() {
 
 #[test]
 fn keymap_10g_produces_goto_line() {
-    let mut km = VimKeymap::new();
+    let mut km = TableKeymap::new();
     km.handle_key(&key('1'), EditorMode::Normal);
     km.handle_key(&key('0'), EditorMode::Normal);
     let cmd = km.handle_key(&key('G'), EditorMode::Normal);
@@ -83,7 +83,7 @@ fn keymap_10g_produces_goto_line() {
 
 #[test]
 fn keymap_no_count_g_is_file_end() {
-    let mut km = VimKeymap::new();
+    let mut km = TableKeymap::new();
     let cmd = km.handle_key(&key('G'), EditorMode::Normal);
     assert_eq!(cmd, Command::MoveFileEnd);
 }

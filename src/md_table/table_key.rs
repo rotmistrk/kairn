@@ -1,7 +1,5 @@
 //! Which keys do something special inside a Markdown table, and what.
 
-use txv_core::event::KeyCode;
-
 /// What a key does in a table cell.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum TableKey {
@@ -43,71 +41,103 @@ pub enum TableKey {
     Leave,
 }
 
-/// The key's meaning in a table, in insert mode or normal mode.
-pub fn classify(code: KeyCode, alt: bool, ctrl: bool, insert: bool) -> Option<TableKey> {
-    use TableKey::*;
-    let common = match code {
-        KeyCode::Tab => Some(NextCell),
-        KeyCode::BackTab => Some(PrevCell),
-        KeyCode::Enter if alt && insert => Some(Break),
-        KeyCode::Enter => Some(RowDown),
-        KeyCode::Left => Some(Left),
-        KeyCode::Right => Some(Right),
-        KeyCode::Up => Some(Up),
-        KeyCode::Down => Some(Down),
-        KeyCode::Home => Some(CellStart),
-        KeyCode::End => Some(CellEnd),
-        _ => None,
+use TableKey::*;
+
+/// (name, help, key) — the actions of classes `md-table.normal` and
+/// `md-table.insert`.
+pub const TABLE_ACTIONS: &[(&str, &str, TableKey)] = &[
+    ("next-cell", "Next cell (adds a row at the end)", NextCell),
+    ("prev-cell", "Previous cell", PrevCell),
+    ("row-down", "Same column, next row (adds a row at the end)", RowDown),
+    ("break", "A line break inside the cell (<br>)", Break),
+    ("pipe", "Split the cell: a new column", Pipe),
+    (
+        "backspace",
+        "Delete back; at a cell start, merge with the column before",
+        Backspace,
+    ),
+    ("delete", "Delete; at a cell end, merge with the next column", Delete),
+    ("literal", "Next | is text, not a column", Literal),
+    ("left", "Left, inside the cell", Left),
+    ("right", "Right, inside the cell", Right),
+    ("up", "Up a row, same column", Up),
+    ("down", "Down a row, same column", Down),
+    ("cell-start", "Start of the cell", CellStart),
+    ("cell-end", "End of the cell", CellEnd),
+    ("row-start", "First cell of the row", RowStart),
+    ("row-end", "Last cell of the row", RowEnd),
+    ("word-start", "Next word, crossing cells", WordStart),
+    ("word-back", "Previous word, crossing cells", WordBack),
+    ("word-end", "Word end, crossing cells", WordEnd),
+    ("column-select", "Select whole columns", ColumnSelect),
+    ("paste", "Paste rows or columns after", Paste),
+    ("paste-before", "Paste rows or columns before", PasteBefore),
+    ("open-below", "New row below", OpenBelow),
+    ("open-above", "New row above", OpenAbove),
+    ("append-cell", "Insert at the cell end", AppendCell),
+    ("insert-cell", "Insert at the cell start", InsertCell),
+    ("delete-cell", "Clear the cell", DeleteCell),
+    ("change-cell", "Change the cell", ChangeCell),
+    ("leave", "Leave insert mode (the table is aligned)", Leave),
+];
+
+/// Keys both modes share.
+const COMMON: &[(&str, &str)] = &[
+    ("Tab", "next-cell"),
+    ("BackTab", "prev-cell"),
+    ("Enter", "row-down"),
+    ("Left", "left"),
+    ("Right", "right"),
+    ("Up", "up"),
+    ("Down", "down"),
+    ("Home", "cell-start"),
+    ("End", "cell-end"),
+];
+
+/// Normal mode, inside a rendered table.
+pub const TABLE_NORMAL_KEYS: &[(&str, &str)] = &[
+    ("M-Enter", "row-down"),
+    ("h", "left"),
+    ("l", "right"),
+    ("j", "down"),
+    ("k", "up"),
+    ("0", "row-start"),
+    ("$", "row-end"),
+    ("w", "word-start"),
+    ("b", "word-back"),
+    ("e", "word-end"),
+    ("C-v", "column-select"),
+    ("p", "paste"),
+    ("P", "paste-before"),
+    ("o", "open-below"),
+    ("O", "open-above"),
+    ("A", "append-cell"),
+    ("I", "insert-cell"),
+    ("D", "delete-cell"),
+    ("C", "change-cell"),
+];
+
+/// Insert mode, inside a rendered table.
+pub const TABLE_INSERT_KEYS: &[(&str, &str)] = &[
+    ("M-Enter", "break"),
+    ("|", "pipe"),
+    ("C-v", "literal"),
+    ("Backspace", "backspace"),
+    ("Delete", "delete"),
+    ("Esc", "leave"),
+];
+
+/// The default keys of a mode: the shared ones and its own.
+pub fn table_default_keys(insert: bool) -> Vec<(&'static str, &'static str)> {
+    let own = if insert {
+        TABLE_INSERT_KEYS
+    } else {
+        TABLE_NORMAL_KEYS
     };
-    if common.is_some() {
-        return common;
-    }
-    if insert {
-        return insert_key(code, ctrl);
-    }
-    if ctrl && code == KeyCode::Char('v') {
-        return Some(ColumnSelect);
-    }
-    if ctrl || alt {
-        return None;
-    }
-    match code {
-        KeyCode::Char(ch) => normal_key(ch),
-        _ => None,
-    }
+    COMMON.iter().chain(own).copied().collect()
 }
 
-fn insert_key(code: KeyCode, ctrl: bool) -> Option<TableKey> {
-    match code {
-        KeyCode::Char('|') if !ctrl => Some(TableKey::Pipe),
-        KeyCode::Char('v') if ctrl => Some(TableKey::Literal),
-        KeyCode::Backspace => Some(TableKey::Backspace),
-        KeyCode::Delete => Some(TableKey::Delete),
-        KeyCode::Esc => Some(TableKey::Leave),
-        _ => None,
-    }
-}
-
-fn normal_key(ch: char) -> Option<TableKey> {
-    use TableKey::*;
-    Some(match ch {
-        'h' => Left,
-        'l' => Right,
-        'j' => Down,
-        'k' => Up,
-        '0' => RowStart,
-        '$' => RowEnd,
-        'w' => WordStart,
-        'b' => WordBack,
-        'e' => WordEnd,
-        'p' => Paste,
-        'P' => PasteBefore,
-        'o' => OpenBelow,
-        'O' => OpenAbove,
-        'A' => AppendCell,
-        'I' => InsertCell,
-        'D' => DeleteCell,
-        'C' => ChangeCell,
-        _ => return None,
-    })
+/// The table key an action name stands for.
+pub fn table_key_named(name: &str) -> Option<TableKey> {
+    TABLE_ACTIONS.iter().find(|(n, _, _)| *n == name).map(|(_, _, k)| *k)
 }

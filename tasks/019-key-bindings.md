@@ -1,6 +1,6 @@
 # Key bindings that are data, configurable on the fly
 
-Requested 2025-12-03. Status: phases 1–2 done (2025-12-05); 3–4 open.
+Requested 2025-12-03. Status: phases 1–3 done (2025-12-05); 4 open.
 
 ## Why
 
@@ -176,4 +176,21 @@ Not in phase 1 (open):
   `BoundScrollKeys` reads the live table). It binds only its scroll
   actions (`ActionSource::Only`); outside scroll mode every key is the
   program's input.
+
+## Phase 3 (done)
+
+- txv-edit: `TableKeymap` replaces `VimKeymap`. Keys go through binding
+  tables from an `EditorKeySource` (the built-in vi layout
+  `DefaultEditorKeys`, or kairn's live `BoundEditorKeys`); actions are
+  `action_table` (name, help, command; char-argument actions like `f x`,
+  count-as-line actions like `12G`). Built in: counts and `"x`; unbound
+  characters are typed in insert mode. A key bound to something the
+  application runs comes back as `EditorAction::AppKey`.
+- kairn classes `editor.normal`, `editor.insert`, `editor.visual`; every
+  editor constructor takes the bindings and attaches the live source, so
+  no editor can miss them. The electric pair works:
+  `keymap bind editor.insert ( {editor insert "()"}`.
+- `md-table.normal`, `md-table.insert`: the rendered-table keys; they bind
+  only table actions, other keys are the editor's.
+- `:help editor` lists the live editor bindings.
 

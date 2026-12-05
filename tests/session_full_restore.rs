@@ -21,12 +21,14 @@ fn session_save_restore_preserves_cursor_positions() {
 
     // Build desktop, open 2 files with specific cursor positions
     let mut desktop = build_desktop::build_workspace(&root, &kairn::keymap::default_bindings());
-    let mut ed_a = kairn::views::editor::build::open(&root.join("a.rs"), &defaults).unwrap();
+    let mut ed_a =
+        kairn::views::editor::build::open(&root.join("a.rs"), &defaults, &kairn::keymap::default_bindings()).unwrap();
     ed_a.set_root_dir(root.clone());
     ed_a.goto(3, 2); // line 3, col 2
     desktop.insert_tab(SlotId::Center as usize, "a.rs", Box::new(ed_a));
 
-    let mut ed_b = kairn::views::editor::build::open(&root.join("b.rs"), &defaults).unwrap();
+    let mut ed_b =
+        kairn::views::editor::build::open(&root.join("b.rs"), &defaults, &kairn::keymap::default_bindings()).unwrap();
     ed_b.set_root_dir(root.clone());
     ed_b.goto(1, 8); // line 1, col 8
     desktop.insert_tab(SlotId::Center as usize, "b.rs", Box::new(ed_b));
@@ -59,7 +61,9 @@ fn session_save_restore_preserves_cursor_positions() {
 
     // Restore into a fresh desktop
     let mut desktop2 = build_desktop::build_workspace(&root, &kairn::keymap::default_bindings());
-    session::restore_tabs(&mut desktop2, &loaded, &root, &defaults, "base16-eighties.dark", 0);
+    let keys = kairn::keymap::default_bindings();
+    let open = session::EditorOpen::new(&root, &defaults, "base16-eighties.dark", &keys);
+    session::restore_tabs(&mut desktop2, &loaded, &open, 0);
 
     // Verify both files are open
     let panel = desktop2.panel(SlotId::Center as usize).unwrap();

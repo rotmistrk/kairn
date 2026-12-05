@@ -7,6 +7,7 @@ use txv_edit::editor::EditorAction;
 use super::delegate::KairnDelegate;
 use crate::commands::*;
 use crate::editor::Editor;
+use crate::keymap::{command_of, target_of_token};
 
 impl KairnDelegate {
     pub(crate) fn handle_action_post(&mut self, action: &EditorAction, editor: &Editor) {
@@ -38,6 +39,12 @@ impl KairnDelegate {
             }
             EditorAction::SetGlobal(opt) => self.emit(CM_SET_GLOBAL, Some(Box::new(opt.clone()))),
             EditorAction::AppCommand(cmd) => self.emit(CM_EXECUTE_COMMAND, Some(Box::new(cmd.clone()))),
+            EditorAction::AppKey(token) => {
+                // A key bound to an M-x line or a Tcl script (`keymap bind editor.*`).
+                if let Some((id, data)) = command_of(target_of_token(token)) {
+                    self.emit(id, data);
+                }
+            }
             EditorAction::BuiltinFormat(args) => {
                 self.emit(CM_EXECUTE_COMMAND, Some(Box::new(format!("fmt! {args}"))));
             }

@@ -43,7 +43,7 @@ fn colon_diff_activates_diff_mode() {
     use kairn::views::editor::EditorViewDiffExt;
     use txv_core::prelude::*;
 
-    let mut view = kairn::views::editor::build::from_text("hello\nworld\n");
+    let mut view = kairn::views::editor::build::from_text("hello\nworld\n", &kairn::keymap::default_bindings());
     view.set_bounds(Rect::new(0, 0, 80, 24));
     // Use toggle_diff — since no git repo, diff compares against empty base
     view.toggle_diff("");

@@ -1,5 +1,6 @@
 //! Session persistence — save/restore workspace state.
 
+mod editor_open;
 mod editor_tab_state;
 mod kiro_session_state;
 mod restore;
@@ -17,6 +18,7 @@ use txv_widgets::tiled_workspace::TiledWorkspace;
 use crate::kiro_registry::KiroTabRegistry;
 use schema::{SessionState, SESSION_VERSION};
 
+pub use editor_open::EditorOpen;
 pub use restore::{restore_kiro_tabs, restore_session, restore_tabs};
 
 const STATE_FILE: &str = ".kairn.state";

@@ -5,7 +5,7 @@ use txv_core::prelude::*;
 
 fn make_view(lines: usize) -> EditorView {
     let content: String = (1..=lines).map(|i| format!("line{i}\n")).collect();
-    let mut view = kairn::views::editor::build::from_text(&content);
+    let mut view = kairn::views::editor::build::from_text(&content, &kairn::keymap::default_bindings());
     view.set_bounds(Rect::new(0, 0, 40, 15));
     view
 }

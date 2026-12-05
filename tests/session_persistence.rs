@@ -20,7 +20,7 @@ fn save_and_load_session_roundtrip() {
         kairn::build_desktop::build_workspace(&std::path::PathBuf::from("."), &kairn::keymap::default_bindings());
     let defaults = EditorSettings::default();
     let path = root.join("hello.rs");
-    let mut editor = kairn::views::editor::build::open(&path, &defaults).unwrap();
+    let mut editor = kairn::views::editor::build::open(&path, &defaults, &kairn::keymap::default_bindings()).unwrap();
     editor.set_root_dir(root.clone());
     editor.goto(0, 5);
     desktop.insert_tab(SlotId::Center as usize, "hello.rs", Box::new(editor));
@@ -87,7 +87,9 @@ fn restore_tabs_opens_editors() {
     let mut desktop =
         kairn::build_desktop::build_workspace(&std::path::PathBuf::from("."), &kairn::keymap::default_bindings());
     let defaults = EditorSettings::default();
-    session::restore_tabs(&mut desktop, &state, &root, &defaults, "base16-eighties.dark", 0);
+    let keys = kairn::keymap::default_bindings();
+    let open = session::EditorOpen::new(&root, &defaults, "base16-eighties.dark", &keys);
+    session::restore_tabs(&mut desktop, &state, &open, 0);
 
     assert_eq!(desktop.panel(SlotId::Center as usize).unwrap().tab_count(), 1);
     assert_eq!(
@@ -112,7 +114,9 @@ fn restore_skips_missing_files() {
     let mut desktop =
         kairn::build_desktop::build_workspace(&std::path::PathBuf::from("."), &kairn::keymap::default_bindings());
     let defaults = EditorSettings::default();
-    session::restore_tabs(&mut desktop, &state, &root, &defaults, "base16-eighties.dark", 0);
+    let keys = kairn::keymap::default_bindings();
+    let open = session::EditorOpen::new(&root, &defaults, "base16-eighties.dark", &keys);
+    session::restore_tabs(&mut desktop, &state, &open, 0);
 
     // No tabs opened since file doesn't exist
     assert_eq!(desktop.panel(SlotId::Center as usize).unwrap().tab_count(), 0);

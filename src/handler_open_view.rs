@@ -20,8 +20,8 @@ use crate::views::struct_view::StructuredView;
 pub(crate) fn open_editor_view(path: &Path, state: &mut AppState) -> Box<dyn View> {
     let syntax_theme = state.current_syntax_theme().to_string();
     let defaults = state.settings().editor_defaults().clone();
-    let mut ed = editor_build::open_with_theme(path, &defaults, &syntax_theme)
-        .unwrap_or_else(|_| editor_build::new_file(path, &defaults));
+    let mut ed = editor_build::open_with_theme(path, &defaults, &syntax_theme, state.bindings())
+        .unwrap_or_else(|_| editor_build::new_file(path, &defaults, state.bindings()));
     ed.set_root_dir(state.roots().root_for(path).path().to_path_buf());
     let cl = state.scripting().command_list().clone();
     let dm = ed.delegate_mut();
@@ -73,8 +73,8 @@ fn view_for_extension(path: &Path, ext: &str, content: &str, state: &AppState) -
 pub(crate) fn open_editor(path: &Path, state: &mut AppState, req: &OpenFileRequest) -> Box<dyn View> {
     let syntax_theme = state.current_syntax_theme().to_string();
     let defaults = state.settings().editor_defaults().clone();
-    let mut editor = editor_build::open_with_theme(path, &defaults, &syntax_theme)
-        .unwrap_or_else(|_| editor_build::new_file(path, &defaults));
+    let mut editor = editor_build::open_with_theme(path, &defaults, &syntax_theme, state.bindings())
+        .unwrap_or_else(|_| editor_build::new_file(path, &defaults, state.bindings()));
     editor.set_root_dir(state.roots().root_for(path).path().to_path_buf());
     let dm = editor.delegate_mut();
     dm.command_list = state.scripting().command_list().clone();

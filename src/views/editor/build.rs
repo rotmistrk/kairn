@@ -15,32 +15,40 @@ use crate::buffer::piece_table::PieceTable;
 use crate::buffer_store::FileStore;
 use crate::editor::Editor;
 use crate::highlight::{self};
+use crate::keymap::{BoundEditorKeys, SharedBindings};
 use crate::settings::EditorSettings;
 
-pub fn open(path: &Path, settings: &EditorSettings) -> anyhow::Result<EditorView> {
-    let mut view = build(path, settings, None)?;
+pub fn open(path: &Path, settings: &EditorSettings, keys: &SharedBindings) -> anyhow::Result<EditorView> {
+    let mut view = build(path, settings, None, keys)?;
     view.apply_settings();
     Ok(view)
 }
 
-pub fn open_with_theme(path: &Path, settings: &EditorSettings, syntax_theme: &str) -> anyhow::Result<EditorView> {
-    let mut view = build(path, settings, Some(syntax_theme))?;
+pub fn open_with_theme(
+    path: &Path,
+    settings: &EditorSettings,
+    syntax_theme: &str,
+    keys: &SharedBindings,
+) -> anyhow::Result<EditorView> {
+    let mut view = build(path, settings, Some(syntax_theme), keys)?;
     view.apply_settings();
     Ok(view)
 }
 
-pub fn new_file(path: &Path, settings: &EditorSettings) -> EditorView {
-    let delegate = make_delegate(path, settings);
+pub fn new_file(path: &Path, settings: &EditorSettings, keys: &SharedBindings) -> EditorView {
+    let delegate = make_delegate(path, settings, keys);
     let mut inner = TxvEditorView::with_delegate(delegate);
     inner.set_path(path);
     let vid = inner.view_id();
     inner.delegate_mut().set_view_id(vid);
+    attach_keys(&mut inner);
     inner
 }
 
-pub fn from_text(content: &str) -> EditorView {
+pub fn from_text(content: &str, keys: &SharedBindings) -> EditorView {
     let settings = EditorSettings::default();
-    let mut d = KairnDelegate::new(settings, Box::new(FileStore::new(PathBuf::from("[cmd output]"))));
+    let store = Box::new(FileStore::new(PathBuf::from("[cmd output]")));
+    let mut d = KairnDelegate::new(settings, store, keys.clone());
     d.display_title = "[cmd output]".to_string();
     let mut inner = TxvEditorView::with_delegate(d);
     inner.set_content(content, "");
@@ -48,6 +56,7 @@ pub fn from_text(content: &str) -> EditorView {
     inner.set_sink(sink);
     let vid = inner.view_id();
     inner.delegate_mut().set_view_id(vid);
+    attach_keys(&mut inner);
     inner
 }
 
@@ -56,11 +65,13 @@ pub fn from_arc_buffer(
     file_path: Option<String>,
     settings: &EditorSettings,
     syntax_theme: &str,
+    keys: &SharedBindings,
 ) -> EditorView {
     let path = file_path.as_deref().map(PathBuf::from).unwrap_or_default();
     let file_ext = highlight::extension_from_path(&path).to_string();
     let display_title = path.file_name().and_then(|n| n.to_str()).unwrap_or("split").to_string();
-    let mut delegate = KairnDelegate::new(settings.clone(), Box::new(FileStore::new(path.clone())));
+    let store = Box::new(FileStore::new(path.clone()));
+    let mut delegate = KairnDelegate::new(settings.clone(), store, keys.clone());
     delegate.file_ext = file_ext;
     delegate.display_title = display_title;
     delegate.disk_mtime = metadata(&path).and_then(|m| m.modified()).ok();
@@ -72,12 +83,18 @@ pub fn from_arc_buffer(
     inner.apply_settings();
     let vid = inner.view_id();
     inner.delegate_mut().set_view_id(vid);
+    attach_keys(&mut inner);
     inner
 }
 
-fn build(path: &Path, settings: &EditorSettings, theme: Option<&str>) -> anyhow::Result<EditorView> {
+fn build(
+    path: &Path,
+    settings: &EditorSettings,
+    theme: Option<&str>,
+    keys: &SharedBindings,
+) -> anyhow::Result<EditorView> {
     let editor = Editor::open(path).map_err(|e| anyhow::anyhow!("{}", e))?;
-    let delegate = make_delegate(path, settings);
+    let delegate = make_delegate(path, settings, keys);
     let mut inner = TxvEditorView::with_delegate(delegate);
     *inner.editor_mut() = editor;
     inner.set_path(path);
@@ -86,10 +103,18 @@ fn build(path: &Path, settings: &EditorSettings, theme: Option<&str>) -> anyhow:
     }
     let vid = inner.view_id();
     inner.delegate_mut().set_view_id(vid);
+    attach_keys(&mut inner);
     Ok(inner)
 }
 
-fn make_delegate(path: &Path, settings: &EditorSettings) -> KairnDelegate {
+/// The editor's keymap reads the live bindings (`editor.*` classes). Last
+/// step of every constructor: replacing the editor replaces its keymap.
+fn attach_keys(view: &mut EditorView) {
+    let keys = BoundEditorKeys::new(view.delegate().bindings.clone());
+    view.editor_mut().keymap_mut().set_source(Arc::new(keys));
+}
+
+fn make_delegate(path: &Path, settings: &EditorSettings, keys: &SharedBindings) -> KairnDelegate {
     let file_ext = detect_extension(path);
     let display_title = path
         .file_name()
@@ -97,7 +122,7 @@ fn make_delegate(path: &Path, settings: &EditorSettings) -> KairnDelegate {
         .unwrap_or("untitled")
         .to_string();
     let store = Box::new(FileStore::new(path.to_path_buf()));
-    let mut d = KairnDelegate::new(settings.clone(), store);
+    let mut d = KairnDelegate::new(settings.clone(), store, keys.clone());
     d.file_ext = file_ext;
     d.display_title = display_title;
     d.disk_mtime = metadata(path).and_then(|m| m.modified()).ok();

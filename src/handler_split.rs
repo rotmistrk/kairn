@@ -151,10 +151,10 @@ fn open_in_other_subpanel(
 
 fn create_shared_pane(panel: &mut TabPanel, state: &mut AppState) -> Box<dyn View> {
     let Some(view) = panel.active_view_mut() else {
-        return Box::new(editor_build::from_text(""));
+        return Box::new(editor_build::from_text("", state.bindings()));
     };
     let Some(ev) = view.as_any_mut().and_then(|a| a.downcast_mut::<EditorView>()) else {
-        return Box::new(editor_build::from_text(""));
+        return Box::new(editor_build::from_text("", state.bindings()));
     };
     let defaults = state.settings().editor_defaults().clone();
     let syntax_theme = state.current_syntax_theme().to_string();
@@ -165,7 +165,7 @@ fn create_shared_pane(panel: &mut TabPanel, state: &mut AppState) -> Box<dyn Vie
     let cursor_col = ev.editor().cursor_col();
     let scroll = ev.editor().viewport_scroll();
     let ev_path = ev.path().to_path_buf();
-    let mut ed = editor_build::from_arc_buffer(shared_buf, file_path, &defaults, &syntax_theme);
+    let mut ed = editor_build::from_arc_buffer(shared_buf, file_path, &defaults, &syntax_theme, state.bindings());
     ed.set_root_dir(state.roots().root_for(&ev_path).path().to_path_buf());
     ed.editor_mut().set_shared_state(
         state.editor().shared_register().clone(),
@@ -182,8 +182,8 @@ fn open_second_file(state: &mut AppState, filename: &str) -> Box<dyn View> {
     let path = state.root_dir().join(filename);
     let syntax_theme = state.current_syntax_theme().to_string();
     let defaults = state.settings().editor_defaults().clone();
-    let mut ed = editor_build::open_with_theme(&path, &defaults, &syntax_theme)
-        .unwrap_or_else(|_| editor_build::new_file(&path, &defaults));
+    let mut ed = editor_build::open_with_theme(&path, &defaults, &syntax_theme, state.bindings())
+        .unwrap_or_else(|_| editor_build::new_file(&path, &defaults, state.bindings()));
     ed.set_root_dir(state.roots().root_for(&path).path().to_path_buf());
     ed.editor_mut().set_shared_state(
         state.editor().shared_register().clone(),

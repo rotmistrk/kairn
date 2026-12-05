@@ -59,7 +59,7 @@ pub fn open_todo_note(ctx: &mut CommandContext, state: &mut AppState) {
 
 fn create_notes_tab(desktop: &mut TiledWorkspace, state: &mut AppState, sink: &txv_core::view::EventSink, note: &str) {
     use crate::views::notes::NotesView;
-    let mut nv = NotesView::new(note);
+    let mut nv = NotesView::new(note, state.bindings());
     nv.editor.editor_mut().set_shared_state(
         state.editor().shared_register().clone(),
         state.editor().clipboard().clone(),

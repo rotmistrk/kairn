@@ -5,6 +5,9 @@ use txv_core::keymap::{KeyBindings, KeySeq};
 use super::action_source::ActionSource;
 use super::bind_target::BindTarget;
 
+/// A class with its default keys (for the default registry).
+pub type ClassWithKeys = (ClassBindings, &'static [(&'static str, &'static str)]);
+
 /// The bindings of one class (`global`, `csv`, `tree`, ...).
 #[derive(Clone, Debug)]
 pub struct ClassBindings {

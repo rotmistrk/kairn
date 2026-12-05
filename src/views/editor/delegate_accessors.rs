@@ -6,6 +6,7 @@ use crate::blame::SharedBlame;
 use crate::buffer_store::BufferStore;
 use crate::completer::new_command_list;
 use crate::fancy_alpha::FancyAlpha;
+use crate::keymap::SharedBindings;
 use crate::lsp::diagnostics::Diagnostic;
 use crate::lsp::protocol::language_id;
 use crate::settings::EditorSettings;
@@ -14,7 +15,8 @@ use super::delegate::KairnDelegate;
 use super::md_tables::MdTables;
 
 impl KairnDelegate {
-    pub(crate) fn new(settings: EditorSettings, store: Box<dyn BufferStore>) -> Self {
+    /// `bindings`: the application's key bindings.
+    pub(crate) fn new(settings: EditorSettings, store: Box<dyn BufferStore>, bindings: SharedBindings) -> Self {
         let md_tables = MdTables::new(&settings);
         Self {
             settings,
@@ -50,6 +52,7 @@ impl KairnDelegate {
             cmd_hist: None,
             fancy_alpha: FancyAlpha::Normal,
             md_tables,
+            bindings,
         }
     }
 

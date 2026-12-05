@@ -11,7 +11,7 @@ fn make_diff_state(lines: Vec<DiffLine>, cursor: usize) -> DiffState {
 
 #[test]
 fn revert_added_lines() {
-    let mut view = kairn::views::editor::build::from_text("aaa\nbbb\nccc\n");
+    let mut view = kairn::views::editor::build::from_text("aaa\nbbb\nccc\n", &kairn::keymap::default_bindings());
     view.set_bounds(Rect::new(0, 0, 80, 24));
 
     view.set_diff_state(make_diff_state(
@@ -36,7 +36,7 @@ fn revert_added_lines() {
 
 #[test]
 fn revert_deleted_lines() {
-    let mut view = kairn::views::editor::build::from_text("aaa\nccc\n");
+    let mut view = kairn::views::editor::build::from_text("aaa\nccc\n", &kairn::keymap::default_bindings());
     view.set_bounds(Rect::new(0, 0, 80, 24));
 
     view.set_diff_state(make_diff_state(
@@ -64,7 +64,7 @@ fn revert_deleted_lines() {
 
 #[test]
 fn revert_replaced_lines() {
-    let mut view = kairn::views::editor::build::from_text("aaa\nXXX\nccc\n");
+    let mut view = kairn::views::editor::build::from_text("aaa\nXXX\nccc\n", &kairn::keymap::default_bindings());
     view.set_bounds(Rect::new(0, 0, 80, 24));
 
     view.set_diff_state(make_diff_state(
@@ -93,7 +93,7 @@ fn revert_replaced_lines() {
 
 #[test]
 fn revert_on_context_line_errors() {
-    let mut view = kairn::views::editor::build::from_text("aaa\nbbb\n");
+    let mut view = kairn::views::editor::build::from_text("aaa\nbbb\n", &kairn::keymap::default_bindings());
     view.set_bounds(Rect::new(0, 0, 80, 24));
 
     view.set_diff_state(make_diff_state(
@@ -117,7 +117,7 @@ fn revert_on_context_line_errors() {
 
 #[test]
 fn revert_not_in_diff_mode_errors() {
-    let mut view = kairn::views::editor::build::from_text("aaa\n");
+    let mut view = kairn::views::editor::build::from_text("aaa\n", &kairn::keymap::default_bindings());
     view.set_bounds(Rect::new(0, 0, 80, 24));
 
     let result = view.revert_hunk();
@@ -127,7 +127,7 @@ fn revert_not_in_diff_mode_errors() {
 
 #[test]
 fn revert_via_r_hotkey() {
-    let mut view = kairn::views::editor::build::from_text("aaa\nbbb\nccc\n");
+    let mut view = kairn::views::editor::build::from_text("aaa\nbbb\nccc\n", &kairn::keymap::default_bindings());
     view.set_bounds(Rect::new(0, 0, 80, 24));
 
     let sink = EventSink::new();
@@ -157,7 +157,7 @@ fn revert_via_r_hotkey() {
 
 #[test]
 fn revert_multi_line_added() {
-    let mut view = kairn::views::editor::build::from_text("aaa\nb1\nb2\nb3\nccc\n");
+    let mut view = kairn::views::editor::build::from_text("aaa\nb1\nb2\nb3\nccc\n", &kairn::keymap::default_bindings());
     view.set_bounds(Rect::new(0, 0, 80, 24));
 
     view.set_diff_state(make_diff_state(
@@ -184,7 +184,7 @@ fn revert_multi_line_added() {
 
 #[test]
 fn revert_multi_line_replacement() {
-    let mut view = kairn::views::editor::build::from_text("aaa\nX1\nX2\nccc\n");
+    let mut view = kairn::views::editor::build::from_text("aaa\nX1\nX2\nccc\n", &kairn::keymap::default_bindings());
     view.set_bounds(Rect::new(0, 0, 80, 24));
 
     view.set_diff_state(make_diff_state(

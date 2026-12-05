@@ -8,7 +8,7 @@ use kairn::views::editor::{EditorView, EditorViewExt};
 use txv_core::prelude::*;
 
 fn make_view(text: &str) -> EditorView {
-    let mut view = kairn::views::editor::build::from_text(text);
+    let mut view = kairn::views::editor::build::from_text(text, &kairn::keymap::default_bindings());
     view.editor_mut().options_mut().set_number(true);
     view.editor_mut().options_mut().set_gutter_signs(true);
     view.set_bounds(Rect::new(0, 0, 40, 5));

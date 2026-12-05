@@ -6,6 +6,8 @@ use super::action_source::ActionSource;
 use super::bind_target::BindTarget;
 use super::class_bindings::ClassBindings;
 use super::defaults_global::{tab_digit_keys, GLOBAL_KEYS};
+use super::editor_keys::{editor_insert_class, editor_normal_class, editor_visual_class};
+use super::md_table_keys::{md_table_insert_class, md_table_normal_class};
 use super::registry::BindingRegistry;
 use super::terminal_keys::{terminal_actions, TERMINAL, TERMINAL_KEYS};
 use crate::views::clipboard_viewer::ClipboardViewer;
@@ -46,6 +48,11 @@ const VIEW_CLASSES: &[ViewClass] = &[
     view_class::<SearchReplaceView>,
     view_class::<WelcomeView>,
     terminal_class,
+    editor_normal_class,
+    editor_insert_class,
+    editor_visual_class,
+    md_table_normal_class,
+    md_table_insert_class,
 ];
 
 /// Every class with its defaults. Errors (a bad default) are returned, and

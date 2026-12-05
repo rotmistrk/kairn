@@ -9,7 +9,8 @@ use txv_edit::editor::Editor;
 
 use super::delegate::KairnDelegate;
 use super::md_table_ctx::TableCtx;
-use crate::md_table::table_key::{classify, TableKey};
+use crate::keymap::table_key;
+use crate::md_table::table_key::TableKey;
 
 /// What a table key handler did.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -49,11 +50,10 @@ impl KairnDelegate {
     /// A key in insert mode or (when `insert` is false) normal mode.
     fn edit_key(&mut self, key: &KeyEvent, editor: &mut Editor, insert: bool) -> Outcome {
         let env = self.take_key_env(insert, editor);
-        let mods = key.modifiers();
         if !insert && (editor.keymap().has_pending_key() || count_digit(key, editor)) {
             return Outcome::Pass;
         }
-        let tk = classify(key.code(), mods.alt(), mods.ctrl(), insert);
+        let tk = table_key(&self.bindings, key, insert);
         if !matches!(tk, Some(TableKey::Up | TableKey::Down)) {
             self.md_tables.clear_aim();
         }

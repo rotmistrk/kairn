@@ -1,24 +1,22 @@
 //! Split-related session restoration.
 
 use super::restore::discover_root_for;
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 
 use txv_widgets::tab_panel::TabPanel;
 use txv_widgets::tiled_workspace::TiledWorkspace;
 
 use crate::desktop::SlotId;
-use crate::settings::EditorSettings;
 use crate::views::editor::{build as editor_build, EditorView, EditorViewExt};
 
+use super::editor_open::EditorOpen;
 use super::schema::SessionState;
 
 pub(super) fn restore_split(
     desktop: &mut TiledWorkspace,
     state: &SessionState,
     split: &super::schema::SplitState,
-    root_dir: &Path,
-    editor_defaults: &EditorSettings,
-    syntax_theme: &str,
+    open: &EditorOpen,
 ) {
     use txv_widgets::tiled_workspace::types::SplitDir;
     let dir = match split.direction.as_str() {
@@ -29,7 +27,7 @@ pub(super) fn restore_split(
         sp.set_direction(dir);
     }
 
-    open_second_panel_tabs(desktop, state, split, root_dir, editor_defaults, syntax_theme);
+    open_second_panel_tabs(desktop, state, split, open);
     set_second_panel_active(desktop, split);
 }
 
@@ -37,9 +35,7 @@ fn open_second_panel_tabs(
     desktop: &mut TiledWorkspace,
     state: &SessionState,
     split: &super::schema::SplitState,
-    root_dir: &Path,
-    editor_defaults: &EditorSettings,
-    syntax_theme: &str,
+    open: &EditorOpen,
 ) {
     for &i in &split.second_tabs {
         let Some(tab) = state.editor_tabs.get(i) else {
@@ -56,9 +52,9 @@ fn open_second_panel_tabs(
             continue;
         }
         let title = path.file_name().and_then(|n| n.to_str()).unwrap_or("untitled");
-        let mut editor = editor_build::open_with_theme(&path, editor_defaults, syntax_theme)
-            .unwrap_or_else(|_| editor_build::new_file(&path, editor_defaults));
-        editor.set_root_dir(discover_root_for(&path, root_dir));
+        let mut editor = editor_build::open_with_theme(&path, open.defaults, open.theme, open.keys)
+            .unwrap_or_else(|_| editor_build::new_file(&path, open.defaults, open.keys));
+        editor.set_root_dir(discover_root_for(&path, open.root_dir));
         editor.goto(tab.line, tab.col);
         insert_into_second_panel(desktop, editor, title);
     }

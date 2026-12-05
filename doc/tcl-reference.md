@@ -156,8 +156,11 @@ stops it, and closing the tab cancels it.
 Key bindings are data: every key of the status bar and workspace (class
 `global`) and of the views (`tree`, `csv`, `struct`, `todo`, `git`, `log`,
 `results`, `problems`, `messages`, `help`, `clipboard`, `diff`, `replace`,
-`welcome`, and `terminal` for a terminal tab's scroll mode) is looked up
-in a live table. The editor (vim) follows. Class `terminal` binds only its
+`welcome`, `terminal` for a terminal tab's scroll mode, the vim editor's
+`editor.normal`, `editor.insert`, `editor.visual`, and `md-table.normal`,
+`md-table.insert` inside a rendered Markdown table) is looked up in a
+live table. In the editor a count (`3j`) and `"x` (register) are built in;
+unbound characters in insert mode are typed. Class `terminal` binds only its
 scroll actions: outside scroll mode every key is the program's input. A change applies at once, without a restart, and shows in the
 help (`:help keys`, and `:help <class>` for each class) and the status bar labels.
 
@@ -336,6 +339,13 @@ keymap bind global {C-c g} {
     set word [editor get-selection]
     if {$word ne ""} { grep $word }
 }
+
+# An electric pair: ( types () in insert mode
+keymap bind editor.insert ( {editor insert "()"}
+
+# Q deletes the line; dd does nothing any more
+keymap bind editor.normal Q delete-line
+keymap unbind editor.normal {d d}
 
 # In tables, x sorts and s no longer does
 keymap bind csv x sort

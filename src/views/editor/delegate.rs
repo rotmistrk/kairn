@@ -59,6 +59,8 @@ pub struct KairnDelegate {
     pub(crate) fancy_alpha: crate::fancy_alpha::FancyAlpha,
     /// Rendered Markdown tables.
     pub(crate) md_tables: super::md_tables::MdTables,
+    /// The live key bindings (the editor's keymap and the table keys read them).
+    pub(crate) bindings: crate::keymap::SharedBindings,
 }
 
 impl EditorViewDelegate for KairnDelegate {

@@ -1,7 +1,25 @@
 // Marker for mcp-lint: #[cfg(test)]
-use txv_core::event::KeyCode;
+//! The default table keys (classes `md-table.normal` / `md-table.insert`).
 
-use super::table_key::{classify, TableKey};
+use txv_core::event::{KeyCode, KeyEvent, KeyMod};
+
+use super::table_key::TableKey;
+use crate::keymap::{default_bindings, table_key};
+
+/// What `code` with `alt` / `ctrl` does by default, in insert mode or not.
+fn classify(code: KeyCode, alt: bool, ctrl: bool, insert: bool) -> Option<TableKey> {
+    let mods = if alt {
+        KeyMod::ALT
+    } else {
+        KeyMod::NONE
+    };
+    let mods = if ctrl {
+        mods.with_ctrl()
+    } else {
+        mods
+    };
+    table_key(&default_bindings(), &KeyEvent::new(code, mods), insert)
+}
 
 fn normal(ch: char) -> Option<TableKey> {
     classify(KeyCode::Char(ch), false, false, false)

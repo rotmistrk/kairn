@@ -19,7 +19,7 @@ fn send_ex(view: &mut EditorView, cmd: &str) {
 
 #[test]
 fn diff_does_not_modify_content() {
-    let mut view = kairn::views::editor::build::from_text("hello\nworld\n");
+    let mut view = kairn::views::editor::build::from_text("hello\nworld\n", &kairn::keymap::default_bindings());
     view.set_bounds(Rect::new(0, 0, 80, 24));
     send_ex(&mut view, "diff");
     assert_eq!(view.editor().buf().content(), "hello\nworld\n");
@@ -27,7 +27,7 @@ fn diff_does_not_modify_content() {
 
 #[test]
 fn diff_sets_status() {
-    let mut view = kairn::views::editor::build::from_text("");
+    let mut view = kairn::views::editor::build::from_text("", &kairn::keymap::default_bindings());
     view.set_bounds(Rect::new(0, 0, 80, 24));
     send_ex(&mut view, "diff");
     // Empty content vs empty base (no git) → no changes → status set
@@ -40,7 +40,7 @@ fn diff_sets_status() {
 
 #[test]
 fn nodiff_clears_diff_mode() {
-    let mut view = kairn::views::editor::build::from_text("hello\n");
+    let mut view = kairn::views::editor::build::from_text("hello\n", &kairn::keymap::default_bindings());
     view.set_bounds(Rect::new(0, 0, 80, 24));
     // Force diff_lines to simulate being in diff mode
     send_ex(&mut view, "diff");
@@ -50,7 +50,7 @@ fn nodiff_clears_diff_mode() {
 
 #[test]
 fn toggle_diff_via_command() {
-    let mut view = kairn::views::editor::build::from_text("hello\n");
+    let mut view = kairn::views::editor::build::from_text("hello\n", &kairn::keymap::default_bindings());
     view.set_bounds(Rect::new(0, 0, 80, 24));
 
     let sink = EventSink::new();

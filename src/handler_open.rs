@@ -127,8 +127,8 @@ pub(crate) fn handle_edit_file(desktop: &mut dyn View, sink: &EventSink, state: 
 fn create_editor_view(path: &Path, state: &mut AppState) -> Box<dyn View> {
     let syntax_theme = state.current_syntax_theme().to_string();
     let defaults = state.settings().editor_defaults().clone();
-    let mut editor = editor_build::open_with_theme(path, &defaults, &syntax_theme)
-        .unwrap_or_else(|_| editor_build::new_file(path, &defaults));
+    let mut editor = editor_build::open_with_theme(path, &defaults, &syntax_theme, state.bindings())
+        .unwrap_or_else(|_| editor_build::new_file(path, &defaults, state.bindings()));
     editor.set_root_dir(state.roots().root_for(path).path().to_path_buf());
     editor.editor_mut().set_shared_state(
         state.editor().shared_register().clone(),
@@ -152,7 +152,7 @@ pub(crate) fn handle_shell_output(ctx: &mut CommandContext, state: &mut AppState
     };
     let sink = ctx.sink().clone();
     if let Some(desktop) = downcast_desktop(ctx.desktop_mut()) {
-        let view = editor_build::from_text(&output);
+        let view = editor_build::from_text(&output, state.bindings());
         try_insert_tab(
             desktop,
             state,

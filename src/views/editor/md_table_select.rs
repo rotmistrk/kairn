@@ -11,12 +11,13 @@ use super::md_table_apply::apply_table_edit;
 use super::md_table_cells::write_table;
 use super::md_table_ctx::TableCtx;
 use super::md_table_keys::Outcome;
+use crate::keymap::table_key;
 use crate::md_table::cell_nav::cell_start;
 use crate::md_table::cell_pos::CellPos;
 use crate::md_table::ops_select::{delete_columns, insert_columns, take_columns};
 use crate::md_table::split::cell_spans;
 use crate::md_table::table_edit::TableEdit;
-use crate::md_table::table_key::{classify, TableKey};
+use crate::md_table::table_key::TableKey;
 
 /// Keys that act on the selection and so must see whole rows.
 const ROW_OPERATORS: &str = "dyxcDXYsSCRpP";
@@ -24,8 +25,7 @@ const ROW_OPERATORS: &str = "dyxcDXYsSCRpP";
 impl KairnDelegate {
     /// `v`: motions stay inside the cell the selection started in.
     pub(super) fn stream_select_key(&mut self, key: &KeyEvent, editor: &mut Editor) -> Outcome {
-        let mods = key.modifiers();
-        let motion = classify(key.code(), mods.alt(), mods.ctrl(), false).filter(is_motion);
+        let motion = table_key(&self.bindings, key, false).filter(is_motion);
         let (Some(tk), Some((anchor_line, anchor_col))) = (motion, editor.visual_anchor()) else {
             return Outcome::Pass;
         };

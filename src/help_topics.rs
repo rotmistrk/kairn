@@ -28,7 +28,7 @@ pub fn generate_topic(topic: &str, bindings: &[KeyHelpEntry]) -> String {
         "mcp" => help_mcp(),
         "hooks" => help_hooks(),
         "commands" => help_commands(),
-        "editor" => help_editor(),
+        "editor" => help_editor(bindings),
         "tree" => help_tree(bindings),
         "csv" => help_csv(bindings),
         "select" => help_select(),

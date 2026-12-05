@@ -30,7 +30,7 @@ pub(crate) fn mcp_open_file(
         let title = rel_path.to_string();
         let defaults = state.settings().editor_defaults();
         let theme = state.current_syntax_theme();
-        let view: Box<dyn View> = match editor_build::open_with_theme(&path, defaults, theme) {
+        let view: Box<dyn View> = match editor_build::open_with_theme(&path, defaults, theme, state.bindings()) {
             Ok(mut ed) => {
                 ed.set_root_dir(state.roots().root_for(&path).path().to_path_buf());
                 ed.editor_mut().set_shared_state(
@@ -39,7 +39,7 @@ pub(crate) fn mcp_open_file(
                 );
                 Box::new(ed)
             }
-            Err(_) => Box::new(editor_build::new_file(&path, defaults)),
+            Err(_) => Box::new(editor_build::new_file(&path, defaults, state.bindings())),
         };
         try_insert_tab(desktop, state, sink, SlotId::Center, title, view);
     }
