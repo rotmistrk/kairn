@@ -1,7 +1,6 @@
 //! Full session save/restore integration — verifies cursor positions survive.
 
 use kairn::build_desktop;
-use kairn::git_keys::GitKeys;
 use kairn::kiro_registry::KiroTabRegistry;
 use kairn::session;
 use kairn::session::schema::SESSION_VERSION;
@@ -19,10 +18,9 @@ fn session_save_restore_preserves_cursor_positions() {
     std::fs::write(root.join("b.rs"), "fn main() {\n    let x = 1;\n    let y = 2;\n}\n").unwrap();
 
     let defaults = EditorSettings::default();
-    let git_keys = GitKeys::default();
 
     // Build desktop, open 2 files with specific cursor positions
-    let mut desktop = build_desktop::build_workspace(&root, git_keys.clone(), &kairn::keymap::default_bindings());
+    let mut desktop = build_desktop::build_workspace(&root, &kairn::keymap::default_bindings());
     let mut ed_a = kairn::views::editor::build::open(&root.join("a.rs"), &defaults).unwrap();
     ed_a.set_root_dir(root.clone());
     ed_a.goto(3, 2); // line 3, col 2
@@ -60,7 +58,7 @@ fn session_save_restore_preserves_cursor_positions() {
     assert_eq!(tab_b.col(), 8, "b.rs cursor col should be 8");
 
     // Restore into a fresh desktop
-    let mut desktop2 = build_desktop::build_workspace(&root, git_keys, &kairn::keymap::default_bindings());
+    let mut desktop2 = build_desktop::build_workspace(&root, &kairn::keymap::default_bindings());
     session::restore_tabs(&mut desktop2, &loaded, &root, &defaults, "base16-eighties.dark", 0);
 
     // Verify both files are open

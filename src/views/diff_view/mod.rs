@@ -7,9 +7,12 @@ mod completer;
 mod draw;
 mod draw_sbs;
 mod handle;
+mod key_actions;
 mod sbs_cell;
 
+use crate::keymap::{ClassKeys, KeyDispatch, SharedBindings};
 use std::path::PathBuf;
+use txv_core::keymap::KeyBound;
 
 use txv_core::palette::{palette, StyleId};
 use txv_core::prelude::*;
@@ -29,10 +32,13 @@ pub struct DiffView {
     cmdline_prefix: char,
     sbs_mode: bool,
     base_text: String,
+    /// The live `diff` key bindings.
+    keys: ClassKeys,
 }
 
 impl DiffView {
-    pub fn new(ds: DiffState, buf_content: &str, path: PathBuf, show_numbers: bool) -> Self {
+    /// `bindings`: the application's key bindings (class `diff`).
+    pub fn new(ds: DiffState, buf_content: &str, path: PathBuf, show_numbers: bool, bindings: SharedBindings) -> Self {
         use txv_widgets::input_line::InputLine;
 
         let buf_lines: Vec<String> = buf_content.lines().map(|l| l.to_string()).collect();
@@ -58,11 +64,19 @@ impl DiffView {
             cmdline_prefix: ':',
             sbs_mode: false,
             base_text: String::new(),
+            keys: ClassKeys::new(Self::binding_class(), bindings),
         }
     }
 
-    pub fn new_sbs(ds: DiffState, buf_content: &str, base_text: &str, path: PathBuf, show_numbers: bool) -> Self {
-        let mut view = Self::new(ds, buf_content, path, show_numbers);
+    pub fn new_sbs(
+        ds: DiffState,
+        buf_content: &str,
+        base_text: &str,
+        path: PathBuf,
+        show_numbers: bool,
+        bindings: SharedBindings,
+    ) -> Self {
+        let mut view = Self::new(ds, buf_content, path, show_numbers, bindings);
         view.sbs_mode = true;
         view.base_text = base_text.to_string();
         view
@@ -188,7 +202,7 @@ impl View for DiffView {
             return self.handle_cmdline_event(event);
         }
         match event {
-            Event::Key(key) => self.handle_key(key),
+            Event::Key(key) => self.dispatch_key(*key),
             _ => HandleResult::Ignored,
         }
     }

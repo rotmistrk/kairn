@@ -176,7 +176,8 @@ pub(crate) fn handle_show_results(ctx: &mut CommandContext, state: &mut AppState
     };
     let sink = ctx.sink().clone();
     if let Some(desktop) = downcast_desktop(ctx.desktop_mut()) {
-        let view = ResultsView::new(&title, entries).with_roots(RootPaths::from_roots(state.roots()));
+        let view = ResultsView::new(&title, entries, state.bindings().clone())
+            .with_roots(RootPaths::from_roots(state.roots()));
         try_insert_tab(desktop, state, &sink, SlotId::Tools, title, Box::new(view));
         desktop.focus_panel(SlotId::Tools as usize);
     }

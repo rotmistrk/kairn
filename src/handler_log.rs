@@ -52,7 +52,7 @@ pub fn open_git_log(ctx: &mut CommandContext, state: &mut AppState, arg: &str) {
         .with_file(file)
         .with_repo(repo);
     close_tab_by_title(desktop, SlotId::Tools, "Log");
-    let mut view = GitLogView::new(request, repos);
+    let mut view = GitLogView::new(request, repos, state.bindings().clone());
     view.set_current_base(state.diff_base.clone());
     try_insert_tab(desktop, state, &sink, SlotId::Tools, "Log".to_string(), Box::new(view));
     desktop.focus_panel(SlotId::Tools as usize);

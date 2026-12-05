@@ -4,7 +4,7 @@ use txv_core::key_help::KeyHelpEntry;
 
 use crate::help_topic_commands::help_commands;
 use crate::help_topic_hooks::help_hooks;
-use crate::help_topic_keys::help_keys_from_bindings;
+use crate::help_topic_keys::{class_page, help_keys_from_bindings};
 use crate::help_topic_mcp::help_mcp;
 use crate::help_topic_select::help_select;
 use crate::help_topic_tcl::help_tcl;
@@ -14,7 +14,8 @@ use crate::help_topic_views::{help_csv, help_editor, help_struct, help_todo, hel
 /// All available help topic names.
 pub fn topic_names() -> &'static [&'static str] {
     &[
-        "commands", "csv", "editor", "hooks", "keys", "mcp", "select", "struct", "tcl", "todo", "tree", "tutorial",
+        "commands", "csv", "editor", "git", "hooks", "keys", "mcp", "select", "struct", "tcl", "todo", "tree",
+        "tutorial",
     ]
 }
 
@@ -31,10 +32,10 @@ pub fn generate_topic(topic: &str, bindings: &[KeyHelpEntry]) -> String {
         "tree" => help_tree(bindings),
         "csv" => help_csv(bindings),
         "select" => help_select(),
-        "struct" => help_struct(),
-        "todo" => help_todo(),
+        "struct" => help_struct(bindings),
+        "todo" => help_todo(bindings),
         "tutorial" => help_tutorial(),
-        _ => unknown_topic(topic),
+        _ => class_or_unknown(topic, bindings),
     }
 }
 
@@ -56,6 +57,7 @@ Topics:
   → :help select      Query a CSV table with :select
   → :help struct      Structured view keys
   → :help todo        Todo tree keys
+  → :help git         Git changes panel keys
 
 Quick start:
   M-x (or Alt-x)  Command palette
@@ -70,6 +72,14 @@ Navigation:
   /                Search
 "
     .to_string()
+}
+
+/// A binding class without its own page: its live keys (e.g. `git`).
+fn class_or_unknown(topic: &str, bindings: &[KeyHelpEntry]) -> String {
+    if bindings.iter().any(|e| e.group() == topic) {
+        return class_page(bindings, topic, &format!("Keys of '{topic}'"), "");
+    }
+    unknown_topic(topic)
 }
 
 fn unknown_topic(topic: &str) -> String {

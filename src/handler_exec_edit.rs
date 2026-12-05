@@ -88,7 +88,7 @@ pub(crate) fn cmd_help(ctx: &mut CommandContext, state: &mut AppState, arg: &str
         if topic.is_empty() && focus_tab_by_title(desktop, SlotId::Center, "Help") {
             return;
         }
-        let help = HelpView::new(topic, &state.key_bindings());
+        let help = HelpView::new(topic, state.bindings().clone());
         try_insert_tab(desktop, state, &sink, SlotId::Center, "Help".into(), Box::new(help));
     }
 }
@@ -122,7 +122,7 @@ pub(crate) fn cmd_clipboard(ctx: &mut CommandContext, state: &mut AppState, _arg
     use crate::handler_evict::try_insert_tab;
     use crate::views::clipboard_viewer::ClipboardViewer;
     if let Some(d) = downcast_desktop(ctx.desktop_mut()) {
-        let view = ClipboardViewer::new(state.editor().clipboard().clone());
+        let view = ClipboardViewer::new(state.editor().clipboard().clone(), state.bindings().clone());
         try_insert_tab(d, state, &sink, SlotId::Tools, "Clipboard".into(), Box::new(view));
         d.focus_panel(SlotId::Tools as usize);
     }
@@ -132,7 +132,8 @@ pub(crate) fn cmd_problems(ctx: &mut CommandContext, state: &mut AppState, _arg:
     let sink = ctx.sink().clone();
     if let Some(desktop) = downcast_desktop(ctx.desktop_mut()) {
         if !focus_tab_by_title(desktop, SlotId::Tools, "Problems") {
-            let problems = ProblemsView::new(state.root_dir()).with_roots(RootPaths::from_roots(state.roots()));
+            let problems = ProblemsView::new(state.root_dir(), state.bindings().clone())
+                .with_roots(RootPaths::from_roots(state.roots()));
             try_insert_tab(
                 desktop,
                 state,

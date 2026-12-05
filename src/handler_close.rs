@@ -201,7 +201,7 @@ pub(crate) fn handle_file_closed(ctx: &mut CommandContext, state: &mut AppState)
                 desktop,
                 SlotId::Center,
                 "Welcome",
-                Box::new(WelcomeView::new(state.root_dir().clone())),
+                Box::new(WelcomeView::new(state.root_dir().clone(), state.bindings().clone())),
             );
         }
     }

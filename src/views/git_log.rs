@@ -4,8 +4,10 @@
 //! repository filter (all, then each repository), b/B/t/T set baselines
 //! (`git_log_keys.rs`). The last row is a status line.
 
+use crate::keymap::{ClassKeys, KeyDispatch, SharedBindings};
 use std::collections::HashMap;
 use std::path::PathBuf;
+use txv_core::keymap::KeyBound;
 
 use txv_core::cell::Color;
 use txv_core::palette::{palette, StyleId};
@@ -33,11 +35,14 @@ pub struct GitLogView {
     pub(super) done: bool,
     /// Currently active diff base hashes per repository.
     pub(super) current_base: HashMap<PathBuf, String>,
+    /// The live `log` key bindings.
+    pub(super) keys: ClassKeys,
 }
 
 impl GitLogView {
-    /// Start loading `request`; `repos` are the filter choices for `r`.
-    pub fn new(request: LogRequest, repos: Vec<(PathBuf, String)>) -> Self {
+    /// Start loading `request`; `repos` are the filter choices for `r`;
+    /// `bindings`: the application's key bindings (class `log`).
+    pub fn new(request: LogRequest, repos: Vec<(PathBuf, String)>, bindings: SharedBindings) -> Self {
         Self {
             state: ViewState::default(),
             shared: log_async(&request),
@@ -49,6 +54,7 @@ impl GitLogView {
             scroll: 0,
             done: false,
             current_base: HashMap::new(),
+            keys: ClassKeys::new(Self::binding_class(), bindings),
         }
     }
 
@@ -161,7 +167,7 @@ impl View for GitLogView {
                     self.state.mark_dirty();
                 }
             }
-            Event::Key(key) => return self.handle_key(key),
+            Event::Key(key) => return self.dispatch_key(*key),
             _ => {}
         }
         // Broadcasts are for every view: observe, never consume.

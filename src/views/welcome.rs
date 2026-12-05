@@ -6,28 +6,36 @@ use std::sync::Arc;
 
 use txv_core::cell::Style;
 use txv_core::image::{ImageData, ImageTransform};
+use txv_core::keymap::KeyBound;
 use txv_core::prelude::*;
 
 use crate::cairn_logo::generate_cairn_logo;
-use crate::commands::CM_COMMAND_MODE;
 use crate::glyphs::glyphs;
+use crate::keymap::{ClassKeys, KeyDispatch, SharedBindings};
 use crate::tool_check::{self, ToolStatus};
+
+#[path = "welcome_keys.rs"]
+mod welcome_keys;
 
 pub struct WelcomeView {
     state: ViewState,
     tools: Option<Vec<ToolStatus>>,
     /// Tool check running in the background; None once its result is in.
     pending_tools: Option<Receiver<Vec<ToolStatus>>>,
+    /// The live `welcome` key bindings.
+    keys: ClassKeys,
 }
 
 impl WelcomeView {
     /// Starts checking the installed tools (LSP servers, kiro-cli) right away;
     /// every Welcome tab checks afresh, so newly installed tools show up.
-    pub fn new(root_dir: PathBuf) -> Self {
+    /// `bindings`: the application's key bindings (class `welcome`).
+    pub fn new(root_dir: PathBuf, bindings: SharedBindings) -> Self {
         Self {
             state: ViewState::default(),
             tools: None,
             pending_tools: tool_check::check_all_tools_async(&root_dir),
+            keys: ClassKeys::new(Self::binding_class(), bindings),
         }
     }
 
@@ -136,10 +144,7 @@ impl View for WelcomeView {
             return HandleResult::Ignored;
         }
         if let Event::Key(key) = event {
-            if key.code() == KeyCode::Char(':') {
-                self.state.put_command(CM_COMMAND_MODE, None);
-                return HandleResult::Consumed;
-            }
+            return self.dispatch_key(*key);
         }
         HandleResult::Ignored
     }

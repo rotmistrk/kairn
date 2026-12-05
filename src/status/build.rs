@@ -11,6 +11,7 @@ use crate::keymap::SharedBindings;
 use crate::status_items::{CtxBranchItem, CtxLangItem, CtxModeItem, CtxModifiedItem, CtxPositionItem, LspStatusItem};
 use crate::views::todo_tree::TODO_STATUS_GROUP;
 
+use super::bound_label::BoundLabel;
 use super::keys;
 
 /// Build the application status bar with all items configured.
@@ -28,7 +29,7 @@ pub fn build_status_bar(
     keys::add_app_labels(&mut bar, bindings);
     keys::add_dired_label(&mut bar, bindings);
     add_file_finder(&mut bar, root_dir, clipboard.clone());
-    add_todo_group(&mut bar);
+    add_todo_group(&mut bar, bindings);
     add_command_items(&mut bar, completer, clipboard, command_history);
     add_right_side(&mut bar, clock_interval);
     bar
@@ -82,18 +83,18 @@ fn add_file_finder(bar: &mut StatusBar, root: PathBuf, clipboard: txv_core::clip
         .add_child(Box::new(sym_input));
     bar.add(StatusSlot::new(Box::new(sym_finder)).priority(5).stretch(1));
 }
-fn add_todo_group(bar: &mut StatusBar) {
-    use txv_widgets::KeyLabelView;
-
-    let key = |ch: char| KeyEvent::new(KeyCode::Char(ch), KeyMod::NONE);
+/// The todo keys, shown while the todo panel has the focus.
+fn add_todo_group(bar: &mut StatusBar, bindings: &SharedBindings) {
+    let labels = [
+        ("progress", "▶"),
+        ("pause", "⏸"),
+        ("priority-up", "+prio"),
+        ("loe-up", ">loe"),
+    ];
     let mut group = FocusGatedGroup::new(TODO_STATUS_GROUP);
-    group.add_child(Box::new(KeyLabelView::new(key('i'), CM_TODO_TOGGLE_PROGRESS, "▶")));
-    group.add_child(Box::new(KeyLabelView::new(key('\\'), CM_TODO_TOGGLE_PAUSE, "⏸")));
-    group.add_child(Box::new(KeyLabelView::new(key('+'), CM_TODO_PRIORITY_UP, "+prio")));
-    group.add_child(Box::new(KeyLabelView::new(key('='), CM_TODO_PRIORITY_UP, "")));
-    group.add_child(Box::new(KeyLabelView::new(key('-'), CM_TODO_PRIORITY_DOWN, "")));
-    group.add_child(Box::new(KeyLabelView::new(key('>'), CM_TODO_LOE_UP, ">loe")));
-    group.add_child(Box::new(KeyLabelView::new(key('<'), CM_TODO_LOE_DOWN, "")));
+    for label in labels {
+        group.add_child(Box::new(BoundLabel::new(bindings.clone(), "todo", label)));
+    }
     bar.add(StatusSlot::new(Box::new(group)).priority(8));
 }
 

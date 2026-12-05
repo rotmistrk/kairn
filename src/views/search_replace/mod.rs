@@ -5,12 +5,15 @@
 
 mod apply;
 mod draw;
+mod key_actions;
 mod task;
 
 use regex::Regex;
+use txv_core::keymap::KeyBound;
 use txv_core::prelude::*;
 
-use crate::commands::{OpenFileRequest, CM_OPEN_FILE, CM_TAB_CLOSE};
+use crate::commands::{OpenFileRequest, CM_OPEN_FILE};
+use crate::keymap::{ClassKeys, KeyDispatch, SharedBindings};
 use crate::root_paths::RootPaths;
 use crate::task_handle::TaskHandle;
 use crate::views::list_window::ListWindow;
@@ -33,11 +36,21 @@ pub struct SearchReplaceView {
     roots: RootPaths,
     task: TaskHandle,
     done: bool,
+    /// The live `replace` key bindings.
+    keys: ClassKeys,
 }
 
 impl SearchReplaceView {
     /// `task` searches for `re`; `pattern` is how the user typed it.
-    pub fn new(pattern: &str, re: Regex, replacement: &str, roots: RootPaths, task: TaskHandle) -> Self {
+    /// `bindings`: the application's key bindings (class `replace`).
+    pub fn new(
+        pattern: &str,
+        re: Regex,
+        replacement: &str,
+        roots: RootPaths,
+        task: TaskHandle,
+        bindings: SharedBindings,
+    ) -> Self {
         Self {
             state: ViewState::default(),
             matches: Vec::new(),
@@ -50,6 +63,7 @@ impl SearchReplaceView {
             roots,
             task,
             done: false,
+            keys: ClassKeys::new(Self::binding_class(), bindings),
         }
     }
 
@@ -103,23 +117,6 @@ impl SearchReplaceView {
             self.state.put_command(CM_OPEN_FILE, Some(Box::new(req)));
         }
     }
-
-    fn handle_key(&mut self, key: &KeyEvent) -> HandleResult {
-        match key.code() {
-            KeyCode::Char('c') if key.modifiers().ctrl() => self.task.cancel(),
-            KeyCode::Down | KeyCode::Char('j') => self.move_down(),
-            KeyCode::Up | KeyCode::Char('k') => self.move_up(),
-            KeyCode::PageDown | KeyCode::PageUp => self.page(key.code()),
-            KeyCode::Enter => self.apply_current(),
-            KeyCode::Char('n') => self.advance_cursor(),
-            KeyCode::Char('A') => self.apply_all(),
-            KeyCode::Char('q') | KeyCode::Esc => self.state.put_command(CM_TAB_CLOSE, None),
-            KeyCode::Right => self.open_current(),
-            _ => return HandleResult::Ignored,
-        }
-        self.state.mark_dirty();
-        HandleResult::Consumed
-    }
 }
 
 impl View for SearchReplaceView {
@@ -139,7 +136,7 @@ impl View for SearchReplaceView {
                 self.poll_task();
                 HandleResult::Ignored
             }
-            Event::Key(key) => self.handle_key(key),
+            Event::Key(key) => self.dispatch_key(*key),
             _ => {
                 if self.roots.update_from(event) {
                     self.state.mark_dirty();

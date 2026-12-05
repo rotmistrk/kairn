@@ -12,6 +12,7 @@ use crate::handler_close::{closed_tab_at, on_tab_removed};
 use crate::handler_evict::try_insert_tab;
 use crate::structured::json_doc::JsonDoc;
 use crate::structured::jsonl_doc::JsonlDoc;
+use crate::structured::StructuredDoc;
 use crate::views::csv_view::CsvView;
 use crate::views::editor::{build as editor_build, EditorViewDiffExt, EditorViewExt};
 use crate::views::struct_view::StructuredView;
@@ -47,27 +48,25 @@ pub(crate) fn try_open_structured(path: &Path, state: &AppState) -> Option<Box<d
     let ext_os = path.extension()?;
     let ext = ext_os.to_str()?;
     let content = fs::read_to_string(path).ok()?;
+    view_for_extension(path, ext, &content, state)
+}
+
+/// The table or tree view of `content` by file extension, if it parses.
+fn view_for_extension(path: &Path, ext: &str, content: &str, state: &AppState) -> Option<Box<dyn View>> {
     let undo_budget = state.settings().undo_memory_bytes();
-    match ext {
-        "json" => {
-            let doc = JsonDoc::parse(&content).ok()?;
-            Some(Box::new(StructuredView::new(path, Box::new(doc), undo_budget)))
-        }
-        "jsonc" => {
-            let doc = JsonDoc::parse_jsonc(&content).ok()?;
-            Some(Box::new(StructuredView::new(path, Box::new(doc), undo_budget)))
-        }
-        "jsonl" | "ndjson" => {
-            let doc = JsonlDoc::parse(&content).ok()?;
-            Some(Box::new(StructuredView::new(path, Box::new(doc), undo_budget)))
-        }
+    let bindings = state.bindings().clone();
+    let doc: Box<dyn StructuredDoc> = match ext {
+        "json" => Box::new(JsonDoc::parse(content).ok()?),
+        "jsonc" => Box::new(JsonDoc::parse_jsonc(content).ok()?),
+        "jsonl" | "ndjson" => Box::new(JsonlDoc::parse(content).ok()?),
         "csv" | "tsv" | "tab" | "psv" => {
-            let mut csv = CsvView::new(path, &content, undo_budget, state.bindings().clone());
+            let mut csv = CsvView::new(path, content, undo_budget, bindings);
             csv.set_clipboard(state.editor().clipboard().clone());
-            Some(Box::new(csv))
+            return Some(Box::new(csv));
         }
-        _ => None,
-    }
+        _ => return None,
+    };
+    Some(Box::new(StructuredView::new(path, doc, undo_budget, bindings)))
 }
 
 /// Open a file as an EditorView with optional goto/diff.

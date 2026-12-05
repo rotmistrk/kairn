@@ -4,17 +4,20 @@
 
 mod edit;
 mod handle;
+mod key_actions;
 pub(crate) mod source;
 mod view_impl;
 
 use std::fs;
 use std::path::{Path, PathBuf};
 
+use txv_core::keymap::KeyBound;
 use txv_core::prelude::*;
 use txv_widgets::TreeTableView;
 
 use crate::structured::{NodeId, StructuredDoc};
 
+use crate::keymap::{ClassKeys, SharedBindings};
 use crate::undo_stack::UndoStack;
 use source::StructDocSource;
 
@@ -61,11 +64,14 @@ pub struct StructuredView {
     pub(crate) child_sink: EventSink,
     /// Yanked node JSON (for y/p).
     pub(crate) yanked: Option<String>,
+    /// The live `struct` key bindings.
+    pub(crate) keys: ClassKeys,
 }
 
 impl StructuredView {
-    /// `undo_budget`: bytes of undo history kept (setting `undo.memory-mb`).
-    pub fn new(path: &Path, doc: Box<dyn StructuredDoc>, undo_budget: usize) -> Self {
+    /// `undo_budget`: bytes of undo history kept (setting `undo.memory-mb`);
+    /// `bindings`: the application's key bindings (class `struct`).
+    pub fn new(path: &Path, doc: Box<dyn StructuredDoc>, undo_budget: usize, bindings: SharedBindings) -> Self {
         let display_title = path
             .file_name()
             .map(|f| f.to_string_lossy().to_string())
@@ -90,6 +96,7 @@ impl StructuredView {
             sort_path_target: None,
             child_sink: EventSink::new(),
             yanked: None,
+            keys: ClassKeys::new(Self::binding_class(), bindings),
         }
     }
 

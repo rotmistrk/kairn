@@ -126,7 +126,7 @@ mod tests {
         dir: &std::path::Path,
     ) -> (txv_core::program::Program, txv_core::prelude::EventSink, AppState) {
         let state = crate::handler::AppState::with_settings(dir.to_path_buf(), crate::settings::AppSettings::default());
-        let desktop = crate::build_desktop::build_workspace(dir, crate::settings::GitKeys::default(), state.bindings());
+        let desktop = crate::build_desktop::build_workspace(dir, state.bindings());
         let status = crate::status::build_status_bar(
             Box::new(crate::completer::AppCompleter::new(
                 dir.to_path_buf(),

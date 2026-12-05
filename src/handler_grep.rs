@@ -34,7 +34,13 @@ pub(crate) fn open_grep_tab(ctx: &mut CommandContext, state: &mut AppState, arg:
         }
     };
     let title = format!("grep:{}", arg.trim());
-    let view = ResultsView::for_task(&title, RootPaths::from_roots(state.roots()), task, TaskKind::Search);
+    let view = ResultsView::for_task(
+        &title,
+        RootPaths::from_roots(state.roots()),
+        task,
+        TaskKind::Search,
+        state.bindings().clone(),
+    );
     let sink = ctx.sink().clone();
     if let Some(desktop) = downcast_desktop(ctx.desktop_mut()) {
         try_insert_tab(desktop, state, &sink, SlotId::Tools, title, Box::new(view));

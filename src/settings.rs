@@ -7,7 +7,6 @@ use txv_widgets::PageKeys;
 pub use crate::alt_screen_settings::AltScreenSettings;
 pub use crate::autosave_settings::AutosaveSettings;
 pub use crate::editor_settings::{CursorStyle, EditorSettings};
-pub use crate::git_keys::GitKeys;
 pub use crate::git_log_pages::LogPages;
 pub use crate::kiro_settings::KiroLaunchSettings;
 pub use crate::mcp_search_settings::McpSearchSettings;
@@ -32,7 +31,6 @@ pub struct AppSettings {
     pub(crate) run_command: Option<String>,
     pub(crate) test_command: Option<String>,
     pub(crate) lsp_timeout: u64,
-    pub(crate) git_keys: GitKeys,
     /// `keys.*` settings as given: (setting, keys); applied to the bindings.
     pub(crate) key_settings: Vec<(String, String)>,
     pub(crate) terminal_idle_timeout: u64,
@@ -75,7 +73,6 @@ impl Default for AppSettings {
             run_command: None,
             test_command: None,
             lsp_timeout: 10,
-            git_keys: GitKeys::default(),
             key_settings: Vec::new(),
             terminal_idle_timeout: 3,
             terminal_auto_close: true,
@@ -97,9 +94,6 @@ impl Default for AppSettings {
 }
 
 impl AppSettings {
-    pub fn git_keys(&self) -> &GitKeys {
-        &self.git_keys
-    }
     pub fn theme_mode(&self) -> &str {
         &self.theme_mode
     }

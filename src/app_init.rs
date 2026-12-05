@@ -7,13 +7,12 @@ use txv_core::program::Program;
 use txv_widgets::sidekick_manager::SidekickManager;
 use txv_widgets::tiled_workspace;
 
-use crate::build_desktop::{build_workspace, build_workspace_for};
+use crate::build_desktop::build_workspace_for;
 use crate::commands::register_commands;
 use crate::completer::AppCompleter;
 use crate::handler::AppState;
 use crate::loaded_config::LoadedConfig;
 use crate::open_files::file_key;
-use crate::settings::GitKeys;
 use crate::startup::configure_app_state;
 use crate::status::build_status_bar;
 use crate::views::tree::FileTreeView;
@@ -69,30 +68,6 @@ pub fn build_app_with_config(root_dir: &Path, config: LoadedConfig) -> (Program,
     program.insert_named("sidekick", Box::new(SidekickManager::new()));
 
     (program, app_state)
-}
-
-/// Build with custom git keys (for when config is already loaded externally).
-pub fn build_app_with(root_dir: &Path, git_keys: GitKeys, app_state: &mut AppState) -> Program {
-    let mut desktop = build_workspace(root_dir, git_keys, app_state.bindings());
-    desktop.set_wide_threshold(app_state.settings().layout_wide_threshold());
-    desktop.set_focus_subpanels(true);
-    apply_tree_icons(&mut desktop, app_state);
-    apply_tree_connectors(&mut desktop, app_state);
-
-    let mut completer = AppCompleter::new(root_dir.to_path_buf(), app_state.scripting().command_list().clone());
-    completer.set_lsp_languages(app_state.lsp_languages().clone());
-    completer.set_roots(app_state.scripting().completer_roots().clone());
-    let status = build_status_bar(
-        Box::new(completer),
-        app_state.settings().clock_interval(),
-        root_dir.to_path_buf(),
-        app_state.bindings(),
-        app_state.editor().clipboard().clone(),
-        app_state.editor().command_history().clone(),
-    );
-    let mut program = Program::new(Box::new(status), Box::new(desktop));
-    program.insert_named("sidekick", Box::new(SidekickManager::new()));
-    program
 }
 
 fn apply_tree_icons(desktop: &mut txv_widgets::tiled_workspace::TiledWorkspace, state: &AppState) {

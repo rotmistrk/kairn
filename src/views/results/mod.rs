@@ -5,14 +5,16 @@
 //! closing the tab cancels it and frees everything it found.
 
 mod draw;
+mod key_actions;
 mod task;
 
 use std::path::Path;
 
+use txv_core::keymap::KeyBound;
 use txv_core::prelude::*;
-use txv_widgets::tiled_workspace::commands::CM_TW_FOCUS_PANEL;
 
-use crate::commands::{OpenFileRequest, CM_OPEN_FILE, CM_TAB_CLOSE};
+use crate::commands::{OpenFileRequest, CM_OPEN_FILE};
+use crate::keymap::{ClassKeys, KeyDispatch, SharedBindings};
 use crate::open_files::file_key;
 use crate::root_paths::RootPaths;
 use crate::task_handle::TaskHandle;
@@ -35,22 +37,31 @@ pub struct ResultsView {
     /// The task feeding this view, if it owns one (grep, build).
     task: Option<TaskHandle>,
     kind: TaskKind,
+    /// The live `results` key bindings.
+    keys: ClassKeys,
 }
 
 impl ResultsView {
-    pub fn new(title: &str, entries: Vec<ResultEntry>) -> Self {
-        Self::build(title, RootPaths::default(), entries, None)
+    /// `bindings`: the application's key bindings (class `results`).
+    pub fn new(title: &str, entries: Vec<ResultEntry>, bindings: SharedBindings) -> Self {
+        Self::build(title, RootPaths::default(), entries, None, bindings)
     }
 
     /// Create an empty view that owns `task` and shows its results as they arrive.
-    pub fn for_task(title: &str, roots: RootPaths, task: TaskHandle, kind: TaskKind) -> Self {
-        let mut view = Self::build(title, roots, Vec::new(), Some(task));
+    pub fn for_task(title: &str, roots: RootPaths, task: TaskHandle, kind: TaskKind, bindings: SharedBindings) -> Self {
+        let mut view = Self::build(title, roots, Vec::new(), Some(task), bindings);
         view.done = false;
         view.kind = kind;
         view
     }
 
-    fn build(title: &str, roots: RootPaths, entries: Vec<ResultEntry>, task: Option<TaskHandle>) -> Self {
+    fn build(
+        title: &str,
+        roots: RootPaths,
+        entries: Vec<ResultEntry>,
+        task: Option<TaskHandle>,
+        bindings: SharedBindings,
+    ) -> Self {
         Self {
             state: ViewState::default(),
             entries,
@@ -61,6 +72,7 @@ impl ResultsView {
             done: true,
             task,
             kind: TaskKind::Search,
+            keys: ClassKeys::new(Self::binding_class(), bindings),
         }
     }
 
@@ -127,31 +139,6 @@ impl ResultsView {
             self.state.put_command(CM_OPEN_FILE, Some(Box::new(req)));
         }
     }
-
-    fn handle_key(&mut self, key: &KeyEvent) -> HandleResult {
-        match key.code() {
-            KeyCode::Char('c') if key.modifiers().ctrl() => self.stop_task(),
-            KeyCode::Down | KeyCode::Char('j') => self.next(),
-            KeyCode::Up | KeyCode::Char('k') => self.prev(),
-            KeyCode::PageDown | KeyCode::PageUp => self.page(key.code()),
-            KeyCode::Enter => self.open_current(),
-            KeyCode::Right => {
-                self.open_current();
-                self.state.put_command(CM_TW_FOCUS_PANEL, Some(Box::new(1usize)));
-            }
-            KeyCode::Char('n') => {
-                self.next();
-                self.open_current();
-            }
-            KeyCode::Char('p') => {
-                self.prev();
-                self.open_current();
-            }
-            KeyCode::Char('q') | KeyCode::Esc => self.state.put_command(CM_TAB_CLOSE, None),
-            _ => return HandleResult::Ignored,
-        }
-        HandleResult::Consumed
-    }
 }
 
 /// Rewrite entry paths that are under no root to their canonical form, so
@@ -184,7 +171,7 @@ impl View for ResultsView {
                 self.poll_task();
                 HandleResult::Ignored
             }
-            Event::Key(key) => self.handle_key(key),
+            Event::Key(key) => self.dispatch_key(*key),
             _ => {
                 if self.roots.update_from(event) {
                     self.state.mark_dirty();

@@ -31,7 +31,14 @@ pub(crate) fn cmd_replace(ctx: &mut CommandContext, state: &mut AppState, arg: &
             return;
         }
     };
-    let view = SearchReplaceView::new(&pattern, re, &replacement, RootPaths::from_roots(state.roots()), task);
+    let view = SearchReplaceView::new(
+        &pattern,
+        re,
+        &replacement,
+        RootPaths::from_roots(state.roots()),
+        task,
+        state.bindings().clone(),
+    );
     let sink = ctx.sink().clone();
     if let Some(desktop) = downcast_desktop(ctx.desktop_mut()) {
         let title = format!("replace:{pattern}");

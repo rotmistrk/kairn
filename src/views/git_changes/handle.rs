@@ -35,32 +35,6 @@ impl GitChangesView {
         HandleResult::Consumed
     }
 
-    pub(super) fn handle_git_key(&mut self, key: &KeyEvent) -> Option<HandleResult> {
-        if *key == self.keys.stage {
-            if let Some(path) = self.selected_path() {
-                self.inner.state_mut().put_command(CM_GIT_STAGE, Some(Box::new(path)));
-            }
-            return Some(HandleResult::Consumed);
-        }
-        if *key == self.keys.unstage {
-            if let Some(path) = self.selected_path() {
-                self.inner.state_mut().put_command(CM_GIT_UNSTAGE, Some(Box::new(path)));
-            }
-            return Some(HandleResult::Consumed);
-        }
-        if *key == self.keys.untrack {
-            if let Some(path) = self.selected_path() {
-                self.inner.state_mut().put_command(CM_GIT_UNTRACK, Some(Box::new(path)));
-            }
-            return Some(HandleResult::Consumed);
-        }
-        if *key == self.keys.commit {
-            self.inner.state_mut().put_command(CM_GIT_COMMIT_PROMPT, None);
-            return Some(HandleResult::Consumed);
-        }
-        None
-    }
-
     pub(super) fn find_base_for_path(&self, path: &std::path::Path) -> Option<String> {
         self.roots
             .iter()

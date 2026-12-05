@@ -112,7 +112,13 @@ pub(crate) fn open_build_tab(
     let waker = state.ui().waker().clone().unwrap_or_else(Waker::noop);
     let task = TaskHandle::new(build::run_async(cmd, state.root_dir(), waker)?);
     close_tab_by_title(desktop, SlotId::Tools, title);
-    let view = ResultsView::for_task(title, RootPaths::from_roots(state.roots()), task, TaskKind::Build);
+    let view = ResultsView::for_task(
+        title,
+        RootPaths::from_roots(state.roots()),
+        task,
+        TaskKind::Build,
+        state.bindings().clone(),
+    );
     try_insert_tab(desktop, state, sink, SlotId::Tools, title.to_string(), Box::new(view));
     desktop.focus_panel(SlotId::Tools as usize);
     state.build_mut().start(title);

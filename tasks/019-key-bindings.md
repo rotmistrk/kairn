@@ -1,6 +1,6 @@
 # Key bindings that are data, configurable on the fly
 
-Requested 2025-12-03. Status: phase 1 done (2025-12-05); phases 2–4 open.
+Requested 2025-12-03. Status: phases 1–2 done (2025-12-05, phase 2 without the terminal); 3–4 open.
 
 ## Why
 
@@ -127,8 +127,8 @@ class/key/action give an error.
   - `proc` with the name of a Tcl builtin (`proc set …`): warning (as in
     Tcl, the proc replaces the builtin).
 - Errors in `init.tcl` never stop kairn from starting. Each error or
-  warning goes to the status bar, the message ring and the Problems
-  window (file and line, so Enter opens `init.tcl` there).
+  warning goes to the message ring (file and line); the messages window
+  opens at start. (Problems window: not needed, 2025-12-05.)
 
 ## Phase 1 (done)
 
@@ -157,6 +157,20 @@ class/key/action give an error.
 Not in phase 1 (open):
 
 - shadowing warnings for `proc` named like a kairn command or a builtin;
-- config errors in the Problems window (they go to the messages);
 - a view path overriding its class.
+
+## Phase 2 (done, except the terminal)
+
+- Classes `struct`, `todo`, `git`, `log`, `results`, `problems`,
+  `messages`, `help`, `clipboard`, `diff`, `replace`, `welcome`; each view
+  has one action table (`keymap::ViewAction`: name, help, run) that gives
+  its `actions()` and `run_action`, and reaches behavior only through it.
+- `git.*` settings are shorthands like `keys.*` (the `GitKeys` struct is
+  gone); the todo status labels read their keys from the table.
+- `:help <class>` works for every class (pages from the live table);
+  `HelpView` reads the live bindings when it changes page.
+- A new view class: one line in `keymap/defaults.rs::VIEW_CLASSES`.
+
+Open in phase 2: the terminal tab (txv `PtyTerminal`: scroll-mode keys;
+everything else is the program's input).
 

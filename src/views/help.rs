@@ -1,14 +1,19 @@
 //! HelpView — topic-based help with cross-reference navigation.
 
 use txv_core::cell::Style;
-use txv_core::key_help::KeyHelpEntry;
+use txv_core::keymap::KeyBound;
 use txv_core::palette::{palette, StyleId};
 use txv_core::prelude::*;
 
+use crate::help_topic_keys::help_entries;
 use crate::help_topics::generate_topic;
+use crate::keymap::{ClassKeys, KeyDispatch, SharedBindings};
 
 use super::list_window::ListWindow;
 use super::scroll_util::ensure_visible;
+
+#[path = "help_keys.rs"]
+mod help_keys;
 
 pub struct HelpView {
     state: ViewState,
@@ -16,12 +21,14 @@ pub struct HelpView {
     cursor: usize,
     scroll: usize,
     topic: String,
-    bindings: Vec<KeyHelpEntry>,
+    /// The live `help` key bindings (and the registry the pages list).
+    keys: ClassKeys,
 }
 
 impl HelpView {
-    pub fn new(topic: &str, bindings: &[KeyHelpEntry]) -> Self {
-        let content = generate_topic(topic, bindings);
+    /// `bindings`: the application's key bindings (pages list them live).
+    pub fn new(topic: &str, bindings: SharedBindings) -> Self {
+        let content = generate_topic(topic, &help_entries(&bindings));
         let lines: Vec<String> = content.lines().map(|l| l.to_string()).collect();
         Self {
             state: ViewState::default(),
@@ -29,12 +36,12 @@ impl HelpView {
             cursor: 0,
             scroll: 0,
             topic: topic.to_string(),
-            bindings: bindings.to_vec(),
+            keys: ClassKeys::new(Self::binding_class(), bindings),
         }
     }
 
     fn navigate_to(&mut self, topic: &str) {
-        let content = generate_topic(topic, &self.bindings);
+        let content = generate_topic(topic, &help_entries(self.keys.bindings()));
         self.lines = content.lines().map(|l| l.to_string()).collect();
         self.cursor = 0;
         self.scroll = 0;
@@ -75,37 +82,6 @@ impl HelpView {
             self.cursor = w.cursor();
             self.scroll = w.scroll();
             self.state.mark_dirty();
-        }
-    }
-
-    fn handle_key(&mut self, key: &KeyEvent) -> HandleResult {
-        match key.code() {
-            KeyCode::Down | KeyCode::Char('j') => {
-                if self.cursor + 1 < self.lines.len() {
-                    self.move_to(self.cursor + 1);
-                }
-                HandleResult::Consumed
-            }
-            KeyCode::Up | KeyCode::Char('k') => {
-                if self.cursor > 0 {
-                    self.move_to(self.cursor - 1);
-                }
-                HandleResult::Consumed
-            }
-            KeyCode::Char('g') | KeyCode::Home => {
-                self.move_to(0);
-                HandleResult::Consumed
-            }
-            KeyCode::Char('G') | KeyCode::End => {
-                self.move_to(self.lines.len().saturating_sub(1));
-                HandleResult::Consumed
-            }
-            KeyCode::PageDown | KeyCode::PageUp => {
-                self.page(key.code());
-                HandleResult::Consumed
-            }
-            KeyCode::Enter => self.handle_enter(),
-            _ => HandleResult::Ignored,
         }
     }
 }
@@ -152,7 +128,7 @@ impl View for HelpView {
 
     fn handle(&mut self, event: &Event) -> HandleResult {
         if let Event::Key(key) = event {
-            return self.handle_key(key);
+            return self.dispatch_key(*key);
         }
         HandleResult::Ignored
     }

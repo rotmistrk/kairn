@@ -2,7 +2,7 @@
 
 use txv_core::key_help::KeyHelpEntry;
 
-use crate::help_topic_keys::class_section;
+use crate::help_topic_keys::{class_page, class_section};
 
 pub(crate) fn help_editor() -> String {
     let mut s = help_editor_normal();
@@ -60,18 +60,12 @@ See also:
 }
 
 pub(crate) fn help_tree(entries: &[KeyHelpEntry]) -> String {
-    let mut s = class_section(entries, "tree", "File Tree (keymap list tree)");
-    s.push_str(
-        "\
+    let notes = "\
 The M-f (Option-f) keys prefill an M-x line (new-file, new-dir,
 delete-file, rename-file, copy-file) that you complete and confirm.
 
-See also:
-  → :help keys        All key bindings
-  → :help             Back to overview
-",
-    );
-    s
+";
+    class_page(entries, "tree", "File Tree", notes)
 }
 
 /// The CSV/TSV table view's keys (live, class `csv`) and notes, without
@@ -105,50 +99,12 @@ See also:
     s
 }
 
-pub(crate) fn help_struct() -> String {
-    "\
-─── Structured View (JSON/JSONC/JSONL) ────────
-  j / k           Navigate nodes
-  Space / l / →   Expand / collapse
-  h / ←           Collapse / go to parent
-  Tab             Cycle column (key ↔ value)
-  Enter           Edit value
-  n               New sibling
-  b               New child
-  d               Delete node
-  t / T           Cycle type / toggle dict↔array
-  J / K           Swap down / up
-  H / L           Promote / demote
-  u / Ctrl-R      Undo / redo
-  s               Sort children
-  f / F           Filter / clear filter
-  :w              Save (also :save / :write)
-
-See also:
-  → :help keys        All key bindings
-  → :help             Back to overview
-"
-    .to_string()
+pub(crate) fn help_struct(entries: &[KeyHelpEntry]) -> String {
+    let notes = "  :w              Save (also :save / :write)\n\n";
+    class_page(entries, "struct", "Structured View (JSON/JSONC/JSONL)", notes)
 }
 
-pub(crate) fn help_todo() -> String {
-    "\
-─── Todo Panel ─────────────────────────────────
-  j / k           Navigate down / up
-  Space           Toggle completed
-  !               Toggle important
-  e               Edit title (inline)
-  n               New sibling task
-  b               New child (subtask)
-  d               Delete task
-  J / K           Swap down / up
-  H / L           Promote / demote
-  N               Open note
-  /               Filter
-
-See also:
-  → :help keys        All key bindings
-  → :help             Back to overview
-"
-    .to_string()
+pub(crate) fn help_todo(entries: &[KeyHelpEntry]) -> String {
+    let notes = "Items are kept in .kairn.todo in the project root.\n\n";
+    class_page(entries, "todo", "Todo Panel", notes)
 }

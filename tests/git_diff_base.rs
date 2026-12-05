@@ -106,7 +106,7 @@ fn git_pane_title_stays_git() {
     let dir = git_project_three_commits();
     let hash = first_commit_hash(dir.path());
 
-    let mut view = GitChangesView::new(dir.path().to_path_buf(), None, Default::default());
+    let mut view = GitChangesView::new(dir.path().to_path_buf(), None, kairn::keymap::default_bindings());
     let mut map = HashMap::new();
     map.insert(dir.path().to_path_buf(), hash);
     let event = Event::Command {
@@ -128,7 +128,7 @@ fn git_pane_title_resets_on_clear() {
     let dir = git_project_three_commits();
     let hash = first_commit_hash(dir.path());
 
-    let mut view = GitChangesView::new(dir.path().to_path_buf(), None, Default::default());
+    let mut view = GitChangesView::new(dir.path().to_path_buf(), None, kairn::keymap::default_bindings());
     let mut map = HashMap::new();
     map.insert(dir.path().to_path_buf(), hash);
     let event = Event::Command {

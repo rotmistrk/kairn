@@ -7,20 +7,52 @@ use super::bind_target::BindTarget;
 use super::class_bindings::ClassBindings;
 use super::defaults_global::{tab_digit_keys, GLOBAL_KEYS};
 use super::registry::BindingRegistry;
+use crate::views::clipboard_viewer::ClipboardViewer;
 use crate::views::csv_view::CsvView;
+use crate::views::diff_view::DiffView;
+use crate::views::git_changes::GitChangesView;
+use crate::views::git_log::GitLogView;
+use crate::views::help::HelpView;
+use crate::views::messages::MessagesView;
+use crate::views::problems::ProblemsView;
+use crate::views::results::ResultsView;
+use crate::views::search_replace::SearchReplaceView;
+use crate::views::struct_view::StructuredView;
+use crate::views::todo_tree::TodoTreeView;
 use crate::views::tree::FileTreeView;
+use crate::views::welcome::WelcomeView;
 
 /// The class of the status bar and workspace keys.
 pub const GLOBAL: &str = "global";
 
+/// A view class and its default keys.
+type ViewClass = fn() -> (ClassBindings, &'static [(&'static str, &'static str)]);
+
+/// Every bindable view class. Adding a `KeyBound` view: one line here.
+const VIEW_CLASSES: &[ViewClass] = &[
+    view_class::<CsvView>,
+    view_class::<FileTreeView>,
+    view_class::<StructuredView>,
+    view_class::<TodoTreeView>,
+    view_class::<GitChangesView>,
+    view_class::<GitLogView>,
+    view_class::<ResultsView>,
+    view_class::<ProblemsView>,
+    view_class::<MessagesView>,
+    view_class::<HelpView>,
+    view_class::<ClipboardViewer>,
+    view_class::<DiffView>,
+    view_class::<SearchReplaceView>,
+    view_class::<WelcomeView>,
+];
+
 /// Every class with its defaults. Errors (a bad default) are returned, and
 /// a test keeps the list empty.
 pub fn default_registry() -> (BindingRegistry, Vec<String>) {
-    let mut reg = BindingRegistry::new(vec![
-        ClassBindings::new(GLOBAL, ActionSource::Commands),
-        view_class::<CsvView>(),
-        view_class::<FileTreeView>(),
-    ]);
+    let views: Vec<_> = VIEW_CLASSES.iter().map(|make| make()).collect();
+    let mut classes = vec![ClassBindings::new(GLOBAL, ActionSource::Commands)];
+    classes.extend(views.iter().map(|(class, _)| class.clone()));
+    let mut reg = BindingRegistry::new(classes);
     let mut errors = Vec::new();
     let digits = tab_digit_keys();
     let global = GLOBAL_KEYS
@@ -28,17 +60,15 @@ pub fn default_registry() -> (BindingRegistry, Vec<String>) {
         .copied()
         .chain(digits.iter().map(|(k, a)| (k.as_str(), a.as_str())));
     bind_all(&mut reg, GLOBAL, global, &mut errors);
-    bind_view_defaults::<CsvView>(&mut reg, &mut errors);
-    bind_view_defaults::<FileTreeView>(&mut reg, &mut errors);
+    for (class, keys) in &views {
+        bind_all(&mut reg, class.name(), keys.iter().copied(), &mut errors);
+    }
     (reg, errors)
 }
 
-fn view_class<V: KeyBound>() -> ClassBindings {
-    ClassBindings::new(V::binding_class(), ActionSource::View(V::actions()))
-}
-
-fn bind_view_defaults<V: KeyBound>(reg: &mut BindingRegistry, errors: &mut Vec<String>) {
-    bind_all(reg, V::binding_class(), V::default_keys().iter().copied(), errors);
+fn view_class<V: KeyBound>() -> (ClassBindings, &'static [(&'static str, &'static str)]) {
+    let class = ClassBindings::new(V::binding_class(), ActionSource::View(V::actions()));
+    (class, V::default_keys())
 }
 
 fn bind_all<'a>(

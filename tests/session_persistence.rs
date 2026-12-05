@@ -16,11 +16,8 @@ fn save_and_load_session_roundtrip() {
     std::fs::write(root.join("hello.rs"), "fn main() {}\n").unwrap();
 
     // Build a desktop with an editor tab
-    let mut desktop = kairn::build_desktop::build_workspace(
-        &std::path::PathBuf::from("."),
-        kairn::settings::GitKeys::default(),
-        &kairn::keymap::default_bindings(),
-    );
+    let mut desktop =
+        kairn::build_desktop::build_workspace(&std::path::PathBuf::from("."), &kairn::keymap::default_bindings());
     let defaults = EditorSettings::default();
     let path = root.join("hello.rs");
     let mut editor = kairn::views::editor::build::open(&path, &defaults).unwrap();
@@ -87,11 +84,8 @@ fn restore_tabs_opens_editors() {
         .editor_tabs(vec![EditorTabState::new(&abs_path, 1, 4)])
         .build();
 
-    let mut desktop = kairn::build_desktop::build_workspace(
-        &std::path::PathBuf::from("."),
-        kairn::settings::GitKeys::default(),
-        &kairn::keymap::default_bindings(),
-    );
+    let mut desktop =
+        kairn::build_desktop::build_workspace(&std::path::PathBuf::from("."), &kairn::keymap::default_bindings());
     let defaults = EditorSettings::default();
     session::restore_tabs(&mut desktop, &state, &root, &defaults, "base16-eighties.dark", 0);
 
@@ -115,11 +109,8 @@ fn restore_skips_missing_files() {
         .editor_tabs(vec![EditorTabState::new(&abs_path, 0, 0)])
         .build();
 
-    let mut desktop = kairn::build_desktop::build_workspace(
-        &std::path::PathBuf::from("."),
-        kairn::settings::GitKeys::default(),
-        &kairn::keymap::default_bindings(),
-    );
+    let mut desktop =
+        kairn::build_desktop::build_workspace(&std::path::PathBuf::from("."), &kairn::keymap::default_bindings());
     let defaults = EditorSettings::default();
     session::restore_tabs(&mut desktop, &state, &root, &defaults, "base16-eighties.dark", 0);
 

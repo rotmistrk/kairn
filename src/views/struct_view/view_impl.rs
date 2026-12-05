@@ -6,6 +6,7 @@ use crate::commands::CM_SAVE;
 
 use super::handle;
 use super::StructuredView;
+use crate::keymap::KeyDispatch;
 
 impl View for StructuredView {
     delegate_group_state!(group, override {
@@ -86,6 +87,6 @@ impl View for StructuredView {
             self.group.mark_dirty();
             return HandleResult::Consumed;
         }
-        handle::handle_struct_key(self, key)
+        self.dispatch_key(*key)
     }
 }

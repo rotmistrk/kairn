@@ -3,10 +3,8 @@
 use std::path::Path;
 
 use rusticle::interpreter::Interpreter;
-use txv_core::prelude::KeyEvent;
 
 use crate::config_autosave::extract_autosave_settings;
-use crate::config_keys::parse_key_var;
 use crate::config_limits::extract_limit_settings;
 use crate::config_markdown::extract_markdown_settings;
 use crate::config_terminal::extract_terminal_settings;
@@ -201,23 +199,8 @@ fn extract_kiro_settings(interp: &Interpreter, settings: &mut AppSettings) {
     }
 }
 
-type KeyAccessor = fn(&mut AppSettings) -> &mut KeyEvent;
-
 fn extract_key_settings(interp: &Interpreter, settings: &mut AppSettings) {
-    let key_map: &[(&str, KeyAccessor)] = &[
-        ("git.stage", |s| &mut s.git_keys.stage),
-        ("git.unstage", |s| &mut s.git_keys.unstage),
-        ("git.untrack", |s| &mut s.git_keys.untrack),
-        ("git.commit", |s| &mut s.git_keys.commit),
-    ];
-    for (var, accessor) in key_map {
-        if let Some(val) = interp.get_var(var) {
-            if let Some(k) = parse_key_var(&val.as_str()) {
-                *accessor(settings) = k;
-            }
-        }
-    }
-    // `keys.*` are bindings of class `global`, applied (and checked) with them.
+    // `keys.*` and `git.*` are bindings, applied (and checked) with them.
     for var in setting_names() {
         if let Some(val) = interp.get_var(var) {
             settings.key_settings.push((var.to_string(), val.as_str().into_owned()));

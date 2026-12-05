@@ -37,9 +37,9 @@ pub(crate) fn handle_diff_open_view(ctx: &mut CommandContext, state: &mut AppSta
         path.file_name().unwrap_or_default().to_string_lossy()
     );
     let diff_view = if sbs {
-        DiffView::new_sbs(ds, &content, &base_text, path, show_numbers)
+        DiffView::new_sbs(ds, &content, &base_text, path, show_numbers, state.bindings().clone())
     } else {
-        DiffView::new(ds, &content, path, show_numbers)
+        DiffView::new(ds, &content, path, show_numbers, state.bindings().clone())
     };
     try_insert_tab(desktop, state, &sink, SlotId::Center, title, Box::new(diff_view));
 }

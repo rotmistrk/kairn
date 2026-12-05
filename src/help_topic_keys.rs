@@ -46,6 +46,21 @@ pub fn class_section(entries: &[KeyHelpEntry], class: &str, title: &str) -> Stri
     s
 }
 
+/// A view's help page: its live bindings, `notes`, and the footer.
+pub fn class_page(entries: &[KeyHelpEntry], class: &str, title: &str, notes: &str) -> String {
+    let mut s = class_section(entries, class, &format!("{title} (keymap list {class})"));
+    s.push_str(notes);
+    s.push_str(SEE_ALSO);
+    s
+}
+
+/// The footer of the view help pages.
+pub const SEE_ALSO: &str = "\
+See also:
+  → :help keys        All key bindings
+  → :help             Back to overview
+";
+
 /// Generate help text from live binding entries + dispatch table.
 pub fn help_keys_from_bindings(bindings: &[KeyHelpEntry]) -> String {
     let mut s = String::new();

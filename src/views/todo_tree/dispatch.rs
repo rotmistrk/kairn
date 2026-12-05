@@ -1,51 +1,15 @@
 //! TodoTreeView key dispatch — normal mode.
 
 use txv_core::prelude::*;
-use txv_widgets::tree_view::TreeData;
 use txv_widgets::CM_ACTIVATE_GROUP;
 
-use super::handle::{self, HandleAction};
 use super::{TodoTreeView, TODO_STATUS_GROUP};
-use crate::commands::{ConfirmContext, CM_CONFIRM, CM_SET_CONFIRM_CONTEXT};
+use crate::keymap::KeyDispatch;
 
 impl TodoTreeView {
-    pub(super) fn handle_normal_key(&mut self, key: &KeyEvent, event: &Event) -> HandleResult {
-        if key.code() == KeyCode::Esc && !self.inner_mut().data_mut().filter_text().is_empty() {
-            self.inner_mut().data_mut().clear_filter_text();
-            self.inner_mut().data_mut().rebuild_flat();
-            self.inner_mut().set_cursor(0);
-            self.mark_tree_dirty();
-            return HandleResult::Consumed;
-        }
-        if key.code() == KeyCode::Char('n') && self.inner_mut().data_mut().visible_count() == 0 {
-            self.inner_mut().data_mut().add_first_item();
-            return HandleResult::Consumed;
-        }
-        if key.code() == KeyCode::Char('e') && self.inner_mut().data_mut().visible_count() > 0 {
-            self.start_edit();
-            return HandleResult::Consumed;
-        }
-        let prev_cursor = self.inner_mut().cursor();
-        let cursor = self.inner_mut().cursor();
-        if self.inner_mut().data_mut().visible_count() > 0 {
-            if let Some(action) = handle::handle_todo_key(key, self.inner_mut().data_mut(), cursor) {
-                if matches!(action, HandleAction::ConfirmDelete) {
-                    self.group
-                        .put_command(CM_SET_CONFIRM_CONTEXT, Some(Box::new(ConfirmContext::TodoDelete)));
-                    let msg = "Delete item? [y]es [Esc]cancel".to_string();
-                    self.group.put_command(CM_CONFIRM, Some(Box::new(msg)));
-                }
-                self.apply_action(action);
-                self.emit_note_update_if_cursor_changed(prev_cursor);
-                return HandleResult::Consumed;
-            }
-        }
-        let result = self.inner_mut().handle(event);
-        if result == HandleResult::Consumed {
-            self.mark_tree_dirty();
-        }
-        self.emit_note_update_if_cursor_changed(prev_cursor);
-        result
+    /// Keys go only through the live `todo` bindings (`key_actions.rs`).
+    pub(super) fn handle_normal_key(&mut self, key: &KeyEvent) -> HandleResult {
+        self.dispatch_key(*key)
     }
 
     pub(super) fn drain_edit_commands(&mut self) {

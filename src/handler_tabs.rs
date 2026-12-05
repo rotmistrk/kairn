@@ -16,7 +16,7 @@ pub fn handle_show_help(ctx: &mut CommandContext, state: &mut AppState) {
     let sink = ctx.sink().clone();
     if let Some(desktop) = downcast_desktop(ctx.desktop_mut()) {
         if !focus_tab_by_title(desktop, SlotId::Center, "Help") {
-            let help = HelpView::new("", &state.key_bindings());
+            let help = HelpView::new("", state.bindings().clone());
             try_insert_tab(desktop, state, &sink, SlotId::Center, "Help".into(), Box::new(help));
         }
     }
@@ -28,7 +28,7 @@ pub fn handle_show_messages(ctx: &mut CommandContext, state: &mut AppState) {
         if focus_tab_by_title(desktop, SlotId::Tools, "Messages") {
             desktop.focus_panel(SlotId::Tools as usize);
         } else {
-            let messages = MessagesView::new(state.messages.clone());
+            let messages = MessagesView::new(state.messages.clone(), state.bindings().clone());
             try_insert_tab(
                 desktop,
                 state,

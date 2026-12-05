@@ -85,7 +85,13 @@ fn wait_for_screen(h: &mut TestHarness, text: &str) {
 fn manual_search(h: &mut TestHarness, root: &Path) -> Arc<TaskOutput> {
     let out = TaskOutput::new();
     let roots = RootPaths::from_paths(vec![root.to_path_buf()]);
-    let view = ResultsView::for_task("grep:manual", roots, TaskHandle::new(out.clone()), TaskKind::Search);
+    let view = ResultsView::for_task(
+        "grep:manual",
+        roots,
+        TaskHandle::new(out.clone()),
+        TaskKind::Search,
+        kairn::keymap::default_bindings(),
+    );
     desktop(h).insert_tab(SlotId::Tools as usize, "grep:manual", Box::new(view));
     key(h, KeyCode::F(4), KeyMod::default());
     out

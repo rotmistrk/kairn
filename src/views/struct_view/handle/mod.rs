@@ -8,7 +8,6 @@ pub(crate) mod ops;
 use txv_core::message::Message;
 use txv_core::prelude::*;
 
-use crate::commands::CM_COMMAND_PREFILL;
 use crate::structured::NodeKind;
 use crate::views::save_report::save_report;
 
@@ -20,59 +19,6 @@ pub fn handle_save_command(view: &mut StructuredView) -> HandleResult {
     let msg = save_report("struct", &view.path, &result);
     view.group
         .put_command(txv_widgets::CM_STATUS_MESSAGE, Some(Box::new(msg)));
-    HandleResult::Consumed
-}
-
-/// Handle a key event for the structured view.
-pub fn handle_struct_key(view: &mut StructuredView, key: &KeyEvent) -> HandleResult {
-    match key.code() {
-        KeyCode::Down | KeyCode::Char('j') => handle_move_down(view),
-        KeyCode::Up | KeyCode::Char('k') => handle_move_up(view),
-        KeyCode::Char('g') => handle_jump_top(view),
-        KeyCode::Char('G') => handle_jump_bottom(view),
-        KeyCode::PageDown | KeyCode::PageUp => view.inner_mut().handle(&Event::Key(*key)),
-        KeyCode::Char(' ') | KeyCode::Char('l') | KeyCode::Right => handle_expand(view),
-        KeyCode::Char('h') | KeyCode::Left => handle_collapse_or_parent(view),
-        KeyCode::Tab => handle_tab_focus(view),
-        KeyCode::Enter => {
-            handle_enter(view);
-            HandleResult::Consumed
-        }
-        KeyCode::Char('r') if key.modifiers().ctrl() => {
-            view.apply_redo();
-            HandleResult::Consumed
-        }
-        KeyCode::Char(':') => {
-            view.group
-                .put_command(CM_COMMAND_PREFILL, Some(Box::new(String::new())));
-            HandleResult::Consumed
-        }
-        _ => handle_struct_ops(view, key),
-    }
-}
-
-fn handle_struct_ops(view: &mut StructuredView, key: &KeyEvent) -> HandleResult {
-    match key.code() {
-        KeyCode::Char('n') => ops::handle_new_sibling(view),
-        KeyCode::Char('b') => ops::handle_new_child(view),
-        KeyCode::Char('d') => ops::handle_delete(view),
-        KeyCode::Char('c') => ops::handle_clone(view),
-        KeyCode::Char('y') => clipboard_ops::handle_yank(view),
-        KeyCode::Char('p') => clipboard_ops::handle_paste(view),
-        KeyCode::Char('t') => ops::handle_cycle_type(view),
-        KeyCode::Char('T') => ops::handle_convert_container(view),
-        KeyCode::Char('J') => move_ops::handle_swap_down(view),
-        KeyCode::Char('K') => move_ops::handle_swap_up(view),
-        KeyCode::Char('H') => move_ops::handle_promote(view),
-        KeyCode::Char('L') => move_ops::handle_demote(view),
-        KeyCode::Char('!') => move_ops::handle_toggle_inline(view),
-        KeyCode::Char('s') => move_ops::handle_sort(view),
-        KeyCode::Char('S') => move_ops::handle_sort_by_path_start(view),
-        KeyCode::Char('f') => filter_ops::handle_filter_start(view),
-        KeyCode::Char('F') => filter_ops::handle_filter_clear(view),
-        KeyCode::Char('u') => view.apply_undo(),
-        _ => return HandleResult::Ignored,
-    }
     HandleResult::Consumed
 }
 
@@ -131,35 +77,31 @@ fn handle_commit(view: &mut StructuredView, text: String) {
     view.group.mark_dirty();
 }
 
-fn handle_jump_top(view: &mut StructuredView) -> HandleResult {
+pub(crate) fn jump_top(view: &mut StructuredView) {
     view.inner_mut().set_cursor(0);
-    HandleResult::Consumed
 }
 
-fn handle_jump_bottom(view: &mut StructuredView) -> HandleResult {
+pub(crate) fn jump_bottom(view: &mut StructuredView) {
     let max = view.inner_mut().data_mut().visible_nodes().len().saturating_sub(1);
     view.inner_mut().set_cursor(max);
-    HandleResult::Consumed
 }
 
-fn handle_move_down(view: &mut StructuredView) -> HandleResult {
+pub(crate) fn move_down(view: &mut StructuredView) {
     let max = view.inner_mut().data_mut().visible_nodes().len().saturating_sub(1);
     let cur = view.inner().cursor();
     if cur < max {
         view.inner_mut().set_cursor(cur + 1);
     }
-    HandleResult::Consumed
 }
 
-fn handle_move_up(view: &mut StructuredView) -> HandleResult {
+pub(crate) fn move_up(view: &mut StructuredView) {
     let cur = view.inner().cursor();
     if cur > 0 {
         view.inner_mut().set_cursor(cur - 1);
     }
-    HandleResult::Consumed
 }
 
-fn handle_expand(view: &mut StructuredView) -> HandleResult {
+pub(crate) fn expand(view: &mut StructuredView) {
     let cursor = view.inner().cursor();
     if let Some(&node_id) = view.inner_mut().data_mut().visible_nodes().get(cursor) {
         if view.inner_mut().data_mut().doc().node_kind(node_id) != NodeKind::Scalar {
@@ -169,10 +111,9 @@ fn handle_expand(view: &mut StructuredView) -> HandleResult {
             view.group.mark_dirty();
         }
     }
-    HandleResult::Consumed
 }
 
-fn handle_collapse_or_parent(view: &mut StructuredView) -> HandleResult {
+pub(crate) fn collapse_or_parent(view: &mut StructuredView) {
     let cursor = view.inner().cursor();
     if let Some(&node_id) = view.inner_mut().data_mut().visible_nodes().get(cursor) {
         let kind = view.inner_mut().data_mut().doc().node_kind(node_id);
@@ -192,10 +133,9 @@ fn handle_collapse_or_parent(view: &mut StructuredView) -> HandleResult {
             }
         }
     }
-    HandleResult::Consumed
 }
 
-fn handle_tab_focus(view: &mut StructuredView) -> HandleResult {
+pub(crate) fn tab_focus(view: &mut StructuredView) {
     view.col_focus = match view.col_focus {
         ColFocus::Key => ColFocus::Value,
         ColFocus::Value => ColFocus::Meta,
@@ -203,10 +143,9 @@ fn handle_tab_focus(view: &mut StructuredView) -> HandleResult {
     };
     let idx = view.col_focus.as_col_index();
     view.inner_mut().set_focused_col(Some(idx));
-    HandleResult::Consumed
 }
 
-fn handle_enter(view: &mut StructuredView) {
+pub(crate) fn enter(view: &mut StructuredView) {
     let cursor = view.inner().cursor();
     let Some(&node_id) = view.inner_mut().data_mut().visible_nodes().get(cursor) else {
         return;

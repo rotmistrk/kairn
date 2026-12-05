@@ -4,14 +4,17 @@
 //! Enter opens file at diagnostic location.
 
 mod draw;
+mod key_actions;
 
 use std::collections::HashMap;
 use std::path::PathBuf;
 
+use txv_core::keymap::KeyBound;
 use txv_core::prelude::*;
 use txv_widgets::tiled_workspace::commands::CM_TW_FOCUS_PANEL;
 
-use crate::commands::{OpenFileRequest, CM_OPEN_FILE, CM_TAB_CLOSE};
+use crate::commands::{OpenFileRequest, CM_OPEN_FILE};
+use crate::keymap::{ClassKeys, KeyDispatch, SharedBindings};
 use crate::lsp::diagnostics::{Diagnostic, Severity};
 use crate::root_paths::RootPaths;
 use crate::views::list_window::ListWindow;
@@ -30,10 +33,13 @@ pub struct ProblemsView {
     root: PathBuf,
     /// Workspace roots: how locations are shown (`rootName:path` with several).
     roots: RootPaths,
+    /// The live `problems` key bindings.
+    keys: ClassKeys,
 }
 
 impl ProblemsView {
-    pub fn new(root: &std::path::Path) -> Self {
+    /// `bindings`: the application's key bindings (class `problems`).
+    pub fn new(root: &std::path::Path, bindings: SharedBindings) -> Self {
         Self {
             state: ViewState::default(),
             store: HashMap::new(),
@@ -42,6 +48,7 @@ impl ProblemsView {
             scroll: 0,
             root: root.to_path_buf(),
             roots: RootPaths::from_paths(vec![root.to_path_buf()]),
+            keys: ClassKeys::new(Self::binding_class(), bindings),
         }
     }
 
@@ -158,32 +165,7 @@ impl ProblemsView {
         if !self.state.is_focused() {
             return HandleResult::Ignored;
         }
-        match key.code() {
-            KeyCode::Char('j') | KeyCode::Down => self.move_down(),
-            KeyCode::Char('k') | KeyCode::Up => self.move_up(),
-            KeyCode::Enter => self.open_at_cursor(),
-            KeyCode::Right => self.open_and_focus(),
-            KeyCode::Char('n') => {
-                self.move_down();
-                self.open_at_cursor();
-            }
-            KeyCode::Char('p') => {
-                self.move_up();
-                self.open_at_cursor();
-            }
-            KeyCode::Char('g') | KeyCode::Home => {
-                self.cursor = 0;
-                self.state.mark_dirty();
-            }
-            KeyCode::Char('G') | KeyCode::End => {
-                self.cursor = self.entries.len().saturating_sub(1);
-                self.state.mark_dirty();
-            }
-            KeyCode::PageDown | KeyCode::PageUp => self.page(key.code()),
-            KeyCode::Char('q') => self.state.put_command(CM_TAB_CLOSE, None),
-            _ => return HandleResult::Ignored,
-        }
-        HandleResult::Consumed
+        self.dispatch_key(*key)
     }
 
     fn move_down(&mut self) {

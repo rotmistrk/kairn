@@ -2,6 +2,7 @@
 
 use std::path::Path;
 
+use txv_core::keymap::KeyBound;
 use txv_core::prelude::*;
 use txv_widgets::{TreeTableView, CM_ACTIVATE_GROUP, CM_DEACTIVATE_GROUP};
 
@@ -12,12 +13,14 @@ mod draw;
 mod edit;
 mod flat_node;
 mod handle;
+mod key_actions;
 mod mcp;
 pub mod model;
 mod ops;
 mod source;
 
 pub use self::data::TodoTreeData;
+use crate::keymap::{ClassKeys, SharedBindings};
 
 /// Group ID for the todo status bar section.
 pub const TODO_STATUS_GROUP: u16 = 1;
@@ -35,6 +38,8 @@ pub struct TodoTreeView {
     crypto_pending: Option<CryptoPending>,
     /// Shared clipboard ring.
     pub(crate) clipboard: Option<txv_core::clipboard_ring::ClipboardHandle>,
+    /// The live `todo` key bindings.
+    keys: ClassKeys,
 }
 
 enum CryptoPending {
@@ -43,7 +48,8 @@ enum CryptoPending {
 }
 
 impl TodoTreeView {
-    pub fn new(root: &Path) -> Self {
+    /// `bindings`: the application's key bindings (class `todo`).
+    pub fn new(root: &Path, bindings: SharedBindings) -> Self {
         let todo_path = root.join(".kairn.todo");
         let data = TodoTreeData::new(&todo_path);
         let mut group = GroupState::default();
@@ -55,6 +61,7 @@ impl TodoTreeView {
             filter_active: false,
             crypto_pending: None,
             clipboard: None,
+            keys: ClassKeys::new(Self::binding_class(), bindings),
         }
     }
 
@@ -168,6 +175,6 @@ impl View for TodoTreeView {
             self.group.mark_dirty();
             return HandleResult::Consumed;
         }
-        self.handle_normal_key(key, event)
+        self.handle_normal_key(key)
     }
 }

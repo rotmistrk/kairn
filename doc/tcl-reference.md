@@ -154,9 +154,10 @@ stops it, and closing the tab cancels it.
 ### keymap
 
 Key bindings are data: every key of the status bar and workspace (class
-`global`), the CSV table (`csv`) and the file tree (`tree`) is looked up in
-a live table. A change applies at once, without a restart, and shows in the
-help (`:help keys`, `:help csv`, `:help tree`) and the status bar labels.
+`global`) and of the views (`tree`, `csv`, `struct`, `todo`, `git`, `log`,
+`results`, `problems`, `messages`, `help`, `clipboard`, `diff`, `replace`,
+`welcome`) is looked up in a live table. The editor (vim) follows. A change applies at once, without a restart, and shows in the
+help (`:help keys`, and `:help <class>` for each class) and the status bar labels.
 
 | Command | Description |
 |---------|-------------|
@@ -164,13 +165,14 @@ help (`:help keys`, `:help csv`, `:help tree`) and the status bar labels.
 | `keymap unbind <class> <keys>` | Remove a binding |
 | `keymap list <class>` | Current bindings: `{keys target} ...` |
 | `keymap actions <class>` | What can be bound: `{name help} ...` |
-| `keymap classes` | `global csv tree` |
+| `keymap classes` | `global tree csv struct todo ...` |
 
 Keys: one key or a sequence separated by spaces (`C-w s`). Every common
 spelling works: `C-x`, `Ctrl-x`, `ctrl+x`, `^x`; `M-x`, `Alt-x`, `Meta+x`;
 `S-Up`, `Shift+Up`; named keys in any case (`F5`, `PgDn`, `Esc`, `Space`,
 `Enter`); single characters (`G`, `-`, `$`). Shift is part of a character
-(`S-g` is `G`). Lists and the help print `C-x`, `M-x`, `S-Up`.
+(`S-g` is `G`). Lists and the help print `C-x`, `M-x`, `S-Up`. Keys that
+are Tcl syntax need braces: `{;}`, `{[}`, `{$}`, `{"}`.
 
 Target, resolved when you bind (an error says why it cannot run):
 

@@ -18,6 +18,7 @@ mod key_step;
 mod registry;
 mod resolve;
 mod shared;
+mod view_actions;
 
 #[cfg(test)]
 mod tests;
@@ -36,3 +37,4 @@ pub use key_step::KeyStep;
 pub use registry::BindingRegistry;
 pub use resolve::{is_kairn_command, resolve, TclLookup};
 pub use shared::{default_bindings, SharedBindings};
+pub use view_actions::{action_metas, run_view_action, ViewAction};

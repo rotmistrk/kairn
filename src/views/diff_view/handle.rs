@@ -1,6 +1,6 @@
 //! DiffView key handling — navigation, exit, revert, command line.
 
-use txv_core::event::{KeyCode, KeyEvent};
+use txv_core::event::KeyCode;
 use txv_core::prelude::*;
 
 use crate::commands::{CM_DIFF_EXIT, CM_DIFF_REVERT, CM_MODE_CHANGED};
@@ -10,37 +10,6 @@ use crate::views::list_window::ListWindow;
 use super::DiffView;
 
 impl DiffView {
-    pub(super) fn handle_key(&mut self, key: &KeyEvent) -> HandleResult {
-        match key.code() {
-            KeyCode::Char(':') => {
-                self.activate_cmdline();
-                return HandleResult::Consumed;
-            }
-            KeyCode::Esc | KeyCode::Char('q') => self.request_exit(),
-            KeyCode::Enter => self.request_exit(),
-            KeyCode::Char('R') => self.do_revert(),
-            _ => return self.handle_nav_key(key),
-        }
-        self.group.mark_dirty();
-        HandleResult::Consumed
-    }
-
-    fn handle_nav_key(&mut self, key: &KeyEvent) -> HandleResult {
-        match key.code() {
-            KeyCode::Char('n') => self.next_hunk(),
-            KeyCode::Char('N') => self.prev_hunk(),
-            KeyCode::Char('j') | KeyCode::Down => self.move_cursor(1),
-            KeyCode::Char('k') | KeyCode::Up => self.move_cursor(-1),
-            KeyCode::Char('G') => self.move_end(),
-            KeyCode::Char('g') => self.move_start(),
-            KeyCode::PageDown | KeyCode::Char(' ') => self.page(KeyCode::PageDown),
-            KeyCode::PageUp => self.page(KeyCode::PageUp),
-            _ => return HandleResult::Ignored,
-        }
-        self.group.mark_dirty();
-        HandleResult::Consumed
-    }
-
     pub(super) fn handle_cmdline_event(&mut self, event: &Event) -> HandleResult {
         if let Event::Command { id, data, .. } = event {
             return self.handle_cmdline_command(*id, data);
@@ -111,7 +80,7 @@ impl DiffView {
         }
     }
 
-    fn do_revert(&mut self) {
+    pub(super) fn do_revert(&mut self) {
         let cursor = self.ds.cursor;
         self.group.put_command(
             CM_DIFF_EXIT,
@@ -120,7 +89,7 @@ impl DiffView {
         self.group.put_command(CM_DIFF_REVERT, Some(Box::new(cursor)));
     }
 
-    fn request_exit(&mut self) {
+    pub(super) fn request_exit(&mut self) {
         let line = self.cursor_buf_line() as u32;
         self.group
             .put_command(CM_DIFF_EXIT, Some(Box::new((self.path.clone(), line))));
@@ -128,7 +97,7 @@ impl DiffView {
             .put_command(CM_MODE_CHANGED, Some(Box::new("NOR".to_string())));
     }
 
-    fn next_hunk(&mut self) {
+    pub(super) fn next_hunk(&mut self) {
         let start = self.ds.cursor + 1;
         if start < self.ds.lines.len() {
             if let Some(p) = self.ds.lines[start..].iter().position(is_change) {
@@ -138,7 +107,7 @@ impl DiffView {
         }
     }
 
-    fn prev_hunk(&mut self) {
+    pub(super) fn prev_hunk(&mut self) {
         if self.ds.cursor == 0 {
             return;
         }
@@ -148,13 +117,13 @@ impl DiffView {
         }
     }
 
-    fn move_cursor(&mut self, delta: i32) {
+    pub(super) fn move_cursor(&mut self, delta: i32) {
         let max = self.ds.lines.len().saturating_sub(1);
         self.ds.cursor = (self.ds.cursor as i32 + delta).clamp(0, max as i32) as usize;
         self.ensure_visible();
     }
 
-    fn page(&mut self, code: KeyCode) {
+    pub(super) fn page(&mut self, code: KeyCode) {
         let window = ListWindow::at(self.ds.cursor, self.ds.scroll).rows(self.content_height(), self.ds.lines.len());
         if let Some(w) = window.paged(code) {
             self.ds.cursor = w.cursor();
@@ -162,12 +131,12 @@ impl DiffView {
         }
     }
 
-    fn move_end(&mut self) {
+    pub(super) fn move_end(&mut self) {
         self.ds.cursor = self.ds.lines.len().saturating_sub(1);
         self.ensure_visible();
     }
 
-    fn move_start(&mut self) {
+    pub(super) fn move_start(&mut self) {
         self.ds.cursor = 0;
         self.ensure_visible();
     }

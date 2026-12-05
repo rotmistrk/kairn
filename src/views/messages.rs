@@ -2,27 +2,36 @@
 
 use std::sync::{Arc, Mutex};
 
+use txv_core::keymap::KeyBound;
 use txv_core::prelude::*;
 
 use crate::app_palette::app_palette;
+use crate::keymap::{ClassKeys, KeyDispatch, SharedBindings};
 use crate::local_time::LocalTime;
 use crate::message_ring::MessageRing;
 use crate::views::list_window::ListWindow;
+
+#[path = "messages_keys.rs"]
+mod messages_keys;
 
 pub struct MessagesView {
     state: ViewState,
     ring: Arc<Mutex<MessageRing>>,
     scroll: usize,
     last_gen: u64,
+    /// The live `messages` key bindings.
+    keys: ClassKeys,
 }
 
 impl MessagesView {
-    pub fn new(ring: Arc<Mutex<MessageRing>>) -> Self {
+    /// `bindings`: the application's key bindings (class `messages`).
+    pub fn new(ring: Arc<Mutex<MessageRing>>, bindings: SharedBindings) -> Self {
         Self {
             state: ViewState::default(),
             ring,
             scroll: 0,
             last_gen: 0,
+            keys: ClassKeys::new(Self::binding_class(), bindings),
         }
     }
 
@@ -104,7 +113,11 @@ impl View for MessagesView {
 
     fn handle(&mut self, event: &Event) -> HandleResult {
         match event {
-            Event::Key(key) => self.handle_key(key.code()),
+            Event::Key(key) => {
+                let result = self.dispatch_key(*key);
+                self.state.mark_dirty();
+                result
+            }
             Event::Tick => {
                 self.refresh_on_new_messages();
                 HandleResult::Ignored
@@ -115,23 +128,9 @@ impl View for MessagesView {
 }
 
 impl MessagesView {
-    /// Scroll keys. `scroll` counts rows up from the newest message.
-    fn handle_key(&mut self, code: KeyCode) -> HandleResult {
-        let total = self.ring.lock().map(|r| r.len()).unwrap_or(0);
-        match code {
-            KeyCode::Up | KeyCode::Char('k') => {
-                if self.scroll < total {
-                    self.scroll += 1;
-                }
-            }
-            KeyCode::Down | KeyCode::Char('j') => self.scroll = self.scroll.saturating_sub(1),
-            KeyCode::Home | KeyCode::Char('g') => self.scroll = total.saturating_sub(1),
-            KeyCode::End | KeyCode::Char('G') => self.scroll = 0,
-            KeyCode::PageUp | KeyCode::PageDown => self.page(code),
-            _ => return HandleResult::Ignored,
-        }
-        self.state.mark_dirty();
-        HandleResult::Consumed
+    /// Messages in the ring.
+    fn total(&self) -> usize {
+        self.ring.lock().map(|r| r.len()).unwrap_or(0)
     }
 
     fn refresh_on_new_messages(&mut self) {

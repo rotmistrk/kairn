@@ -13,13 +13,15 @@ use crate::commands::*;
 use crate::git_status_async::{git_status_async, GitStatusTask};
 use crate::git_status_params::GitStatusParams;
 use crate::git_watcher::WatchHandle;
-use crate::settings::GitKeys;
+use crate::keymap::{ClassKeys, KeyDispatch, SharedBindings};
+use txv_core::keymap::KeyBound;
 
 pub use self::data::GitChangesData;
 pub(crate) mod builders;
 pub(crate) mod change_node;
 mod data;
 mod handle;
+mod key_actions;
 
 /// The git changes view — wraps TreeView<GitChangesData>.
 pub struct GitChangesView {
@@ -28,7 +30,8 @@ pub struct GitChangesView {
     root: PathBuf,
     roots: Vec<PathBuf>,
     last_key_was_right: bool,
-    keys: GitKeys,
+    /// The live `git` key bindings.
+    keys: ClassKeys,
     needs_rebuild: bool,
     tick_counter: u16,
     /// Cooldown ticks after rebuild to avoid feedback loop (status read triggers watcher).
@@ -44,7 +47,7 @@ pub struct GitChangesView {
 }
 
 impl GitChangesView {
-    pub fn new(root: PathBuf, watcher: Option<WatchHandle>, keys: GitKeys) -> Self {
+    pub fn new(root: PathBuf, watcher: Option<WatchHandle>, bindings: SharedBindings) -> Self {
         let data = GitChangesData::new(&root);
         Self {
             inner: TreeView::new(data),
@@ -52,7 +55,7 @@ impl GitChangesView {
             roots: vec![root.clone()],
             root,
             last_key_was_right: false,
-            keys,
+            keys: ClassKeys::new(Self::binding_class(), bindings),
             needs_rebuild: true,
             tick_counter: 0,
             cooldown: 0,
@@ -64,7 +67,7 @@ impl GitChangesView {
     }
 
     /// Create with multiple workspace roots.
-    pub fn with_roots(roots: Vec<PathBuf>, watcher: Option<WatchHandle>, keys: GitKeys) -> Self {
+    pub fn with_roots(roots: Vec<PathBuf>, watcher: Option<WatchHandle>, bindings: SharedBindings) -> Self {
         let primary = roots.first().cloned().unwrap_or_default();
         let data = GitChangesData::new(&primary);
         Self {
@@ -73,7 +76,7 @@ impl GitChangesView {
             root: primary,
             roots,
             last_key_was_right: false,
-            keys,
+            keys: ClassKeys::new(Self::binding_class(), bindings),
             needs_rebuild: true,
             tick_counter: 0,
             cooldown: 0,
@@ -143,12 +146,9 @@ impl View for GitChangesView {
             }
         }
         if let Event::Key(key) = event {
-            if let Some(result) = self.handle_git_key(key) {
-                return result;
-            }
-            self.last_key_was_right = key.code() == KeyCode::Right;
+            return self.dispatch_key(*key);
         }
-        self.inner.handle(event)
+        HandleResult::Ignored
     }
 }
 

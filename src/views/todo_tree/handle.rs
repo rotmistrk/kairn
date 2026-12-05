@@ -1,41 +1,25 @@
 //! Key handling for TodoTreeView.
 
-use txv_core::prelude::*;
-use txv_widgets::tree_view::TreeData;
-
 use super::data::TodoTreeData;
 use super::model::{self, Completion, TodoItem};
 
-/// Process todo-specific keys. Returns true if consumed.
-pub fn handle_todo_key(key: &KeyEvent, data: &mut TodoTreeData, cursor: usize) -> Option<HandleAction> {
-    let id = data.visible_id(cursor);
-    match key.code() {
-        KeyCode::Up if key.modifiers().shift() => handle_shift_move(data, id, model::swap_up),
-        KeyCode::Down if key.modifiers().shift() => handle_shift_move(data, id, model::swap_down),
-        KeyCode::Left if key.modifiers().shift() => handle_shift_move(data, id, model::promote),
-        KeyCode::Right if key.modifiers().shift() => handle_shift_move(data, id, model::demote),
-        KeyCode::Char('c') if key.modifiers().ctrl() => handle_copy(data, id),
-        KeyCode::Char('v') if key.modifiers().ctrl() => handle_paste(data, id, cursor),
-        KeyCode::Char(' ') => handle_toggle_complete(data, id),
-        KeyCode::Char('!') => handle_set_priority_5(data, id),
-        KeyCode::Char('n') => handle_new_sibling(data, id, cursor),
-        KeyCode::Char('b') => handle_new_child(data, id, cursor),
-        KeyCode::Char('d') => handle_delete(data, id, cursor),
-        KeyCode::Char('S') => handle_sort(data, id),
-        KeyCode::Char('c') => handle_clone(data, id, cursor),
-        KeyCode::Char('/') => Some(HandleAction::EnterFilter),
-        KeyCode::Char('l') if key.modifiers().ctrl() => handle_crypto(data, id),
-        KeyCode::Char('J') => handle_shift_move(data, id, model::swap_down),
-        KeyCode::Char('K') => handle_shift_move(data, id, model::swap_up),
-        KeyCode::Char('H') => handle_shift_move(data, id, model::promote),
-        KeyCode::Char('L') => handle_shift_move(data, id, model::demote),
-        KeyCode::Enter => handle_open_note(data, id),
-        KeyCode::Right if !key.modifiers().shift() => handle_right_expand_or_note(data, id),
-        KeyCode::Char('N') => handle_open_note_focus(data, id),
-        KeyCode::Char('y') => handle_copy(data, id),
-        KeyCode::Char('p') => handle_paste(data, id, cursor),
-        _ => None,
-    }
+/// A todo operation on the node `id` at row `cursor`.
+pub(super) type DataOp = fn(&mut TodoTreeData, usize, usize) -> Option<HandleAction>;
+
+pub(super) fn swap_up(data: &mut TodoTreeData, id: usize, _cursor: usize) -> Option<HandleAction> {
+    handle_shift_move(data, id, model::swap_up)
+}
+
+pub(super) fn swap_down(data: &mut TodoTreeData, id: usize, _cursor: usize) -> Option<HandleAction> {
+    handle_shift_move(data, id, model::swap_down)
+}
+
+pub(super) fn promote(data: &mut TodoTreeData, id: usize, _cursor: usize) -> Option<HandleAction> {
+    handle_shift_move(data, id, model::promote)
+}
+
+pub(super) fn demote(data: &mut TodoTreeData, id: usize, _cursor: usize) -> Option<HandleAction> {
+    handle_shift_move(data, id, model::demote)
 }
 
 fn handle_shift_move(
@@ -51,7 +35,7 @@ fn handle_shift_move(
     data.row_for_path(&new_path).map(HandleAction::MoveTo)
 }
 
-fn handle_toggle_complete(data: &mut TodoTreeData, id: usize) -> Option<HandleAction> {
+pub(super) fn toggle_complete(data: &mut TodoTreeData, id: usize, _cursor: usize) -> Option<HandleAction> {
     let path_ref = data.path_at(id)?;
     let path = path_ref.clone();
     // Skip toggle on parents — their state is computed from children.
@@ -69,7 +53,7 @@ fn handle_toggle_complete(data: &mut TodoTreeData, id: usize) -> Option<HandleAc
     Some(HandleAction::Stay)
 }
 
-fn handle_set_priority_5(data: &mut TodoTreeData, id: usize) -> Option<HandleAction> {
+pub(super) fn set_priority_5(data: &mut TodoTreeData, id: usize, _cursor: usize) -> Option<HandleAction> {
     let path_ref = data.path_at(id)?;
     let path = path_ref.clone();
     let item = model::get_item_mut(&mut data.file, &path)?;
@@ -84,7 +68,7 @@ fn handle_set_priority_5(data: &mut TodoTreeData, id: usize) -> Option<HandleAct
     Some(HandleAction::Stay)
 }
 
-fn handle_new_sibling(data: &mut TodoTreeData, id: usize, cursor: usize) -> Option<HandleAction> {
+pub(super) fn new_sibling(data: &mut TodoTreeData, id: usize, cursor: usize) -> Option<HandleAction> {
     let path_ref = data.path_at(id)?;
     let path = path_ref.clone();
     let new_item = TodoItem::new("<new task>");
@@ -102,7 +86,7 @@ fn handle_new_sibling(data: &mut TodoTreeData, id: usize, cursor: usize) -> Opti
     Some(HandleAction::EditNew(row))
 }
 
-fn handle_new_child(data: &mut TodoTreeData, id: usize, cursor: usize) -> Option<HandleAction> {
+pub(super) fn new_child(data: &mut TodoTreeData, id: usize, cursor: usize) -> Option<HandleAction> {
     let path_ref = data.path_at(id)?;
     let path = path_ref.clone();
     let child_idx = model::get_item(&data.file, &path).map_or(0, |item| item.items.len());
@@ -122,7 +106,7 @@ fn handle_new_child(data: &mut TodoTreeData, id: usize, cursor: usize) -> Option
     Some(HandleAction::EditNew(row))
 }
 
-fn handle_delete(data: &mut TodoTreeData, id: usize, _cursor: usize) -> Option<HandleAction> {
+pub(super) fn delete(data: &mut TodoTreeData, id: usize, _cursor: usize) -> Option<HandleAction> {
     let path_ref = data.path_at(id)?;
     let path = path_ref.clone();
     let item = model::get_item(&data.file, &path)?;
@@ -138,7 +122,7 @@ fn handle_delete(data: &mut TodoTreeData, id: usize, _cursor: usize) -> Option<H
     }
 }
 
-fn handle_sort(data: &mut TodoTreeData, id: usize) -> Option<HandleAction> {
+pub(super) fn sort(data: &mut TodoTreeData, id: usize, _cursor: usize) -> Option<HandleAction> {
     let path_ref = data.path_at(id)?;
     let path = path_ref.clone();
     model::sort_children(&mut data.file, &path);
@@ -147,7 +131,7 @@ fn handle_sort(data: &mut TodoTreeData, id: usize) -> Option<HandleAction> {
     Some(HandleAction::Stay)
 }
 
-fn handle_clone(data: &mut TodoTreeData, id: usize, cursor: usize) -> Option<HandleAction> {
+pub(super) fn clone(data: &mut TodoTreeData, id: usize, cursor: usize) -> Option<HandleAction> {
     let path_ref = data.path_at(id)?;
     let path = path_ref.clone();
     if model::clone_subtree(&mut data.file, &path) {
@@ -164,7 +148,7 @@ fn handle_clone(data: &mut TodoTreeData, id: usize, cursor: usize) -> Option<Han
     }
 }
 
-fn handle_crypto(data: &mut TodoTreeData, id: usize) -> Option<HandleAction> {
+pub(super) fn crypto(data: &mut TodoTreeData, id: usize, _cursor: usize) -> Option<HandleAction> {
     let path_ref = data.path_at(id)?;
     let path = path_ref.clone();
     let item = model::get_item(&data.file, &path)?;
@@ -185,14 +169,14 @@ fn handle_crypto(data: &mut TodoTreeData, id: usize) -> Option<HandleAction> {
     }
 }
 
-fn handle_open_note(data: &mut TodoTreeData, id: usize) -> Option<HandleAction> {
+pub(super) fn open_note(data: &mut TodoTreeData, id: usize, _cursor: usize) -> Option<HandleAction> {
     let path_ref = data.path_at(id)?;
     let path = path_ref.clone();
     let item = model::get_item(&data.file, &path)?;
     Some(HandleAction::OpenNote(path, item.note.clone()))
 }
 
-fn handle_right_expand_or_note(data: &mut TodoTreeData, id: usize) -> Option<HandleAction> {
+pub(super) fn right_expand_or_note(data: &mut TodoTreeData, id: usize, _cursor: usize) -> Option<HandleAction> {
     let path_ref = data.path_at(id)?;
     let path = path_ref.clone();
     let item = model::get_item_mut(&mut data.file, &path)?;
@@ -207,7 +191,7 @@ fn handle_right_expand_or_note(data: &mut TodoTreeData, id: usize) -> Option<Han
     }
 }
 
-fn handle_open_note_focus(data: &mut TodoTreeData, id: usize) -> Option<HandleAction> {
+pub(super) fn open_note_focus(data: &mut TodoTreeData, id: usize, _cursor: usize) -> Option<HandleAction> {
     let path_ref = data.path_at(id)?;
     let path = path_ref.clone();
     let item = model::get_item(&data.file, &path)?;
@@ -239,13 +223,13 @@ pub enum HandleAction {
     PasteFromClipboard,
 }
 
-fn handle_copy(data: &mut TodoTreeData, id: usize) -> Option<HandleAction> {
+pub(super) fn copy(data: &mut TodoTreeData, id: usize, _cursor: usize) -> Option<HandleAction> {
     let path = data.path_at(id)?;
     let item = model::get_item(&data.file, path)?;
     Some(HandleAction::CopyToClipboard(item.title.clone()))
 }
 
-fn handle_paste(data: &mut TodoTreeData, id: usize, cursor: usize) -> Option<HandleAction> {
+pub(super) fn paste(data: &mut TodoTreeData, id: usize, cursor: usize) -> Option<HandleAction> {
     let _ = (data, id, cursor);
     Some(HandleAction::PasteFromClipboard)
 }
