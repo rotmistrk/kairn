@@ -4,7 +4,6 @@
 
 use std::fs;
 
-use txv_core::event::{KeyCode, KeyEvent, KeyMod};
 use txv_widgets::PageKeys;
 
 use crate::config::load_config_from;
@@ -36,26 +35,15 @@ fn a_bad_pageup_value_keeps_the_default() {
 }
 
 #[test]
-fn the_scroll_key_is_ctrl_shift_up_unless_rebound() {
-    let default = load("set editor.wrap false\n");
+fn key_settings_are_kept_as_given_for_the_bindings() {
+    assert!(load("set editor.wrap false\n").key_settings().is_empty());
+    let set = load("set keys.scroll \"Ctrl-Alt-Up\"\nset keys.peek \"Ctrl-o\"\n");
     assert_eq!(
-        default.status_keys().scroll,
-        KeyEvent::new(KeyCode::Up, KeyMod::CTRL.with_shift())
-    );
-    let rebound = load("set keys.scroll \"Ctrl-Alt-Up\"\n");
-    assert_eq!(
-        rebound.status_keys().scroll,
-        KeyEvent::new(KeyCode::Up, KeyMod::CTRL.with_alt())
-    );
-}
-
-#[test]
-fn peek_has_no_key_unless_one_is_set() {
-    assert_eq!(load("set editor.wrap false\n").status_keys().peek, None);
-    let set = load("set keys.peek \"Ctrl-o\"\n");
-    assert_eq!(
-        set.status_keys().peek,
-        Some(KeyEvent::new(KeyCode::Char('o'), KeyMod::CTRL))
+        set.key_settings(),
+        [
+            (String::from("keys.scroll"), String::from("Ctrl-Alt-Up")),
+            (String::from("keys.peek"), String::from("Ctrl-o")),
+        ]
     );
 }
 

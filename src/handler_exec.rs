@@ -63,6 +63,15 @@ pub fn handle_execute_command(ctx: &mut CommandContext, state: &mut AppState) {
     execute_as_tcl(ctx, state, trimmed);
 }
 
+/// Run a Tcl script (`CM_EVAL_TCL`, a `keymap bind -tcl` target).
+pub fn handle_eval_tcl(ctx: &mut CommandContext, state: &mut AppState) {
+    let script = ctx.data().as_ref().and_then(|d| d.downcast_ref::<String>()).cloned();
+    match script {
+        Some(script) => execute_as_tcl(ctx, state, &script),
+        None => log::error!("CM_EVAL_TCL without a script"),
+    }
+}
+
 fn execute_as_tcl(ctx: &mut CommandContext, state: &mut AppState, text: &str) {
     if is_bare_word(text) && !state.scripting_mut().script_mut().has_command(text) {
         let msg = txv_core::message::Message::error("cmd", format!("Unknown command: {text}"));
@@ -116,17 +125,16 @@ mod tests {
     fn setup_test_program(
         dir: &std::path::Path,
     ) -> (txv_core::program::Program, txv_core::prelude::EventSink, AppState) {
-        let desktop = crate::build_desktop::build_workspace(dir, crate::settings::GitKeys::default());
         let state = crate::handler::AppState::with_settings(dir.to_path_buf(), crate::settings::AppSettings::default());
+        let desktop = crate::build_desktop::build_workspace(dir, crate::settings::GitKeys::default(), state.bindings());
         let status = crate::status::build_status_bar(
-            &desktop,
             Box::new(crate::completer::AppCompleter::new(
                 dir.to_path_buf(),
                 crate::completer::new_command_list(),
             )),
             0,
             dir.to_path_buf(),
-            &crate::settings::StatusKeys::default(),
+            state.bindings(),
             txv_core::clipboard_ring::new_clipboard(50),
             txv_core::shared_history::SharedHistory::new(100),
         );

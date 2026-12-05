@@ -38,7 +38,7 @@ fn file_tree_view_multi_root_navigates() {
     std::fs::write(root_b.join("b.txt"), "bbb").unwrap();
 
     let sink = EventSink::new();
-    let mut view = FileTreeView::with_roots(vec![root_a, root_b], None);
+    let mut view = FileTreeView::with_roots(vec![root_a, root_b], None, kairn::keymap::default_bindings());
     view.set_bounds(Rect::new(0, 0, 40, 10));
     view.set_sink(sink.clone());
 

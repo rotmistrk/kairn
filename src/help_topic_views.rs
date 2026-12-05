@@ -1,5 +1,9 @@
 //! Help topic: per-view key bindings (editor, tree, csv, struct, todo).
 
+use txv_core::key_help::KeyHelpEntry;
+
+use crate::help_topic_keys::class_section;
+
 pub(crate) fn help_editor() -> String {
     let mut s = help_editor_normal();
     s.push_str(help_editor_extras());
@@ -55,53 +59,28 @@ See also:
 "
 }
 
-pub(crate) fn help_tree() -> String {
-    "\
-─── File Tree ────────────────────────────────
-  j / k           Navigate down / up
-  Enter / →       Open file / expand directory
-  h / ←           Collapse directory
-  Ctrl-.          Toggle hidden (dot) files
-  /               Filter (fuzzy search)
-
-─── File Operations (Alt-f prefix) ─────────────
-  n               New file (in cursor directory)
-  N               New directory
-  d               Delete file/directory
-  r               Rename/move
-  c               Copy
-  m               Mark/unmark toggle
-  u               Unmark all
-  M               Move marked to cursor directory
-  C               Copy marked to cursor directory
+pub(crate) fn help_tree(entries: &[KeyHelpEntry]) -> String {
+    let mut s = class_section(entries, "tree", "File Tree (keymap list tree)");
+    s.push_str(
+        "\
+The M-f (Option-f) keys prefill an M-x line (new-file, new-dir,
+delete-file, rename-file, copy-file) that you complete and confirm.
 
 See also:
   → :help keys        All key bindings
   → :help             Back to overview
-"
-    .to_string()
+",
+    );
+    s
 }
 
-/// The CSV/TSV table view's keys and notes, without the "See also" footer
-/// (the overview and the global help both include this text).
-pub(crate) fn help_csv_body() -> &'static str {
-    "\
-─── CSV/TSV Table View ────────────────────────
-  h/j/k/l ←↓↑→    Navigate cells
-  g / G           First / last row
-  0 / $           First / last column
-  Enter           Edit cell
-  s               Sort column (toggle asc/desc)
-  f               Filter column
-  F               Clear filter
-  Ctrl-F          Clear all filters
-  a               Add row
-  d               Delete row (confirm)
-  v               Visual select (Shift+↓/↑ extends, Esc cancels)
-  y / p           Yank / paste
-  u / Ctrl-R      Undo / redo (also :undo / :redo)
+/// The CSV/TSV table view's keys (live, class `csv`) and notes, without
+/// the "See also" footer (the overview and the global help include this).
+pub(crate) fn help_csv_body(entries: &[KeyHelpEntry]) -> String {
+    let mut s = class_section(entries, "csv", "CSV/TSV Table View (keymap list csv)");
+    s.push_str(
+        "\
   :w              Save (also :save / :write)
-  :               Command mode
   :w FILE         Write the table (or a query result) to another file
   :select QUERY   Query the table (:help select); :noselect to return
 
@@ -109,11 +88,13 @@ Leading # lines (title, export notes) are not rows and are saved as
 they were. A # line with one name per column, like #id,name,salary,
 is the header row, whether it comes before or after the comments.
 
-"
+",
+    );
+    s
 }
 
-pub(crate) fn help_csv() -> String {
-    let mut s = help_csv_body().to_string();
+pub(crate) fn help_csv(entries: &[KeyHelpEntry]) -> String {
+    let mut s = help_csv_body(entries);
     s.push_str(
         "\
 See also:

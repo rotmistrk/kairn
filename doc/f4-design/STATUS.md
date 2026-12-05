@@ -6,6 +6,7 @@
 
 | Key | Action | Status |
 |-----|--------|--------|
+| (any) | Bindings are data: `keymap bind/unbind/list/actions/classes`, live; classes `global`, `csv`, `tree` (other views: task 019 phase 2, vim: phase 3) | ✅ |
 | j/k | Tree: navigate | ✅ |
 | Enter | Tree: open file (stay in tree) / expand dir | ✅ |
 | Right | Tree: open file + focus editor / expand dir | ✅ |

@@ -1,6 +1,6 @@
 # Key bindings that are data, configurable on the fly
 
-Requested 2025-12-03. Status: design, not started.
+Requested 2025-12-03. Status: phase 1 done (2025-12-05); phases 2–4 open.
 
 ## Why
 
@@ -129,4 +129,34 @@ class/key/action give an error.
 - Errors in `init.tcl` never stop kairn from starting. Each error or
   warning goes to the status bar, the message ring and the Problems
   window (file and line, so Enter opens `init.tcl` there).
+
+## Phase 1 (done)
+
+- txv-core `keymap`: `parse_key`/`format_key` (all spellings), `KeySeq`,
+  `KeyBindings<T>`, `KeyPending`/`Feed`, `BindError`, `ActionMeta`,
+  `KeyBound`; `command_registry::find/all`.
+- kairn `keymap`: `BindingRegistry` behind `SharedBindings` (one per app,
+  in `UiChrome`), classes `global` (actions = registered commands, with an
+  optional number), `csv`, `tree`; `ClassKeys` + `KeyDispatch` is the only
+  path from a key to behavior in these views.
+- Status bar: `GlobalKeysView` runs `global`; `KeyHintView` shows the
+  continuations of a sequence; `BoundLabel` labels read their key from the
+  table. The workspace's own keymap is `WorkspaceKeymap::unbound()`.
+- Targets resolve when bound: class action, M-x command, Tcl command/proc;
+  a body of several commands is a script; `-tcl` prefers Tcl.
+- `keys.*` settings move the default key of their action
+  (`keys.subpanel_focus` moves the `C-w` menu); bad values are errors.
+- The user's `init.tcl` is evaluated in the app's interpreter, command by
+  command: errors carry file:line, the rest still runs, the messages window
+  opens at start. (Before, any error discarded all settings silently.)
+- Help: `:help keys`, `:help csv`, `:help tree` list the live bindings.
+- Tests: `keymap_{csv,global,tree,tcl,init}.rs`, `config_user_init.rs`,
+  `doc_keymap_examples.rs` (tcl-reference + README), `doc_example_init.rs`
+  (template with every example on loads with no error or warning).
+
+Not in phase 1 (open):
+
+- shadowing warnings for `proc` named like a kairn command or a builtin;
+- config errors in the Problems window (they go to the messages);
+- a view path overriding its class.
 

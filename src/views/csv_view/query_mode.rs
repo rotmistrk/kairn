@@ -1,7 +1,6 @@
 //! `:select` on a CSV view: the table is replaced by the query's result,
 //! read-only, until `:noselect`.
 
-use txv_core::event::{KeyCode, KeyEvent};
 use txv_core::message::Message;
 
 use super::format::compute_col_widths;
@@ -102,15 +101,10 @@ impl CsvView {
         self.group.mark_dirty();
     }
 
-    /// Keys that would change the data: refused while a result is shown.
-    pub(crate) fn blocks_key(&mut self, key: &KeyEvent) -> bool {
-        let edits = match key.code() {
-            KeyCode::Enter => true,
-            KeyCode::Char('r') => key.modifiers().ctrl(),
-            KeyCode::Char('a' | 'd' | 'p' | 'u') => !key.modifiers().ctrl(),
-            _ => false,
-        };
-        if !(edits && self.in_query()) {
+    /// Actions that would change the data are refused while a result is
+    /// shown: true (and a warning) when refused.
+    pub(crate) fn refuse_in_query(&mut self) -> bool {
+        if !self.in_query() {
             return false;
         }
         let msg = Message::warn("select", READ_ONLY);

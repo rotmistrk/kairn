@@ -130,7 +130,11 @@ fn session_restore_rejects_relative_paths() {
         .editor_tabs(vec![EditorTabState::new("foo.rs", 0, 0)])
         .build();
 
-    let mut desktop = kairn::build_desktop::build_workspace(&PathBuf::from("."), kairn::settings::GitKeys::default());
+    let mut desktop = kairn::build_desktop::build_workspace(
+        &PathBuf::from("."),
+        kairn::settings::GitKeys::default(),
+        &kairn::keymap::default_bindings(),
+    );
     let defaults = EditorSettings::default();
     session::restore_tabs(&mut desktop, &state, &root, &defaults, "base16-eighties.dark", 0);
 

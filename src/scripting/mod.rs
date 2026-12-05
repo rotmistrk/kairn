@@ -14,6 +14,7 @@ mod bridge_view;
 mod commands;
 pub mod hook_registry;
 pub mod hooks;
+mod load_report;
 mod plugin_entry;
 pub mod plugins;
 
@@ -54,7 +55,6 @@ impl ScriptEngine {
         bridge_system::register(&mut interp, snapshot.clone(), commands.clone());
         bridge_build::register(&mut interp, commands.clone());
         bridge_build::register_grep(&mut interp, commands.clone());
-        bridge_keymap::register(&mut interp, commands.clone());
         bridge_hook::register(&mut interp, hook_registry.clone());
         bridge_lsp::register(&mut interp, commands.clone());
         bridge_git::register(&mut interp, commands.clone());
@@ -75,6 +75,11 @@ impl ScriptEngine {
             snapshot,
             hook_registry,
         }
+    }
+
+    /// Register `keymap` on the application's live key bindings.
+    pub fn set_bindings(&mut self, bindings: crate::keymap::SharedBindings) {
+        bridge_keymap::register(&mut self.interp, bindings);
     }
 
     /// Register the MCP permission table (called after AppState is created).
@@ -136,16 +141,30 @@ impl ScriptEngine {
         }
     }
 
-    /// Load and evaluate a Tcl file.
+    /// Load and evaluate a Tcl file (stops at the first error).
     pub fn load_file(&mut self, path: &Path) -> Result<(), String> {
         let content = fs::read_to_string(path).map_err(|e| format!("{}: {e}", path.display()))?;
         self.eval(&content)?;
         Ok(())
     }
 
+    /// Evaluate a config file command by command: every failing command is
+    /// reported ("path:line: message") and the others still run.
+    pub fn load_file_reporting(&mut self, path: &Path) -> Vec<String> {
+        match fs::read_to_string(path) {
+            Ok(content) => load_report::eval_reporting(&mut self.interp, path, &content),
+            Err(e) => vec![format!("{}: {e}", path.display())],
+        }
+    }
+
     /// Access the underlying interpreter (for config variable reads).
     pub fn interpreter(&self) -> &Interpreter {
         &self.interp
+    }
+
+    /// The interpreter, to register config-only commands (`lsp-server`).
+    pub fn interpreter_mut(&mut self) -> &mut Interpreter {
+        &mut self.interp
     }
 
     /// Drain pending commands produced by scripts.
@@ -217,16 +236,12 @@ impl ScriptEngine {
         if !home.is_empty() {
             let config = Path::new(&home).join(".kairn/config.tcl");
             if config.exists() {
-                if let Err(e) = self.load_file(&config) {
-                    warnings.push(format!("config.tcl: {e}"));
-                }
+                warnings.extend(self.load_file_reporting(&config));
             }
         }
         let project_init = root_dir.join(".kairn/init.tcl");
         if project_init.exists() {
-            if let Err(e) = self.load_file(&project_init) {
-                warnings.push(format!("init.tcl: {e}"));
-            }
+            warnings.extend(self.load_file_reporting(&project_init));
         }
         warnings
     }

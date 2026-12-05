@@ -174,18 +174,23 @@ set keys.subpanel_move "Ctrl-Alt-w"
 set keys.subpanel_grow "Ctrl-Alt-="
 set keys.subpanel_shrink "Ctrl-Alt--"
 
-# ─── Fixed Workspace Keys (not configurable) ─────────────────────────────────
-# Alt-w             Close active tab
-# Alt-,             Toggle tree panel
-# Alt-.             Toggle tools panel
-# Alt-/             Zoom toggle
-# Alt-\             Cycle layout (auto/wide/tall)
-# Alt-;             Next tab
-# Alt-'             Previous tab
-# Alt-0             Tab dropdown
-# Alt-1..9          Select tab by number
-# Alt-Shift-Arrows  Resize panels
-# M-x (Alt-x)      Command line (with Tab completion and Up/Down history)
+# ─── Key Bindings ────────────────────────────────────────────────────────────
+# Every key of the status bar and workspace (class global), the CSV table
+# (csv) and the file tree (tree) can be rebound; a change applies at once.
+# See doc/tcl-reference.md (keymap) and, in kairn, M-x keymap list global.
+#   keymap bind ?-tcl? <class> <keys> <action|M-x command|Tcl script>
+#   keymap unbind <class> <keys>
+#   keymap list|actions <class>, keymap classes
+# Keys: C-x, Ctrl-x, ctrl+x, ^x, M-x, Alt-x, S-Up, F5, PgDn, Space, "C-w s"
+#
+# Some default global keys: M-w close tab, M-, / M-. tree / tools panel,
+# M-/ zoom, M-\ cycle layout, M-; / M-' next / previous tab, M-0 tab list,
+# M-1..9 tab by number, M-S-arrows resize, M-x command line.
+# keymap bind global F9 build
+# keymap bind global {C-c h} {help keys}
+# keymap bind csv x sort
+# keymap bind tree n down
+# keymap bind tree p up
 
 # ─── Colors ──────────────────────────────────────────────────────────────────
 # Colors use ANSI 256 numbers (0-255) or "reset" for terminal default.
@@ -293,9 +298,9 @@ set keys.subpanel_shrink "Ctrl-Alt--"
 # hook add selection-changed { }
 # hook add tab-switched { view status [editor current-file] }
 
-# ─── Key Bindings ────────────────────────────────────────────────────────────
-# Quote the current selection:
-# keymap bind ctrl+q {
+# ─── Key Bindings: scripts ───────────────────────────────────────────────────
+# Quote the current selection (C-c then q):
+# keymap bind global {C-c q} {
 #   set sel [editor get-selection]
 #   editor replace-selection "\"$sel\""
 # }
@@ -311,97 +316,97 @@ set keys.subpanel_shrink "Ctrl-Alt--"
 #   copy-file <src> <dest>  ;# copy file or directory
 
 # ─── View Commands ───────────────────────────────────────────────────────────
-# view theme dark|light|auto|toggle
-# view zoom                    ;# toggle maximize current panel
-# view toggle-tree             ;# show/hide file tree
-# view toggle-tools            ;# show/hide tools panel
-# view layout                  ;# cycle layout mode (auto/wide/tall)
-# view focus left|center|right ;# focus a panel
-# view status "text"           ;# flash text in status bar
-# view message info|warn|error origin "text"
+#   view theme dark|light|auto|toggle
+#   view zoom                    ;# toggle maximize current panel
+#   view toggle-tree             ;# show/hide file tree
+#   view toggle-tools            ;# show/hide tools panel
+#   view layout                  ;# cycle layout mode (auto/wide/tall)
+#   view focus left|center|right ;# focus a panel
+#   view status "text"           ;# flash text in status bar
+#   view message info|warn|error origin "text"
 
 # ─── Build Commands ──────────────────────────────────────────────────────────
-# build run ?<cmd>?            ;# run build (optional custom command)
-# build test ?<cmd>?           ;# run tests
-# build test-file              ;# test current file
-# build test-at-cursor         ;# test function at cursor
-# build next-error             ;# jump to next error
-# build prev-error             ;# jump to previous error
+#   build run ?<cmd>?            ;# run build (optional custom command)
+#   build test ?<cmd>?           ;# run tests
+#   build test-file              ;# test current file
+#   build test-at-cursor         ;# test function at cursor
+#   build next-error             ;# jump to next error
+#   build prev-error             ;# jump to previous error
 
 # ─── Git Commands ────────────────────────────────────────────────────────────
-# git stage <file>             ;# stage a file
-# git unstage <file>           ;# unstage a file
-# git untrack <file>           ;# untrack a file
-# git commit <message>         ;# commit with message
-# git blame                    ;# show blame annotations
-# git noblame                  ;# hide blame annotations
-# git log                      ;# show git log
-# git diff                     ;# show diff for current file
+#   git stage <file>             ;# stage a file
+#   git unstage <file>           ;# unstage a file
+#   git untrack <file>           ;# untrack a file
+#   git commit <message>         ;# commit with message
+#   git blame                    ;# show blame annotations
+#   git noblame                  ;# hide blame annotations
+#   git log                      ;# show git log
+#   git diff                     ;# show diff for current file
 
 # ─── Split Commands ──────────────────────────────────────────────────────────
-# split vsplit ?<file>?        ;# vertical split
-# split hsplit ?<file>?        ;# horizontal split
-# split close                  ;# close split
-# split focus                  ;# cycle focus between panes
-# split open <path>            ;# open file in other pane
-# split linked ?<bool>?        ;# toggle linked scroll
-# split direction              ;# query current split direction
+#   split vsplit ?<file>?        ;# vertical split
+#   split hsplit ?<file>?        ;# horizontal split
+#   split close                  ;# close split
+#   split focus                  ;# cycle focus between panes
+#   split open <path>            ;# open file in other pane
+#   split linked ?<bool>?        ;# toggle linked scroll
+#   split direction              ;# query current split direction
 
 # ─── Editor Commands ─────────────────────────────────────────────────────────
-# editor open <path> ?-line N? ?-col N?
-# editor save / save-all / close
-# editor undo / redo
-# editor goto <line> ?<col>?
-# editor insert <text>
-# editor search <pattern>      ;# highlight matches
-# editor clear-highlight       ;# clear search highlight
-# editor get-selection         ;# returns selected text
-# editor replace-selection <t> ;# replace selection
-# editor get-line ?<n>?        ;# get line text (default: cursor line)
-# editor delete-line ?<n>?     ;# delete line
-# editor replace-word <text>   ;# replace word under cursor
-# editor diff-revert           ;# revert diff hunk at cursor
-# editor current-file / current-line / current-col
-# editor modified? / filetype
+#   editor open <path> ?-line N? ?-col N?
+#   editor save / save-all / close
+#   editor undo / redo
+#   editor goto <line> ?<col>?
+#   editor insert <text>
+#   editor search <pattern>      ;# highlight matches
+#   editor clear-highlight       ;# clear search highlight
+#   editor get-selection         ;# returns selected text
+#   editor replace-selection <t> ;# replace selection
+#   editor get-line ?<n>?        ;# get line text (default: cursor line)
+#   editor delete-line ?<n>?     ;# delete line
+#   editor replace-word <text>   ;# replace word under cursor
+#   editor diff-revert           ;# revert diff hunk at cursor
+#   editor current-file / current-line / current-col
+#   editor modified? / filetype
 
 # ─── LSP Commands ────────────────────────────────────────────────────────────
-# lsp hover                    ;# show hover info
-# lsp definition               ;# go to definition
-# lsp references               ;# find references
-# lsp rename <new-name>        ;# rename symbol
-# lsp format                   ;# format document
-# lsp start ?<pattern>?        ;# start LSP server matching pattern
-# lsp restart ?<pattern>?      ;# restart LSP server
-# lsp stop ?<pattern>?         ;# stop LSP server
-# lsp status                   ;# show LSP status (via M-x lsp-status)
+#   lsp hover                    ;# show hover info
+#   lsp definition               ;# go to definition
+#   lsp references               ;# find references
+#   lsp rename <new-name>        ;# rename symbol
+#   lsp format                   ;# format document
+#   lsp start ?<pattern>?        ;# start LSP server matching pattern
+#   lsp restart ?<pattern>?      ;# restart LSP server
+#   lsp stop ?<pattern>?         ;# stop LSP server
+#   lsp status                   ;# show LSP status (via M-x lsp-status)
 
 # ─── Todo Commands ───────────────────────────────────────────────────────────
-# todo add <text> ?-parent <path>?  ;# add item (path = dot-separated indices)
-# todo remove <path>           ;# remove item
-# todo complete <path>         ;# toggle completion
-# todo toggle-important <path> ;# toggle important flag
-# todo edit <path> <text>      ;# rename item
-# todo swap <path> up|down     ;# reorder item
-# todo promote <path>          ;# decrease nesting
-# todo demote <path>           ;# increase nesting
-# todo list                    ;# (reserved, tree panel shows todos)
+#   todo add <text> ?-parent <path>?  ;# add item (path = dot-separated indices)
+#   todo remove <path>           ;# remove item
+#   todo complete <path>         ;# toggle completion
+#   todo toggle-important <path> ;# toggle important flag
+#   todo edit <path> <text>      ;# rename item
+#   todo swap <path> up|down     ;# reorder item
+#   todo promote <path>          ;# decrease nesting
+#   todo demote <path>           ;# increase nesting
+#   todo list                    ;# (reserved, tree panel shows todos)
 
 # ─── Grep ────────────────────────────────────────────────────────────────────
-# grep <pattern>               ;# search project files, open results tab
-# grep -a <pattern>            ;# search all workspace roots
+#   grep <pattern>               ;# search project files, open results tab
+#   grep -a <pattern>            ;# search all workspace roots
 
 # ─── System Commands ─────────────────────────────────────────────────────────
-# system exec <cmd>            ;# run shell command, return output
-# system env <var>             ;# get environment variable
-# system set-env <var> <val>   ;# set environment variable
-# system root-dir              ;# project root directory
-# system roots                 ;# all workspace roots (newline-separated)
-# system add-root <path>       ;# add workspace root directory
-# system remove-root <path>    ;# remove workspace root
-# system home-dir              ;# user home directory
-# system platform              ;# os name
-# system clipboard-get         ;# read system clipboard
-# system clipboard-set <text>  ;# write to system clipboard
+#   system exec <cmd>            ;# run shell command, return output
+#   system env <var>             ;# get environment variable
+#   system set-env <var> <val>   ;# set environment variable
+#   system root-dir              ;# project root directory
+#   system roots                 ;# all workspace roots (newline-separated)
+#   system add-root <path>       ;# add workspace root directory
+#   system remove-root <path>    ;# remove workspace root
+#   system home-dir              ;# user home directory
+#   system platform              ;# os name
+#   system clipboard-get         ;# read system clipboard
+#   system clipboard-set <text>  ;# write to system clipboard
 
 # ─── Window Title ────────────────────────────────────────────────────────────
 # Tcl expression evaluated periodically. Result becomes the terminal window title.

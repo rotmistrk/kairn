@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 
 use tempfile::TempDir;
 
+pub mod keymap;
 pub mod keys;
 pub mod md_tables;
 pub mod paging;

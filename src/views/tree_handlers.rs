@@ -39,12 +39,6 @@ impl FileTreeView {
 
     pub(super) fn handle_filter_key(&mut self, key: &KeyEvent) -> Option<HandleResult> {
         match key.code() {
-            KeyCode::Char('/') if !self.filter_active => {
-                self.filter_active = true;
-                self.inner.data_mut().ensure_all_loaded();
-                self.inner.mark_dirty();
-                Some(HandleResult::Consumed)
-            }
             KeyCode::Esc if self.filter_active => {
                 self.clear_filter();
                 Some(HandleResult::Consumed)

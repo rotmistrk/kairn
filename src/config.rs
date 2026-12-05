@@ -10,41 +10,42 @@ use crate::config_keys::parse_key_var;
 use crate::config_limits::extract_limit_settings;
 use crate::config_markdown::extract_markdown_settings;
 use crate::config_terminal::extract_terminal_settings;
+use crate::keymap::{default_bindings, setting_names};
+use crate::scripting::ScriptEngine;
 use crate::settings::{AppSettings, CursorStyle};
 
-/// Load configuration from `$XDG_CONFIG_HOME/kairn/init.tcl` (or `~/.config/kairn/init.tcl`).
-/// Returns defaults silently if the file does not exist or on any error.
-pub fn load_config(_root_dir: &Path) -> AppSettings {
-    let config_path = match config_file_path() {
-        Some(p) => p,
-        None => return AppSettings::default(),
-    };
-    load_config_from(&config_path)
+/// The user config (`$XDG_CONFIG_HOME/kairn/init.tcl`, or
+/// `~/.config/kairn/init.tcl`), evaluated in `engine` (the application's
+/// interpreter, so its procs, hooks and key bindings are the live ones).
+/// Returns the settings and one "file:line: message" per failing command;
+/// a bad command never stops the rest of the file or kairn.
+pub fn load_user_config(engine: &mut ScriptEngine) -> (AppSettings, Vec<String>) {
+    match config_file_path() {
+        Some(path) => load_config_into(engine, &path),
+        None => (AppSettings::default(), Vec::new()),
+    }
 }
 
-/// Load configuration from a specific file path.
-/// Returns defaults if the file does not exist or on any error.
-pub fn load_config_from(path: &Path) -> AppSettings {
+/// Evaluate `path` in `engine` and read the settings it set.
+pub fn load_config_into(engine: &mut ScriptEngine, path: &Path) -> (AppSettings, Vec<String>) {
     if !path.exists() {
-        return AppSettings::default();
+        return (AppSettings::default(), Vec::new());
     }
+    crate::lsp::config_commands::register_lsp_commands(engine.interpreter_mut());
+    let errors = engine.load_file_reporting(path);
+    (extract_settings(engine.interpreter()), errors)
+}
 
-    let script = match std::fs::read_to_string(path) {
-        Ok(s) => s,
-        Err(e) => {
-            log::warn!("Failed to read config {}: {}", path.display(), e);
-            return AppSettings::default();
-        }
-    };
-
-    let mut interp = Interpreter::new();
-    crate::lsp::config_commands::register_lsp_commands(&mut interp);
-    if let Err(e) = interp.eval(&script) {
-        log::warn!("Config eval error in {}: {}", path.display(), e);
-        return AppSettings::default();
+/// Load configuration from a specific file path, in a fresh interpreter
+/// with the default key bindings. Errors are logged.
+pub fn load_config_from(path: &Path) -> AppSettings {
+    let mut engine = ScriptEngine::new(None);
+    engine.set_bindings(default_bindings());
+    let (settings, errors) = load_config_into(&mut engine, path);
+    for e in errors {
+        log::warn!("config: {e}");
     }
-
-    extract_settings(&interp)
+    settings
 }
 
 /// Determine the config file path from XDG or fallback.
@@ -208,18 +209,6 @@ fn extract_key_settings(interp: &Interpreter, settings: &mut AppSettings) {
         ("git.unstage", |s| &mut s.git_keys.unstage),
         ("git.untrack", |s| &mut s.git_keys.untrack),
         ("git.commit", |s| &mut s.git_keys.commit),
-        ("keys.help", |s| &mut s.status_keys.help),
-        ("keys.tree", |s| &mut s.status_keys.tree),
-        ("keys.main", |s| &mut s.status_keys.main),
-        ("keys.term", |s| &mut s.status_keys.term),
-        ("keys.zoom", |s| &mut s.status_keys.zoom),
-        ("keys.messages", |s| &mut s.status_keys.messages),
-        ("keys.quit", |s| &mut s.status_keys.quit),
-        ("keys.subpanel_focus", |s| &mut s.status_keys.subpanel_focus),
-        ("keys.subpanel_move", |s| &mut s.status_keys.subpanel_move),
-        ("keys.subpanel_grow", |s| &mut s.status_keys.subpanel_grow),
-        ("keys.subpanel_shrink", |s| &mut s.status_keys.subpanel_shrink),
-        ("keys.scroll", |s| &mut s.status_keys.scroll),
     ];
     for (var, accessor) in key_map {
         if let Some(val) = interp.get_var(var) {
@@ -228,8 +217,11 @@ fn extract_key_settings(interp: &Interpreter, settings: &mut AppSettings) {
             }
         }
     }
-    if let Some(val) = interp.get_var("keys.peek") {
-        settings.status_keys.peek = parse_key_var(&val.as_str());
+    // `keys.*` are bindings of class `global`, applied (and checked) with them.
+    for var in setting_names() {
+        if let Some(val) = interp.get_var(var) {
+            settings.key_settings.push((var.to_string(), val.as_str().into_owned()));
+        }
     }
 }
 

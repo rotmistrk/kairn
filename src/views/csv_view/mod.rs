@@ -5,6 +5,7 @@ mod draw;
 mod export;
 mod format;
 pub(crate) mod handle;
+mod key_actions;
 mod nav;
 pub(crate) mod numeric_scale;
 mod query_mode;
@@ -16,10 +17,12 @@ use std::fs;
 use std::path::{Path, PathBuf};
 
 use txv_core::clipboard_ring::ClipboardHandle;
+use txv_core::keymap::KeyBound;
 use txv_core::prelude::*;
 
 use crate::commands::CM_SAVE;
 use crate::csv_parse::{self, ColType, CsvData, CsvPrelude};
+use crate::keymap::{ClassKeys, SharedBindings};
 use crate::undo_stack::UndoStack;
 use crate::views::save_report::save_report;
 use undo::CsvSnapshot;
@@ -61,32 +64,33 @@ pub struct CsvView {
     pub(crate) undo_stack: UndoStack<CsvSnapshot>,
     /// The table `:select` replaced with a query result.
     before_query: Option<saved_table::SavedTable>,
+    /// The live `csv` key bindings.
+    pub(crate) keys: ClassKeys,
 }
 
 impl CsvView {
-    /// `undo_budget`: bytes of undo history kept (setting `undo.memory-mb`).
-    pub fn new(path: &Path, text: &str, undo_budget: usize) -> Self {
-        let CsvData {
-            prelude,
-            delimiter,
-            headers,
-            rows,
-            col_types,
-        } = csv_parse::parse_csv(text);
-        let ncols = column_count(headers.as_deref(), &rows);
-        let col_widths = format::compute_col_widths(&headers, &rows, ncols);
-        let visible_rows: Vec<usize> = (0..rows.len()).collect();
+    /// `undo_budget`: bytes of undo history kept (setting `undo.memory-mb`);
+    /// `bindings`: the application's key bindings (class `csv`).
+    pub fn new(path: &Path, text: &str, undo_budget: usize, bindings: SharedBindings) -> Self {
+        let keys = ClassKeys::new(Self::binding_class(), bindings);
+        Self::from_data(path, csv_parse::parse_csv(text), undo_budget, keys)
+    }
 
+    /// A view of parsed `data`: cursor at the top, nothing sorted or filtered.
+    fn from_data(path: &Path, data: CsvData, undo_budget: usize, keys: ClassKeys) -> Self {
+        let ncols = column_count(data.headers.as_deref(), &data.rows);
+        let col_widths = format::compute_col_widths(&data.headers, &data.rows, ncols);
+        let visible_rows: Vec<usize> = (0..data.rows.len()).collect();
         Self {
             group: GroupState::default(),
             path: path.to_path_buf(),
-            prelude,
+            prelude: data.prelude,
             display_title: file_title(path),
-            delimiter,
-            headers,
-            rows,
+            delimiter: data.delimiter,
+            headers: data.headers,
+            rows: data.rows,
             col_widths,
-            col_types,
+            col_types: data.col_types,
             cursor_row: 0,
             cursor_col: 0,
             scroll_row: 0,
@@ -105,6 +109,7 @@ impl CsvView {
             col_scales: vec![numeric_scale::NumericScale::default(); ncols],
             undo_stack: UndoStack::new(undo_budget),
             before_query: None,
+            keys,
         }
     }
 

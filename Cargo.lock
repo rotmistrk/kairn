@@ -2259,7 +2259,7 @@ dependencies = [
 [[package]]
 name = "txv-core"
 version = "0.1.0"
-source = "git+https://github.com/rotmistrk/txv.git#ba337f1c8dc6010ebf8d0f887cd3eb8c7c74a88f"
+source = "git+https://github.com/rotmistrk/txv.git#bf4a3f9d1e8dd2861c2de7e875bb7f87632489b5"
 dependencies = [
  "libc",
  "log",
@@ -2269,7 +2269,7 @@ dependencies = [
 [[package]]
 name = "txv-edit"
 version = "0.1.0"
-source = "git+https://github.com/rotmistrk/txv.git#ba337f1c8dc6010ebf8d0f887cd3eb8c7c74a88f"
+source = "git+https://github.com/rotmistrk/txv.git#bf4a3f9d1e8dd2861c2de7e875bb7f87632489b5"
 dependencies = [
  "regex",
  "syntect",
@@ -2280,7 +2280,7 @@ dependencies = [
 [[package]]
 name = "txv-render"
 version = "0.1.0"
-source = "git+https://github.com/rotmistrk/txv.git#ba337f1c8dc6010ebf8d0f887cd3eb8c7c74a88f"
+source = "git+https://github.com/rotmistrk/txv.git#bf4a3f9d1e8dd2861c2de7e875bb7f87632489b5"
 dependencies = [
  "crossterm",
  "libc",
@@ -2293,7 +2293,7 @@ dependencies = [
 [[package]]
 name = "txv-widgets"
 version = "0.1.0"
-source = "git+https://github.com/rotmistrk/txv.git#ba337f1c8dc6010ebf8d0f887cd3eb8c7c74a88f"
+source = "git+https://github.com/rotmistrk/txv.git#bf4a3f9d1e8dd2861c2de7e875bb7f87632489b5"
 dependencies = [
  "ignore",
  "libc",
@@ -2525,7 +2525,7 @@ version = "0.1.11"
 source = "registry+https://github.com/rust-lang/crates.io-index"
 checksum = "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22"
 dependencies = [
- "windows-sys 0.61.2",
+ "windows-sys 0.48.0",
 ]
 
 [[package]]

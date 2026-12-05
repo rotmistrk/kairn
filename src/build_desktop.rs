@@ -4,10 +4,12 @@ use std::path::Path;
 use std::sync::Arc;
 
 use txv_core::view::View;
+use txv_widgets::tiled_workspace::keymap::WorkspaceKeymap;
 use txv_widgets::tiled_workspace::types::{PanelConfig, PanelPosition, SplitNode};
 use txv_widgets::tiled_workspace::TiledWorkspace;
 
 use crate::git_watcher::{GitWatcher, WatchHandle};
+use crate::keymap::SharedBindings;
 use crate::settings::{AppSettings, GitKeys};
 use crate::slots::{insert_tab, SlotId, PANEL_COUNT};
 use crate::term_settings::TermSettings;
@@ -51,39 +53,39 @@ pub fn create_workspace_shell() -> TiledWorkspace {
     ws
 }
 
+/// The workspace handles no keys itself: class `global` binds them to its
+/// commands, so every workspace key can be rebound or unbound.
 fn configure_keymap(ws: &mut TiledWorkspace) {
-    use txv_core::event::{KeyCode, KeyEvent, KeyMod};
-    let ctrl_shift = |code| KeyEvent::new(code, KeyMod::CTRL.with_shift());
-    let mut km = ws.keymap().clone();
-    // C-S-Up is terminal scroll mode (`keys.scroll`); the dropdown keeps C-S-Down.
-    km.set_tab_dropdown_up(KeyEvent::new(KeyCode::F(127), KeyMod::NONE));
-    km.set_tab_dropdown_down(ctrl_shift(KeyCode::Down));
-    km.set_focus_up(KeyEvent::new(KeyCode::F(127), KeyMod::NONE));
-    km.set_focus_down(KeyEvent::new(KeyCode::F(127), KeyMod::NONE));
-    ws.set_keymap(km);
+    ws.set_keymap(WorkspaceKeymap::unbound());
 }
 
 /// Build the standard kairn workspace with tree, welcome, and terminal.
 /// The shell uses default terminal settings; use [`build_workspace_for`] at startup.
-pub fn build_workspace(root_dir: &Path, git_keys: GitKeys) -> TiledWorkspace {
-    build_workspace_with_terminal(root_dir, git_keys, new_shell_terminal())
+/// `bindings`: the application's key bindings (the tree reads them).
+pub fn build_workspace(root_dir: &Path, git_keys: GitKeys, bindings: &SharedBindings) -> TiledWorkspace {
+    build_workspace_with_terminal(root_dir, git_keys, new_shell_terminal(), bindings)
 }
 
 /// Build the workspace with the initial shell configured from `settings`
 /// (`terminal.cursor-area`, scrollback size).
-pub fn build_workspace_for(root_dir: &Path, settings: &AppSettings) -> TiledWorkspace {
+pub fn build_workspace_for(root_dir: &Path, settings: &AppSettings, bindings: &SharedBindings) -> TiledWorkspace {
     let term = new_shell_terminal_with_config(&TermSettings::shell(settings));
-    build_workspace_with_terminal(root_dir, settings.git_keys().clone(), term)
+    build_workspace_with_terminal(root_dir, settings.git_keys().clone(), term, bindings)
 }
 
-fn build_workspace_with_terminal(root_dir: &Path, git_keys: GitKeys, term: Box<dyn View>) -> TiledWorkspace {
+fn build_workspace_with_terminal(
+    root_dir: &Path,
+    git_keys: GitKeys,
+    term: Box<dyn View>,
+    bindings: &SharedBindings,
+) -> TiledWorkspace {
     let mut ws = create_workspace_shell();
 
     let watcher = GitWatcher::new(root_dir).map(Arc::new);
     let tree_handle = watcher.as_ref().map(|w| WatchHandle::new(w.clone()));
     let git_handle = watcher.as_ref().map(|w| WatchHandle::new(w.clone()));
 
-    let tree = FileTreeView::new(root_dir.to_path_buf(), tree_handle);
+    let tree = FileTreeView::new(root_dir.to_path_buf(), tree_handle, bindings.clone());
     insert_tab(&mut ws, SlotId::Left, "Files", Box::new(tree));
 
     let git_panel = GitChangesView::new(root_dir.to_path_buf(), git_handle, git_keys);
@@ -109,10 +111,4 @@ fn build_workspace_with_terminal(root_dir: &Path, git_keys: GitKeys, term: Box<d
     }
 
     ws
-}
-
-/// Deprecated alias — use [`build_workspace`] instead.
-#[deprecated(note = "use build_workspace")]
-pub fn build_desktop(root_dir: &Path, git_keys: GitKeys) -> TiledWorkspace {
-    build_workspace(root_dir, git_keys)
 }

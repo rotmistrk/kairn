@@ -21,7 +21,7 @@ use crate::handler_context::{broadcast_context, handle_cursor_moved, update_wind
 use crate::handler_deleted_files::check_deleted_files;
 use crate::handler_diff_view::{handle_diff_exit, handle_diff_open_view, handle_diff_revert};
 use crate::handler_drain::{handle_todo_action, open_todo_note, save_todo_note, update_todo_note};
-use crate::handler_exec::handle_execute_command;
+use crate::handler_exec::{handle_eval_tcl, handle_execute_command};
 use crate::handler_exec_nav::handle_file_finder_open;
 use crate::handler_git::{
     handle_git_commit, handle_git_commit_prompt, handle_git_stage, handle_git_unstage, handle_git_untrack,
@@ -104,6 +104,7 @@ fn dispatch_core(ctx: &mut CommandContext, state: &mut AppState) -> bool {
         CM_OPEN_FILE => handle_open_file(ctx, state, false),
         CM_OPEN_FILE_FOCUS => handle_open_file(ctx, state, true),
         CM_EXECUTE_COMMAND => handle_execute_command(ctx, state),
+        CM_EVAL_TCL => handle_eval_tcl(ctx, state),
         CM_FILE_FINDER_OPEN => handle_file_finder_open(ctx, state),
         CM_SHOW_HELP => handle_show_help(ctx, state),
         CM_SHOW_MESSAGES => handle_show_messages(ctx, state),

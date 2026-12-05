@@ -109,13 +109,19 @@ fn build_test_with_arg() {
 }
 
 #[test]
-fn keymap_bind_produces_command() {
+fn keymap_bind_changes_the_live_bindings_or_fails() {
+    let bindings = kairn::keymap::default_bindings();
     let mut engine = ScriptEngine::new(None);
-    engine.eval("keymap bind ctrl+s save").unwrap();
-    let cmds = engine.drain_commands();
-    assert_eq!(cmds.len(), 1);
-    assert!(matches!(&cmds[0], ScriptCommand::SetKeyBinding { key, command }
-        if key == "ctrl+s" && command == "save"));
+    engine.set_bindings(bindings.clone());
+    assert_eq!(engine.eval("keymap bind global ctrl+s save"), Ok(String::new()));
+    let listed = engine.eval("keymap list global").unwrap_or_default();
+    assert!(listed.contains("C-s save"), "{listed}");
+    let no_class = engine.eval("keymap bind ctrl+s save");
+    assert!(no_class.is_err_and(|e| e.contains("usage: keymap bind")));
+    assert!(
+        engine.drain_commands().is_empty(),
+        "keymap changes the bindings, it queues nothing"
+    );
 }
 
 #[test]

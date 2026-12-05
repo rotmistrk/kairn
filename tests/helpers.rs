@@ -44,6 +44,18 @@ impl TestHarness {
         }
     }
 
+    /// Like `with_size`, with `config` as the user's `init.tcl`.
+    pub fn with_config(root_dir: &Path, width: u16, height: u16, config: &Path) -> Self {
+        init_test_logger();
+        let loaded = kairn::loaded_config::LoadedConfig::from_file(config);
+        let (program, state) = kairn::app_init::build_app_with_config(root_dir, loaded);
+        Self {
+            program,
+            backend: MockBackend::new(width, height),
+            state,
+        }
+    }
+
     pub fn inject_key(&mut self, code: KeyCode, mods: KeyMod) {
         self.backend.inject_key(code, mods);
     }

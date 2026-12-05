@@ -7,6 +7,7 @@ use std::sync::{Arc, Mutex};
 use crate::build_state::BuildState;
 use crate::editor_shared::EditorShared;
 use crate::eviction::PendingTab;
+use crate::help_topic_keys::help_entries;
 use crate::kiro_registry::KiroTabRegistry;
 use crate::lsp_subsystem::LspSubsystem;
 use crate::mcp::commands::McpCommandQueue;
@@ -164,11 +165,13 @@ impl AppState {
     pub fn script_mut(&mut self) -> &mut crate::scripting::ScriptEngine {
         self.scripting.script_mut()
     }
-    pub fn set_key_bindings(&mut self, b: Vec<txv_core::key_help::KeyHelpEntry>) {
-        self.ui.set_key_bindings(b);
+    /// The live key bindings (shared with views and the `keymap` command).
+    pub fn bindings(&self) -> &crate::keymap::SharedBindings {
+        self.ui.bindings()
     }
-    pub fn key_bindings(&self) -> &[txv_core::key_help::KeyHelpEntry] {
-        self.ui.key_bindings()
+    /// The live key bindings as help entries (group = class).
+    pub fn key_bindings(&self) -> Vec<txv_core::key_help::KeyHelpEntry> {
+        help_entries(self.bindings())
     }
     pub fn add_plugin_dir(&mut self, dir: PathBuf) {
         self.scripting.plugins_mut().add_plugin_dir(dir);

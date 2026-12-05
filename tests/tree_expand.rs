@@ -12,7 +12,7 @@ fn right_arrow_on_expanded_dir_does_not_open_file() {
     std::fs::write(sub.join("file.txt"), "hello").unwrap();
 
     let sink = EventSink::new();
-    let mut view = FileTreeView::new(tmp.path().to_path_buf(), None);
+    let mut view = FileTreeView::new(tmp.path().to_path_buf(), None, kairn::keymap::default_bindings());
     view.set_bounds(Rect::new(0, 0, 40, 10));
     view.set_sink(sink.clone());
 

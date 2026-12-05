@@ -5,11 +5,14 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use txv_core::clipboard_ring::new_clipboard;
+use txv_core::message::Message;
 use txv_core::palette::ThemeMode;
 use txv_core::shared_history::SharedHistory;
 
 use crate::completer::new_command_list;
 use crate::editor_shared::EditorShared;
+use crate::keymap::apply_key_setting;
+use crate::loaded_config::LoadedConfig;
 use crate::lsp::pending::PendingRequests;
 use crate::lsp_subsystem::LspSubsystem;
 use crate::mcp_state::McpState;
@@ -44,6 +47,51 @@ impl AppState {
         s
     }
 
+    /// The app state for a loaded config: its interpreter and bindings
+    /// become the app's, the `keys.*` settings are applied, and every
+    /// config error goes to the messages (shown at start).
+    pub fn from_config(root_dir: PathBuf, config: LoadedConfig) -> Self {
+        let LoadedConfig {
+            settings,
+            engine,
+            bindings,
+            errors,
+        } = config;
+        let mut s = Self::with_settings(root_dir, settings);
+        engine.set_clipboard(s.editor.clipboard().clone());
+        *s.scripting.script_mut() = engine;
+        s.ui.set_bindings(bindings);
+        let mut errors = errors;
+        errors.extend(s.apply_key_settings());
+        s.report_config_errors(&errors);
+        s
+    }
+
+    /// Apply the `keys.*` settings to the bindings; returns the errors.
+    fn apply_key_settings(&mut self) -> Vec<String> {
+        let settings = self.settings().key_settings().to_vec();
+        let mut errors = Vec::new();
+        for (var, value) in settings {
+            let applied = self.bindings().write(|reg| apply_key_setting(reg, &var, &value));
+            if let Err(e) = applied.and_then(|r| r) {
+                errors.push(e);
+            }
+        }
+        errors
+    }
+
+    fn report_config_errors(&mut self, errors: &[String]) {
+        for e in errors {
+            log::warn!("{e}");
+            if let Ok(mut ring) = self.messages.lock() {
+                ring.push(Message::error("config", e.clone()));
+            }
+        }
+        if !errors.is_empty() {
+            self.ui.set_show_messages_on_start(true);
+        }
+    }
+
     pub(crate) fn empty() -> Self {
         let mut s = Self::core_state();
         s.ui.set_tty_file(open_tty_for_title());
@@ -51,6 +99,8 @@ impl AppState {
         s.editor = EditorShared::new(clip.clone(), SharedHistory::new(100), SharedHistory::new(50));
         s.scripting.script_mut().set_clipboard(clip);
         s.messages = Arc::new(Mutex::new(MessageRing::new()));
+        let bindings = s.ui.bindings().clone();
+        s.scripting.script_mut().set_bindings(bindings);
         s
     }
 

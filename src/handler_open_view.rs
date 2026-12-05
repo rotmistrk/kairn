@@ -62,7 +62,7 @@ pub(crate) fn try_open_structured(path: &Path, state: &AppState) -> Option<Box<d
             Some(Box::new(StructuredView::new(path, Box::new(doc), undo_budget)))
         }
         "csv" | "tsv" | "tab" | "psv" => {
-            let mut csv = CsvView::new(path, &content, undo_budget);
+            let mut csv = CsvView::new(path, &content, undo_budget, state.bindings().clone());
             csv.set_clipboard(state.editor().clipboard().clone());
             Some(Box::new(csv))
         }
@@ -129,7 +129,12 @@ pub(crate) fn open_as_csv(desktop: &mut dyn View, sink: &EventSink, state: &mut 
         p.close_active();
         on_tab_removed(state, &closed);
     }
-    let mut csv = CsvView::new(&path, &content, state.settings().undo_memory_bytes());
+    let mut csv = CsvView::new(
+        &path,
+        &content,
+        state.settings().undo_memory_bytes(),
+        state.bindings().clone(),
+    );
     csv.set_clipboard(state.editor().clipboard().clone());
     let view: Box<dyn View> = Box::new(csv);
     try_insert_tab(d, state, sink, SlotId::Center, title, view);

@@ -8,6 +8,7 @@ use txv_core::run::Waker;
 
 use crate::branch_cache::BranchCache;
 use crate::deleted_files::DeletedFiles;
+use crate::keymap::{default_bindings, SharedBindings};
 use crate::theme_state::ThemeState;
 
 /// UI chrome state.
@@ -18,7 +19,8 @@ pub(crate) struct UiChrome {
     pty_last_output: HashMap<usize, Instant>,
     tab_titles_dirty: bool,
     show_messages_on_start: bool,
-    key_bindings: Vec<txv_core::key_help::KeyHelpEntry>,
+    /// The live key bindings of every class.
+    bindings: SharedBindings,
     theme_state: Option<RefCell<ThemeState>>,
     branch_cache: BranchCache,
     deleted_files: DeletedFiles,
@@ -33,7 +35,7 @@ impl UiChrome {
             pty_last_output: HashMap::new(),
             tab_titles_dirty: false,
             show_messages_on_start: false,
-            key_bindings: Vec::new(),
+            bindings: default_bindings(),
             theme_state: None,
             branch_cache: BranchCache::default(),
             deleted_files: DeletedFiles::default(),
@@ -102,12 +104,12 @@ impl UiChrome {
         self.show_messages_on_start = v;
     }
 
-    pub(crate) fn key_bindings(&self) -> &[txv_core::key_help::KeyHelpEntry] {
-        &self.key_bindings
+    pub(crate) fn bindings(&self) -> &SharedBindings {
+        &self.bindings
     }
 
-    pub(crate) fn set_key_bindings(&mut self, b: Vec<txv_core::key_help::KeyHelpEntry>) {
-        self.key_bindings = b;
+    pub(crate) fn set_bindings(&mut self, bindings: SharedBindings) {
+        self.bindings = bindings;
     }
 
     pub(crate) fn theme_state(&self) -> &Option<RefCell<ThemeState>> {

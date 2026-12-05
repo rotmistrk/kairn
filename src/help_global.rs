@@ -1,7 +1,9 @@
 //! Help text: global, tree, terminal, git, todo, commands, and scripting.
 
 use crate::help_global_extra;
+use crate::help_topic_keys::help_entries;
 use crate::help_topic_views::help_csv_body;
+use crate::keymap::default_bindings;
 
 /// Generate help text for global keys, panels, commands, and scripting.
 pub fn help_global() -> String {
@@ -144,7 +146,7 @@ fn help_todo_terminal() -> &'static str {
 
 fn help_views() -> String {
     let mut s = String::new();
-    s.push_str(help_csv_body());
+    s.push_str(&help_csv_body(&help_entries(&default_bindings())));
     s.push_str(help_structured_view());
     s
 }

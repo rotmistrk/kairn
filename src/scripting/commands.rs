@@ -64,13 +64,6 @@ pub enum ScriptCommand {
     TestAtCursor,
     NextError,
     PrevError,
-    SetKeyBinding {
-        key: String,
-        command: String,
-    },
-    UnbindKey {
-        key: String,
-    },
     LspHover,
     LspDefinition,
     LspReferences,

@@ -2,6 +2,8 @@
 
 #[path = "tree_dired.rs"]
 mod tree_dired;
+#[path = "tree_keys.rs"]
+mod tree_keys;
 
 use std::collections::HashMap;
 use std::collections::HashSet;
@@ -15,12 +17,14 @@ use txv_core::prelude::*;
 use txv_widgets::{FileTreeData, TreeView};
 
 use crate::app_palette::app_palette;
-use crate::commands::{RootsChangedData, CM_COMMAND_PREFILL, CM_FS_CHANGED, CM_OPEN_FILES_CHANGED, CM_ROOTS_CHANGED};
+use crate::commands::{RootsChangedData, CM_FS_CHANGED, CM_OPEN_FILES_CHANGED, CM_ROOTS_CHANGED};
 use txv_widgets::{CM_ACTIVATE_GROUP, CM_DEACTIVATE_GROUP};
 
 use crate::git_repo::discover_git_roots;
 use crate::git_status::{collect_git_status, FileStatus};
 use crate::git_watcher::WatchHandle;
+use crate::keymap::{ClassKeys, KeyDispatch, SharedBindings};
+use txv_core::keymap::KeyBound;
 
 /// Group ID for the dired (file ops) status bar section.
 pub const DIRED_STATUS_GROUP: u16 = 2;
@@ -34,10 +38,13 @@ pub struct FileTreeView {
     pub(super) filter_active: bool,
     pub(super) marked: HashSet<PathBuf>,
     pending_colors: Arc<Mutex<Option<HashMap<PathBuf, Color>>>>,
+    /// The live `tree` key bindings.
+    pub(super) keys: ClassKeys,
 }
 
 impl FileTreeView {
-    pub fn new(root: PathBuf, watcher: Option<WatchHandle>) -> Self {
+    /// `bindings`: the application's key bindings (class `tree`).
+    pub fn new(root: PathBuf, watcher: Option<WatchHandle>, bindings: SharedBindings) -> Self {
         let data = FileTreeData::new(root.clone());
         let mut view = Self {
             inner: TreeView::new(data),
@@ -48,6 +55,7 @@ impl FileTreeView {
             filter_active: false,
             marked: HashSet::new(),
             pending_colors: Arc::new(Mutex::new(None)),
+            keys: ClassKeys::new(Self::binding_class(), bindings),
         };
         view.request_colors();
         view
@@ -58,7 +66,7 @@ impl FileTreeView {
     }
 
     /// Create a multi-root file tree view.
-    pub fn with_roots(roots: Vec<PathBuf>, watcher: Option<WatchHandle>) -> Self {
+    pub fn with_roots(roots: Vec<PathBuf>, watcher: Option<WatchHandle>, bindings: SharedBindings) -> Self {
         let primary = roots.first().cloned().unwrap_or_default();
         let data = FileTreeData::with_roots(roots);
         let mut view = Self {
@@ -70,6 +78,7 @@ impl FileTreeView {
             filter_active: false,
             marked: HashSet::new(),
             pending_colors: Arc::new(Mutex::new(None)),
+            keys: ClassKeys::new(Self::binding_class(), bindings),
         };
         view.request_colors();
         view
@@ -210,24 +219,13 @@ impl View for FileTreeView {
             return self.handle_broadcast(*id, data);
         }
         if let Event::Key(key) = event {
-            self.last_key_was_right = key.code() == KeyCode::Right;
             if let Some(result) = self.handle_filter_key(key) {
                 return result;
             }
+            return self.dispatch_key(*key);
         }
-        if let Event::Command { id, data, .. } = event {
-            if self.handle_mark_cmd(*id) {
-                return HandleResult::Consumed;
-            }
-            if let Some(prefill) = self.dired_prefill(*id) {
-                self.inner
-                    .state_mut()
-                    .put_command(CM_COMMAND_PREFILL, Some(Box::new(prefill)));
-                return HandleResult::Consumed;
-            }
-            if *id == CM_OK {
-                return self.handle_cm_ok(data);
-            }
+        if let Event::Command { id: CM_OK, data, .. } = event {
+            return self.handle_cm_ok(data);
         }
         self.inner.handle(event)
     }

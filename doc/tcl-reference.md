@@ -153,17 +153,44 @@ stops it, and closing the tab cancels it.
 
 ### keymap
 
+Key bindings are data: every key of the status bar and workspace (class
+`global`), the CSV table (`csv`) and the file tree (`tree`) is looked up in
+a live table. A change applies at once, without a restart, and shows in the
+help (`:help keys`, `:help csv`, `:help tree`) and the status bar labels.
+
 | Command | Description |
 |---------|-------------|
-| `keymap bind <key> <command>` | Bind key to Tcl command |
-| `keymap unbind <key>` | Remove key binding |
+| `keymap bind ?-tcl? <class> <keys> <target>` | Bind keys in a class |
+| `keymap unbind <class> <keys>` | Remove a binding |
+| `keymap list <class>` | Current bindings: `{keys target} ...` |
+| `keymap actions <class>` | What can be bound: `{name help} ...` |
+| `keymap classes` | `global csv tree` |
 
-Key format: `ctrl+x`, `alt+x`, `F1`–`F12`, `ctrl+shift+x`, etc.
+Keys: one key or a sequence separated by spaces (`C-w s`). Every common
+spelling works: `C-x`, `Ctrl-x`, `ctrl+x`, `^x`; `M-x`, `Alt-x`, `Meta+x`;
+`S-Up`, `Shift+Up`; named keys in any case (`F5`, `PgDn`, `Esc`, `Space`,
+`Enter`); single characters (`G`, `-`, `$`). Shift is part of a character
+(`S-g` is `G`). Lists and the help print `C-x`, `M-x`, `S-Up`.
 
-**Not implemented yet:** `keymap bind` and `keymap unbind` only show a
-warning in the status bar. To change kairn's own keys, set the `keys.*`
-variables (see `doc/example-init.tcl`), for example
-`set keys.scroll "Ctrl-Shift-Up"` or `set keys.peek "Ctrl-o"`.
+Target, resolved when you bind (an error says why it cannot run):
+
+1. an action of the class (`keymap actions csv`); `global` actions are the
+   registered commands and take an optional number (`focus-panel 0`);
+2. an M-x command line (`build`, `help csv`);
+3. a Tcl command or proc (define the proc first).
+
+A body with several lines or commands is a Tcl script. `-tcl` runs Tcl even
+when an action or M-x command has the same name.
+
+A sequence shows its continuations in the status bar after the first key
+(`C-w: s split-h  v split-v ...`); a key that continues nothing is reported.
+
+The `keys.*` settings are shorthands for `keymap bind global` (they move
+the default key of their action); `keys.subpanel_focus` moves the whole
+`C-w` menu.
+
+Errors are Tcl errors: from M-x they show in the status bar and messages;
+from `init.tcl` they are reported with the file and kairn starts anyway.
 
 ### hook
 
@@ -296,20 +323,31 @@ hook add lsp-start -filter "rust" {
 
 ## Key Bindings
 
-Planned (`keymap bind` is not implemented yet, see above):
-
 ```tcl
-# Bind Ctrl+Q to wrap selection in quotes
-keymap bind ctrl+q {
-    set sel [editor get-selection]
-    editor replace-selection "\"$sel\""
-}
+# F9 runs an M-x command
+keymap bind global F9 build
 
-# Bind Alt+G to grep selection
-keymap bind alt+g {
+# C-c g greps the selected word: a script
+keymap bind global {C-c g} {
     set word [editor get-selection]
     if {$word ne ""} { grep $word }
 }
+
+# In tables, x sorts and s no longer does
+keymap bind csv x sort
+keymap unbind csv s
+
+# n and p move in the file tree (j and k do by default)
+keymap bind tree n down
+keymap bind tree p up
+
+# A proc, preferred over a kairn command of the same name
+proc save-all-and-build {} { editor save-all; build run }
+keymap bind -tcl global F8 save-all-and-build
+
+# What can be bound, and what is bound
+keymap actions tree
+keymap list global
 ```
 
 ## Project Root Override

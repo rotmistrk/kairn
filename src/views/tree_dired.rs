@@ -7,7 +7,7 @@ use txv_core::message::Message;
 use txv_widgets::{TreeData, CM_STATUS_MESSAGE};
 
 use super::FileTreeView;
-use crate::commands::*;
+use crate::commands::CM_FS_CHANGED;
 use crate::handler_dired::copy_dir_recursive;
 
 impl FileTreeView {
@@ -31,26 +31,26 @@ impl FileTreeView {
         }
     }
 
-    /// Map a dired command ID to a prefilled command string, or None.
-    pub(super) fn dired_prefill(&mut self, id: u16) -> Option<String> {
-        match id {
-            CM_TREE_NEW_FILE => {
+    /// The M-x line a dired action prefills, or None.
+    pub(super) fn dired_prefill(&mut self, action: &str) -> Option<String> {
+        match action {
+            "new-file" => {
                 let dir = self.cursor_dir().unwrap_or_else(|| self.root.clone());
                 Some(format!("new-file {}/", dir.display()))
             }
-            CM_TREE_NEW_DIR => {
+            "new-dir" => {
                 let dir = self.cursor_dir().unwrap_or_else(|| self.root.clone());
                 Some(format!("new-dir {}/", dir.display()))
             }
-            CM_TREE_DELETE => {
+            "delete" => {
                 let path = self.cursor_path()?;
                 Some(format!("delete-file {}", path.display()))
             }
-            CM_TREE_RENAME => {
+            "rename" => {
                 let path = self.cursor_path()?;
                 Some(format!("rename-file {}", path.display()))
             }
-            CM_TREE_COPY => {
+            "copy" => {
                 let path = self.cursor_path()?;
                 Some(format!("copy-file {}", path.display()))
             }
@@ -58,10 +58,10 @@ impl FileTreeView {
         }
     }
 
-    /// Handle mark/unmark/bulk commands directly. Returns true if handled.
-    pub(super) fn handle_mark_cmd(&mut self, id: u16) -> bool {
-        match id {
-            CM_TREE_MARK => {
+    /// Run a mark/unmark/bulk action. Returns true if it is one.
+    pub(super) fn handle_mark_action(&mut self, action: &str) -> bool {
+        match action {
+            "mark" => {
                 if let Some(path) = self.cursor_path() {
                     if self.marked.contains(&path) {
                         self.marked.remove(&path);
@@ -72,13 +72,13 @@ impl FileTreeView {
                 }
                 true
             }
-            CM_TREE_UNMARK_ALL => {
+            "unmark-all" => {
                 self.marked.clear();
                 self.inner.mark_dirty();
                 true
             }
-            CM_TREE_MOVE_MARKED | CM_TREE_COPY_MARKED => {
-                self.bulk_op(id == CM_TREE_COPY_MARKED);
+            "move-marked" | "copy-marked" => {
+                self.bulk_op(action == "copy-marked");
                 true
             }
             _ => false,

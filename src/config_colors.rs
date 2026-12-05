@@ -99,9 +99,10 @@ fn parse_style(interp: &Interpreter, var: &str) -> Option<Style> {
     if parts.is_empty() {
         return None;
     }
-    let fg = parse_color(parts[0])?;
+    let fg = parse_color(parts.first()?)?;
     let bg = parts.get(1).and_then(|p| parse_color(p)).unwrap_or(Color::Reset);
-    let attrs = parse_attrs(&parts[2..]);
+    // "8" alone is a style too: no background, no attributes.
+    let attrs = parse_attrs(parts.get(2..).unwrap_or(&[]));
     Some(Style::new(fg, bg).with_attrs(attrs))
 }
 

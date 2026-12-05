@@ -2,103 +2,16 @@
 
 use txv_core::prelude::*;
 
-use super::nav::{
-    ensure_col_visible, ensure_visible, handle_jump_bottom, handle_jump_top, handle_nav_down, handle_nav_left,
-    handle_nav_right, handle_nav_up, handle_page,
-};
-use super::row_ops;
+use super::nav::ensure_visible;
 use super::CsvView;
-use crate::commands::CM_COMMAND_MODE;
+use crate::keymap::KeyDispatch;
 
+/// Keys go only through the live `csv` bindings (`key_actions.rs`).
 pub fn handle_csv_event(view: &mut CsvView, event: &Event) -> HandleResult {
     let Event::Key(key) = event else {
         return HandleResult::Ignored;
     };
-    if view.blocks_key(key) {
-        return HandleResult::Consumed;
-    }
-    if key.modifiers().shift() {
-        if let Some(r) = handle_shift_motion(view, key.code()) {
-            return r;
-        }
-    }
-    match key.code() {
-        KeyCode::Char('k') if key.modifiers().ctrl() => handle_scale_key(view, 'k'),
-        KeyCode::Char('K') if key.modifiers().ctrl() => handle_scale_key(view, 'K'),
-        KeyCode::Char('f') if key.modifiers().ctrl() => handle_clear_all_filters(view),
-        KeyCode::Char('r') if key.modifiers().ctrl() => view.apply_redo(),
-        _ => {
-            if let Some(r) = handle_csv_nav_or_action(view, key) {
-                return r;
-            }
-            return HandleResult::Ignored;
-        }
-    }
-    view.group.mark_dirty();
-    HandleResult::Consumed
-}
-
-fn handle_csv_nav_or_action(view: &mut CsvView, key: &KeyEvent) -> Option<HandleResult> {
-    match key.code() {
-        KeyCode::Down | KeyCode::Char('j') => handle_nav_down(view),
-        KeyCode::Up | KeyCode::Char('k') => handle_nav_up(view),
-        KeyCode::Right | KeyCode::Char('l') => handle_nav_right(view),
-        KeyCode::Left | KeyCode::Char('h') => handle_nav_left(view),
-        KeyCode::Char('g') => handle_jump_top(view),
-        KeyCode::Char('G') => handle_jump_bottom(view),
-        KeyCode::PageDown | KeyCode::PageUp => handle_page(view, key.code()),
-        KeyCode::Char('0') => {
-            view.cursor_col = 0;
-            ensure_col_visible(view);
-        }
-        KeyCode::Char('$') => {
-            view.cursor_col = view.ncols().saturating_sub(1);
-            ensure_col_visible(view);
-        }
-        KeyCode::Enter => view.start_edit(),
-        KeyCode::Char('s') => row_ops::handle_sort(view),
-        KeyCode::Char('f') => view.start_filter_edit(),
-        KeyCode::Char('F') => handle_clear_col_filter(view),
-        KeyCode::Char(ch @ ('m' | 'M' | 't' | 'T' | 'e' | 'E')) => handle_scale_key(view, ch),
-        KeyCode::Char('-') => handle_scale_direction(view),
-        KeyCode::Char('a') => row_ops::handle_add_row(view),
-        KeyCode::Char('d') => row_ops::handle_delete_row(view),
-        KeyCode::Char('v') => row_ops::handle_toggle_visual(view),
-        KeyCode::Char('y') => row_ops::handle_yank(view),
-        KeyCode::Char('p') => row_ops::handle_paste(view),
-        KeyCode::Char('u') => view.apply_undo(),
-        KeyCode::Esc => return Some(handle_esc(view)),
-        KeyCode::Char(':') => view.group.put_command(CM_COMMAND_MODE, None),
-        _ => return None,
-    }
-    view.group.mark_dirty();
-    Some(HandleResult::Consumed)
-}
-
-fn handle_shift_motion(view: &mut CsvView, code: KeyCode) -> Option<HandleResult> {
-    match code {
-        KeyCode::Down | KeyCode::Char('J') => {
-            row_ops::start_visual_if_needed(view);
-            handle_nav_down(view);
-            Some(HandleResult::Consumed)
-        }
-        KeyCode::Up | KeyCode::Char('K') => {
-            row_ops::start_visual_if_needed(view);
-            handle_nav_up(view);
-            Some(HandleResult::Consumed)
-        }
-        _ => None,
-    }
-}
-
-fn handle_esc(view: &mut CsvView) -> HandleResult {
-    if view.visual_anchor.is_some() {
-        view.visual_anchor = None;
-        view.group.mark_dirty();
-        HandleResult::Consumed
-    } else {
-        HandleResult::Ignored
-    }
+    view.dispatch_key(*key)
 }
 
 pub fn drain_csv_commands(view: &mut CsvView) {
@@ -165,39 +78,4 @@ fn commit_filter(view: &mut CsvView, text: &str) {
     view.refilter();
     view.cursor_row = 0;
     view.group.mark_dirty();
-}
-
-fn handle_clear_all_filters(view: &mut CsvView) {
-    for f in &mut view.filters {
-        f.clear();
-    }
-    view.refilter();
-}
-
-fn handle_clear_col_filter(view: &mut CsvView) {
-    if view.cursor_col < view.filters.len() {
-        view.filters[view.cursor_col].clear();
-        view.refilter();
-    }
-}
-
-fn handle_scale_key(view: &mut CsvView, ch: char) {
-    use super::numeric_scale::key_to_unit;
-    if !view.is_numeric_col() {
-        return;
-    }
-    if let Some(unit) = key_to_unit(ch) {
-        if let Some(scale) = view.col_scales.get_mut(view.cursor_col) {
-            scale.toggle_unit(unit);
-        }
-    }
-}
-
-fn handle_scale_direction(view: &mut CsvView) {
-    if !view.is_numeric_col() {
-        return;
-    }
-    if let Some(scale) = view.col_scales.get_mut(view.cursor_col) {
-        scale.toggle_direction();
-    }
 }

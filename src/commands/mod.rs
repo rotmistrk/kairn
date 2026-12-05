@@ -143,17 +143,6 @@ pub const CM_TODO_ACTION: CommandId = CM_APP_BASE + 168;
 pub const CM_APP_QUIT: CommandId = CM_APP_BASE + 169;
 pub const CM_SAVE_ALL: CommandId = CM_APP_BASE + 170;
 
-// File tree dired operations
-pub const CM_TREE_NEW_FILE: CommandId = CM_APP_BASE + 171;
-pub const CM_TREE_NEW_DIR: CommandId = CM_APP_BASE + 172;
-pub const CM_TREE_DELETE: CommandId = CM_APP_BASE + 173;
-pub const CM_TREE_RENAME: CommandId = CM_APP_BASE + 174;
-pub const CM_TREE_COPY: CommandId = CM_APP_BASE + 175;
-pub const CM_TREE_MARK: CommandId = CM_APP_BASE + 176;
-pub const CM_TREE_UNMARK_ALL: CommandId = CM_APP_BASE + 177;
-pub const CM_TREE_MOVE_MARKED: CommandId = CM_APP_BASE + 178;
-pub const CM_TREE_COPY_MARKED: CommandId = CM_APP_BASE + 179;
-
 // Todo status bar commands
 pub const CM_TODO_TOGGLE_PROGRESS: CommandId = CM_APP_BASE + 180;
 pub const CM_TODO_TOGGLE_PAUSE: CommandId = CM_APP_BASE + 181;
@@ -179,88 +168,14 @@ pub const CM_DIFF_EXIT: CommandId = CM_APP_BASE + 194;
 pub const CM_DIFF_OPEN_VIEW: CommandId = CM_APP_BASE + 195;
 /// Turn scroll mode on or off in the focused terminal tab (`keys.scroll`).
 pub const CM_TERMINAL_SCROLL: CommandId = CM_APP_BASE + 196;
+/// Show (Some) or clear (None) the "keys so far" hint — data: `Option<String>`.
+pub const CM_KEY_HINT: CommandId = CM_APP_BASE + 197;
+/// Run a Tcl script (a `keymap bind -tcl` target) — data: `String`.
+pub const CM_EVAL_TCL: CommandId = CM_APP_BASE + 198;
+/// Open the file finder (Ctrl-P).
+pub const CM_FIND_FILE: CommandId = CM_APP_BASE + 199;
+/// Open the symbol finder (Ctrl-T).
+pub const CM_FIND_SYMBOL: CommandId = CM_APP_BASE + 200;
 
-// ---------------------------------------------------------------------------
-// Command registration for help system
-// ---------------------------------------------------------------------------
-
-use txv_core::command_registry::{register, CommandMeta};
-
-/// Register kairn-specific commands with the command registry.
-/// Called once at startup (after txv's register_commands).
-pub fn register_commands() {
-    register_tree_commands();
-    register_app_commands();
-}
-
-fn register_tree_commands() {
-    register_tree_file_ops();
-    register_tree_mark_ops();
-}
-
-fn register_tree_file_ops() {
-    register(
-        CM_TREE_NEW_FILE,
-        CommandMeta::new(
-            "tree-new-file",
-            "New file",
-            "Create a new file in the selected directory",
-        ),
-    );
-    register(
-        CM_TREE_NEW_DIR,
-        CommandMeta::new("tree-new-dir", "New directory", "Create a new directory"),
-    );
-    register(
-        CM_TREE_DELETE,
-        CommandMeta::new("tree-delete", "Delete", "Delete the selected file or directory"),
-    );
-    register(
-        CM_TREE_RENAME,
-        CommandMeta::new("tree-rename", "Rename", "Rename or move the selected file"),
-    );
-    register(
-        CM_TREE_COPY,
-        CommandMeta::new("tree-copy", "Copy", "Copy the selected file or directory"),
-    );
-}
-
-fn register_tree_mark_ops() {
-    register(
-        CM_TREE_MARK,
-        CommandMeta::new(
-            "tree-mark",
-            "Mark",
-            "Mark/unmark the selected file for batch operations",
-        ),
-    );
-    register(
-        CM_TREE_UNMARK_ALL,
-        CommandMeta::new("tree-unmark-all", "Unmark all", "Clear all file marks"),
-    );
-    register(
-        CM_TREE_MOVE_MARKED,
-        CommandMeta::new(
-            "tree-move-marked",
-            "Move marked",
-            "Move all marked files to the selected directory",
-        ),
-    );
-    register(
-        CM_TREE_COPY_MARKED,
-        CommandMeta::new(
-            "tree-copy-marked",
-            "Copy marked",
-            "Copy all marked files to the selected directory",
-        ),
-    );
-}
-
-fn register_app_commands() {
-    register(CM_SHOW_HELP, CommandMeta::new("help", "Help", "Show the help window"));
-    register(
-        CM_SHOW_MESSAGES,
-        CommandMeta::new("messages", "Messages", "Show the messages window"),
-    );
-    register(CM_APP_QUIT, CommandMeta::new("quit", "Quit", "Exit the application"));
-}
+mod registry;
+pub use registry::register_commands;

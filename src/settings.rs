@@ -11,7 +11,6 @@ pub use crate::git_keys::GitKeys;
 pub use crate::git_log_pages::LogPages;
 pub use crate::kiro_settings::KiroLaunchSettings;
 pub use crate::mcp_search_settings::McpSearchSettings;
-pub use crate::status_keys::StatusKeys;
 
 /// Global application settings.
 #[derive(Debug, Clone)]
@@ -34,7 +33,8 @@ pub struct AppSettings {
     pub(crate) test_command: Option<String>,
     pub(crate) lsp_timeout: u64,
     pub(crate) git_keys: GitKeys,
-    pub(crate) status_keys: StatusKeys,
+    /// `keys.*` settings as given: (setting, keys); applied to the bindings.
+    pub(crate) key_settings: Vec<(String, String)>,
     pub(crate) terminal_idle_timeout: u64,
     pub(crate) terminal_auto_close: bool,
     /// Close a tab when its file is deleted on disk (unsaved changes are kept).
@@ -76,7 +76,7 @@ impl Default for AppSettings {
             test_command: None,
             lsp_timeout: 10,
             git_keys: GitKeys::default(),
-            status_keys: StatusKeys::default(),
+            key_settings: Vec::new(),
             terminal_idle_timeout: 3,
             terminal_auto_close: true,
             close_tab_on_delete: true,
@@ -124,8 +124,9 @@ impl AppSettings {
     pub fn clock_interval(&self) -> u16 {
         self.clock_interval
     }
-    pub fn status_keys(&self) -> &StatusKeys {
-        &self.status_keys
+    /// The `keys.*` settings found in the config: (setting, keys).
+    pub fn key_settings(&self) -> &[(String, String)] {
+        &self.key_settings
     }
     pub fn set_max_tabs(&mut self, v: u16) {
         self.max_tabs = v;

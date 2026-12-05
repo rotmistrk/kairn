@@ -224,14 +224,14 @@ Any M-x command that isn't a built-in is evaluated as Tcl. Available namespaces:
 | `git` | stage, unstage, commit, blame, noblame, untrack, log, diff |
 | `todo` | add, remove, complete, toggle-important, edit, swap, promote, demote, list |
 | `split` | vsplit, hsplit, close, focus, open, direction, linked |
-| `keymap` | bind, unbind |
+| `keymap` | bind, unbind, list, actions, classes (see doc/tcl-reference.md) |
 | `hook` | add, remove, list |
 | `system` | exec, env, set-env, root-dir, roots, add-root, remove-root, home-dir, platform, user, hostname, short-pwd, busy, clipboard-get, clipboard-set |
 
 Example:
 ```tcl
 hook add file-save { build run }
-keymap bind ctrl+b { build run }
+keymap bind -tcl global C-b {build run}
 editor goto 42
 ```
 
@@ -239,8 +239,8 @@ editor goto 42
 
 Scripts can read and modify the editor selection:
 ```tcl
-# Quote the current selection
-keymap bind ctrl+q {
+# Quote the current selection (C-c then q)
+keymap bind global {C-c q} {
   set sel [editor get-selection]
   editor replace-selection "\"$sel\""
 }
