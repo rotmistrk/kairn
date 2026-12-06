@@ -5,6 +5,7 @@ mod bridge_editor;
 mod bridge_git;
 mod bridge_hook;
 mod bridge_keymap;
+mod bridge_keymap_opts;
 mod bridge_lsp;
 mod bridge_mcp_perm;
 mod bridge_split;

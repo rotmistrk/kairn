@@ -166,9 +166,10 @@ help (`:help keys`, and `:help <class>` for each class) and the status bar label
 
 | Command | Description |
 |---------|-------------|
-| `keymap bind ?-tcl? <class> <keys> <target>` | Bind keys in a class |
+| `keymap bind ?-tcl? <class> <keys> <target> ?-label TEXT?` | Bind keys in a class |
 | `keymap unbind <class> <keys>` | Remove a binding |
-| `keymap list <class>` | Current bindings: `{keys target} ...` |
+| `keymap prefix <class> <keys> ?-id ID? ?-label TEXT? ?-priority N?` | Name a key prefix (for the status bar) |
+| `keymap list <class>` | Current bindings: `{keys target ?label?} ...` |
 | `keymap actions <class>` | What can be bound: `{name help} ...` |
 | `keymap classes` | `global tree csv struct todo ...` |
 
@@ -188,6 +189,16 @@ Target, resolved when you bind (an error says why it cannot run):
 
 A body with several lines or commands is a Tcl script. `-tcl` runs Tcl even
 when an action or M-x command has the same name.
+
+Labels (`-label`) are what the status bar shows for a key: `%k` is the
+key (only the keys still to press while a sequence is typed), `%c` the
+command, `%%` a percent sign, `~…~` highlighted (`~~` a tilde). A prefix
+gets its label and priority with `keymap prefix`; `-id` names it for the
+status bar. A label goes with its binding: rebinding without `-label` or
+unbinding drops it.
+
+Global keys run before the view's: binding a view key whose first key is
+a global key works but warns that it is never reached.
 
 A sequence shows its continuations in the status bar after the first key
 (`C-w: s split-h  v split-v ...`); a key that continues nothing is reported.
@@ -331,8 +342,11 @@ hook add lsp-start -filter "rust" {
 ## Key Bindings
 
 ```tcl
-# F9 runs an M-x command
-keymap bind global F9 build
+# F9 runs an M-x command; the status bar label shows "F9:Build"
+keymap bind global F9 build -label {~%k~:Build}
+
+# The C-w window menu, named for the status bar
+keymap prefix global C-w -id win -label {~%k~:Window} -priority 8
 
 # C-c g greps the selected word: a script
 keymap bind global {C-c g} {

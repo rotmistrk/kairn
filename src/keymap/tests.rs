@@ -2,7 +2,7 @@
 //! The registry: defaults are valid, binding is checked, settings apply.
 
 use txv_core::command_registry;
-use txv_core::keymap::KeySeq;
+use txv_core::keymap::{KeySeq, Lookup};
 
 use super::*;
 
@@ -131,4 +131,86 @@ fn a_body_of_several_commands_is_a_tcl_script() {
     assert_eq!(reg.bind(&spec, &has_set), Ok(None), "not the M-x :set");
     let bound = target(&reg, GLOBAL, "C-c q").unwrap_or_default();
     assert!(bound.starts_with("-tcl set sel"), "{bound}");
+}
+
+/// Default view keys whose first key is a global key (they never run).
+fn shadowed_defaults(reg: &BindingRegistry) -> Vec<String> {
+    let mut found = Vec::new();
+    let Ok(global) = reg.class(GLOBAL) else {
+        return found;
+    };
+    for class in reg.class_names().into_iter().filter(|c| *c != GLOBAL) {
+        let Ok(entry) = reg.class(class) else {
+            continue;
+        };
+        for (seq, target) in entry.table().entries() {
+            let first = seq.keys().first().copied();
+            let shadowed = first.is_some_and(|k| !matches!(global.table().lookup(&[k]), Lookup::None));
+            if shadowed {
+                found.push(format!("{class} {seq} {target}"));
+            }
+        }
+    }
+    found
+}
+
+/// Defaults that never run because a global key takes them first. They
+/// were dead before bindings were data too; listed here until decided, so
+/// a new one fails this test.
+const KNOWN_SHADOWED: &[&str] = &[
+    "todo C-l encrypt",
+    "editor.normal C-d half-page-down",
+    "editor.insert C-p completion-prev",
+];
+
+#[test]
+fn no_new_default_key_is_shadowed_by_a_global_key() {
+    let reg = registered();
+    assert_eq!(shadowed_defaults(&reg), KNOWN_SHADOWED);
+}
+
+#[test]
+fn binding_a_shadowed_key_warns_and_a_free_key_does_not() {
+    let mut reg = registered();
+    let spec = BindSpec::new("tree", "C-q", "collapse");
+    assert!(reg.bind(&spec, &no_tcl).is_ok());
+    let warnings = reg.take_warnings();
+    assert!(
+        warnings.iter().any(|w| w.contains("C-q is a global key (quit)")),
+        "{warnings:?}"
+    );
+    assert!(reg.bind(&BindSpec::new("tree", "x", "collapse"), &no_tcl).is_ok());
+    assert!(reg.take_warnings().is_empty());
+}
+
+#[test]
+fn labels_travel_with_bindings_and_go_with_them() {
+    let mut reg = registered();
+    let spec = BindSpec::new(GLOBAL, "F9", "build").with_label("~%k~:Build");
+    assert!(reg.bind(&spec, &no_tcl).is_ok());
+    let f9 = KeySeq::parse("F9").unwrap_or_else(|e| panic!("{e}"));
+    let label = |reg: &BindingRegistry| reg.class(GLOBAL).ok().and_then(|c| c.label(&f9).map(str::to_string));
+    assert_eq!(label(&reg).as_deref(), Some("~%k~:Build"));
+    assert!(reg.bind(&BindSpec::new(GLOBAL, "F9", "test"), &no_tcl).is_ok());
+    assert_eq!(label(&reg), None, "rebinding without -label drops it");
+    assert!(reg.bind(&spec, &no_tcl).is_ok());
+    assert!(reg.unbind(GLOBAL, "F9").is_ok());
+    assert_eq!(label(&reg), None, "unbinding drops it");
+}
+
+#[test]
+fn prefixes_are_declared_once_per_id_and_only_where_bindings_start() {
+    let mut reg = registered();
+    let win = || PrefixOptions {
+        id: Some(String::from("win")),
+        label: Some(String::from("~%k~…")),
+        priority: Some(8),
+    };
+    assert_eq!(reg.declare_prefix(GLOBAL, "C-w", win()), Ok(()));
+    assert_eq!(reg.declare_prefix(GLOBAL, "C-w", win()), Ok(()), "redeclaring is fine");
+    let (class, decl) = reg.prefix_by_id("win").unwrap_or_else(|| panic!("declared"));
+    assert_eq!((class, decl.priority(), decl.label()), (GLOBAL, 8, "~%k~…"));
+    assert!(reg.declare_prefix("tree", "M-f", win()).is_err(), "id taken");
+    let err = reg.declare_prefix(GLOBAL, "C-y", PrefixOptions::default());
+    assert!(err.is_err_and(|e| e.contains("no binding of 'global' starts with 'C-y'")));
 }

@@ -12,11 +12,16 @@ use super::resolve::{resolve, TclLookup};
 #[derive(Clone, Debug, Default)]
 pub struct BindingRegistry {
     classes: Vec<ClassBindings>,
+    /// Problems that are not errors (a shadowed key), for the messages.
+    pub(super) warnings: Vec<String>,
 }
 
 impl BindingRegistry {
     pub fn new(classes: Vec<ClassBindings>) -> Self {
-        Self { classes }
+        Self {
+            classes,
+            warnings: Vec::new(),
+        }
     }
 
     pub fn class_names(&self) -> Vec<&str> {
@@ -31,7 +36,7 @@ impl BindingRegistry {
             .ok_or_else(|| self.unknown_class(name))
     }
 
-    fn class_mut(&mut self, name: &str) -> Result<&mut ClassBindings, String> {
+    pub(super) fn class_mut(&mut self, name: &str) -> Result<&mut ClassBindings, String> {
         let err = self.unknown_class(name);
         self.classes.iter_mut().find(|c| c.name() == name).ok_or(err)
     }
@@ -45,11 +50,15 @@ impl BindingRegistry {
 
     /// Bind keys to text (resolved now; errors say why it cannot run).
     /// Returns the target the keys had before, if any.
+    /// A key that a `global` binding takes first is reported (warnings).
     pub fn bind(&mut self, spec: &BindSpec, has_tcl: TclLookup) -> Result<Option<BindTarget>, String> {
         let seq = KeySeq::parse(spec.keys).map_err(|e| e.to_string())?;
         let entry = self.class_mut(spec.class)?;
         let target = resolve(entry, spec.text, spec.mode, has_tcl)?;
-        entry.table_mut().bind(seq, target).map_err(|e| e.to_string())
+        let before = entry.table_mut().bind(seq.clone(), target).map_err(|e| e.to_string())?;
+        entry.set_label(&seq, spec.label);
+        self.warn_if_shadowed(spec.class, &seq);
+        Ok(before)
     }
 
     /// Bind a target directly (defaults; checked by tests, not resolved).
@@ -67,7 +76,9 @@ impl BindingRegistry {
     pub fn unbind(&mut self, class: &str, keys: &str) -> Result<BindTarget, String> {
         let seq = KeySeq::parse(keys).map_err(|e| e.to_string())?;
         let entry = self.class_mut(class)?;
-        entry.table_mut().unbind(&seq).map_err(|e| format!("{class}: {e}"))
+        let target = entry.table_mut().unbind(&seq).map_err(|e| format!("{class}: {e}"))?;
+        entry.set_label(&seq, None);
+        Ok(target)
     }
 
     /// Put `new` where `old` is in `class` (same place in the help and the

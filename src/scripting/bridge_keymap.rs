@@ -3,6 +3,7 @@
 //! ```tcl
 //! keymap bind ?-tcl? <class> <keys> <action|command|script>
 //! keymap unbind <class> <keys>
+//! keymap prefix <class> <keys> ?-id ID? ?-label TEXT? ?-priority N?
 //! keymap list <class>        ;# {keys target} ...
 //! keymap actions <class>     ;# {name help} ...
 //! keymap classes
@@ -15,6 +16,7 @@ use rusticle::error::TclError;
 use rusticle::interpreter::Interpreter;
 use rusticle::value::TclValue;
 
+use super::bridge_keymap_opts::{option, prefix, split_options};
 use crate::keymap::{BindSpec, SharedBindings};
 
 pub fn register(interp: &mut Interpreter, bindings: SharedBindings) {
@@ -25,28 +27,36 @@ pub fn register(interp: &mut Interpreter, bindings: SharedBindings) {
         match sub {
             "bind" => bind(interp, &bindings, rest),
             "unbind" => unbind(&bindings, rest),
+            "prefix" => prefix(&bindings, rest),
             "list" => list(&bindings, rest),
             "actions" => actions(&bindings, rest),
             "classes" => classes(&bindings),
             other => Err(TclError::new(format!(
-                "keymap: unknown subcommand '{other}' (bind, unbind, list, actions, classes)"
+                "keymap: unknown subcommand '{other}' (bind, unbind, prefix, list, actions, classes)"
             ))),
         }
     });
 }
 
-const BIND_USAGE: &str = "usage: keymap bind ?-tcl? <class> <keys> <action|command|script> \
-                          (e.g. keymap bind global F9 build)";
+const BIND_USAGE: &str = "usage: keymap bind ?-tcl? <class> <keys> <action|command|script> ?-label TEXT? \
+                          (e.g. keymap bind global F9 build -label {~%k~:Build})";
 
 fn bind(interp: &mut Interpreter, bindings: &SharedBindings, args: &[String]) -> Result<TclValue, TclError> {
     let (prefer_tcl, args) = match args.split_first() {
         Some((flag, rest)) if flag == "-tcl" => (true, rest),
         _ => (false, args),
     };
-    let [class, keys, text] = args else {
+    let Ok((pos, options)) = split_options("bind", args, 3, &["-label"]) else {
+        return Err(TclError::new(format!("keymap bind: {BIND_USAGE}")));
+    };
+    let [class, keys, text] = pos else {
         return Err(TclError::new(format!("keymap bind: {BIND_USAGE}")));
     };
     let spec = BindSpec::new(class, keys, text);
+    let spec = match option(&options, "-label") {
+        Some(label) => spec.with_label(label),
+        None => spec,
+    };
     let spec = if prefer_tcl {
         spec.prefer_tcl()
     } else {
@@ -90,10 +100,17 @@ fn list(bindings: &SharedBindings, args: &[String]) -> Result<TclValue, TclError
     let class = one_class("list", args)?;
     let found = bindings.read(|reg| {
         let entry = reg.class(class)?;
-        Ok::<_, String>(entry.describe().into_iter().map(|(k, t, _)| (k, t)).collect())
+        let rows = entry.table().entries().map(|(seq, target)| {
+            let mut row = vec![TclValue::Str(seq.to_string()), TclValue::Str(target.to_string())];
+            if let Some(label) = entry.label(seq) {
+                row.push(TclValue::Str(label.to_string()));
+            }
+            TclValue::List(row)
+        });
+        Ok::<_, String>(rows.collect())
     });
     match found {
-        Some(Ok(items)) => Ok(pairs(items)),
+        Some(Ok(rows)) => Ok(TclValue::List(rows)),
         Some(Err(e)) => Err(TclError::new(format!("keymap list: {e}"))),
         None => Err(TclError::new(
             "keymap list: the bindings are not readable (see the log)",

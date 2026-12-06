@@ -194,3 +194,45 @@ Not in phase 1 (open):
   only table actions, other keys are the editor's.
 - `:help editor` lists the live editor bindings.
 
+## Phase 4 design (agreed 2025-12-05)
+
+The status bar model (txv `StatusBar`: priority, gravity, stretch) stays.
+A new status item class shows key bindings; keys are configured only
+through `keymap`, the bar only chooses what to show.
+
+Bindings side:
+
+- `keymap bind <class> <keys> <target> -label <text>`: the label travels
+  with the binding.
+- `keymap prefix <class> <keys> -id <id> -label <text> -priority <n>`:
+  a prefix's label and priority. Undeclared prefixes get `~%k~…` with a
+  low priority.
+- Placeholders in labels: `%k` the keys still to press (`C-w o` idle,
+  `o` after `C-w`), `%c` the command's short name, `%%` a percent sign;
+  `~…~` highlights (`~~` a tilde).
+- The dispatcher publishes its state: the active class chain (global,
+  then the focused view's class; for the editor, the class of its mode)
+  and the pending sequence.
+- `keymap bind` warns when a key is shadowed by a `global` binding (the
+  outer class dispatches first).
+
+Status bar side:
+
+- `statusbar show <command|prefix-id> -priority <n> -label <text> -solo`,
+  `statusbar hide`, `statusbar list`. Label: the entry's, else the
+  binding's, else `~%k~:%c` (`~%k~…` for a prefix).
+- An item is shown only while its class is active. Two or more listed
+  commands under one prefix fold into the prefix's item; `-solo` keeps a
+  command on its own (full sequence).
+- While a prefix is pending only its continuations show: a listed prefix
+  opens (`win: o:close-other c:close-subpanel …`, solos merge into it);
+  otherwise listed commands under it show with their next key.
+- `statusbar paging -key C-h -every 2s | off`; by default an opened menu
+  shows what fits and `+N…`.
+- No `statusbar show` in the config: a default list that reproduces
+  today's bar.
+
+Steps: (1) bindings side; (2) the status bar keys item and `statusbar`
+commands; (3) verbosity (abbr/compact/expanded) and shrinkable items in
+txv.
+

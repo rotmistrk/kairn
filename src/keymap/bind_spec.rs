@@ -9,6 +9,8 @@ pub struct BindSpec<'a> {
     pub(crate) keys: &'a str,
     pub(crate) text: &'a str,
     pub(crate) mode: BindMode,
+    /// `-label`: the binding's status bar label.
+    pub(crate) label: Option<&'a str>,
 }
 
 impl<'a> BindSpec<'a> {
@@ -19,6 +21,15 @@ impl<'a> BindSpec<'a> {
             keys,
             text,
             mode: BindMode::Auto,
+            label: None,
+        }
+    }
+
+    /// The same request with `-label`.
+    pub fn with_label(self, label: &'a str) -> Self {
+        Self {
+            label: Some(label),
+            ..self
         }
     }
 

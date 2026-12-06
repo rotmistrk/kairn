@@ -141,8 +141,20 @@ fn handle_tick(ctx: &mut CommandContext, state: &mut AppState) {
         handle_show_messages(ctx, state);
     }
     autosave_tables(ctx, state);
+    report_binding_warnings(ctx, state);
     broadcast_context(ctx, state);
     update_window_title(state, ctx.sink());
+}
+
+/// Warnings of `keymap` (a shadowed key): status bar and messages.
+fn report_binding_warnings(ctx: &mut CommandContext, state: &mut AppState) {
+    let warnings = state.bindings().write(|reg| reg.take_warnings()).unwrap_or_default();
+    for w in warnings {
+        log::warn!("{w}");
+        let msg = Message::warn("keymap", w);
+        ctx.sink()
+            .push_command(txv_widgets::CM_STATUS_MESSAGE, Some(Box::new(msg)));
+    }
 }
 
 fn handle_suspend(ctx: &mut CommandContext) {
