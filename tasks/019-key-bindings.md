@@ -250,10 +250,12 @@ txv.
   class while a title or the filter is typed.
 - Dispatchers publish the pending sequence; `CM_KEY_HINT` is gone.
 - `statusbar show|hide|list|clear|paging` (`bridge_statusbar*.rs`).
-- Defaults (`default_status.rs`): today's labels; prefixes `tree M-f`
-  (`file`, shown) and `global C-w` (`win`, declared but not shown: an
-  extra `C-w…` squeezed the M-x line on an 80-column bar);
+- Defaults (`default_status.rs`): today's labels plus the `win` prefix
+  (`C-w…`); prefixes `tree M-f` (`file`) and `global C-w` (`win`);
   `editor.insert C-p` is local (completion, not find-file).
+- txv: an open prompt (ModalKey) asks the bar for its active width, and
+  the bar honours what a stretch item asks for, so the labels shrink
+  instead of squeezing the M-x line (it showed `:…p` at 80 columns).
 - Moving a prefix (`keys.subpanel_focus`) moves its declaration.
 - txv: `StatusSlot::min_width` works: an item shrinks to it before it is
   hidden. The keys item has bar priority 4 and minimum width 10, so it
@@ -261,5 +263,6 @@ txv.
 - Differences from the design: when nothing listed continues a pending
   sequence, its menu shows all continuations (so a sequence is never
   typed blind). No default paging key (C-h is Backspace on many
-  terminals); set one with `statusbar paging -key`.
+  terminals); instead a menu that does not fit turns its pages every 2s
+  by default (`statusbar paging -key` replaces that).
 

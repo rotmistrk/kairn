@@ -30,10 +30,11 @@ fn ctrl_w(h: &mut TestHarness) {
     h.run_cycles(1);
 }
 
-/// The window menu listed (`statusbar show win`): C-w opens it.
+/// The window menu (listed by default: C-w opens it). No timed paging, so
+/// a page shows until a test turns it.
 fn with_win() -> (tempfile::TempDir, TestHarness) {
     let (dir, mut h) = start();
-    mx(&mut h, "statusbar show win");
+    mx(&mut h, "statusbar paging off");
     (dir, h)
 }
 
@@ -56,6 +57,7 @@ fn a_listed_prefix_opens_as_a_menu_of_all_its_keys() {
 #[test]
 fn an_unlisted_prefix_shows_only_the_listed_commands() {
     let (_dir, mut h) = start();
+    mx(&mut h, "statusbar hide win");
     mx(&mut h, "statusbar show close-other");
     ctrl_w(&mut h);
     let row = bar(&h);

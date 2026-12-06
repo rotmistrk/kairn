@@ -25,13 +25,25 @@ fn bar(h: &TestHarness) -> String {
 }
 
 #[test]
-fn the_default_bar_shows_the_app_keys() {
+fn the_default_bar_shows_the_app_keys_and_the_window_prefix() {
     let (_dir, h) = start();
     let row = bar(&h);
-    for label in ["F1:Help", "F5:Zoom", "F6:Msg", "C-q:Quit"] {
+    for label in ["F1:Help", "F5:Zoom", "F6:Msg", "C-q:Quit", "C-w…"] {
         assert!(row.contains(label), "{label} in: {row}");
     }
-    assert!(!row.contains("C-w"), "the window menu is not listed by default: {row}");
+}
+
+#[test]
+fn an_open_prompt_keeps_its_room_and_the_labels_shrink() {
+    let dir = temp_project(&[("notes.md", "# Cycle count\n")]);
+    let mut h = TestHarness::with_size(dir.path(), 80, H);
+    h.run_cycles(2);
+    key(&mut h, KeyCode::Char('x'), KeyMod::ALT);
+    h.inject_str("statusbar");
+    h.run_cycles(2);
+    let row = bar(&h);
+    assert!(row.contains(":statusbar"), "the typed command shows: {row}");
+    assert!(row.contains("C-q:Quit") && !row.contains("F5:Zoom"), "{row}");
 }
 
 #[test]
@@ -57,6 +69,7 @@ fn without_an_entry_label_the_binding_label_then_the_default_is_used() {
 #[test]
 fn commands_under_one_prefix_fold_unless_solo() {
     let (_dir, mut h) = start();
+    mx(&mut h, "statusbar hide win");
     mx(&mut h, "statusbar show split-h");
     assert!(
         bar(&h).contains("C-w s:split-h") && !bar(&h).contains("C-w…"),

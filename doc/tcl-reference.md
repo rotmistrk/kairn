@@ -238,13 +238,16 @@ While a sequence is typed, the bar shows what can follow, `%k` being the
 keys still to press. A listed prefix opens as a menu of all its keys
 (`win:  s:split-h  v:split-v ...`); otherwise only the shown commands
 under it appear, or all of its keys when none is shown. A menu wider
-than the bar ends with `+N…`: the paging key shows the next page,
-`-every` turns pages by itself. Each `statusbar paging` sets both.
+than the bar ends with `+N…` and turns its pages every 2 seconds by
+default. `statusbar paging -key KEY` pages on that key instead,
+`-every` sets the interval (both can be given), and `off` stops paging.
+Each `statusbar paging` replaces both settings.
 
-The default bar: `help`, `zoom`, `messages`, `quit`, and the view keys
-`file` (tree `M-f`), `progress`, `pause`, `priority-up`, `loe-up` (todo).
-The `C-w` window prefix is declared with id `win` but not shown (`statusbar
-show win` adds it, and makes C-w open as a `win:` menu).
+The default bar: `help`, `zoom`, `messages`, `quit`, the `win` prefix
+(`C-w…`, opens as a `win:` menu), and the view keys `file` (tree `M-f`),
+`progress`, `pause`, `priority-up`, `loe-up` (todo). While a prompt (M-x,
+find file) is open, the labels shrink to make room for it, dropping the
+lowest priorities first.
 
 ```tcl
 # The window menu as "C-w:Win", and a build key next to it

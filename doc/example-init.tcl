@@ -200,7 +200,7 @@ set keys.subpanel_shrink "Ctrl-Alt--"
 # What the status bar shows of the keys (doc/tcl-reference.md, statusbar):
 #   statusbar show <command|prefix-id> ?-priority N? ?-label TEXT? ?-solo?
 #   statusbar hide <name>, statusbar list, statusbar clear
-#   statusbar paging ?-key KEY? ?-every 2s? | off
+#   statusbar paging ?-key KEY? ?-every 2s? | off   (default: -every 2s)
 # keymap prefix global C-w -id win -label {~%k~:Win} -priority 8
 # statusbar show close-other -solo
 # statusbar paging -key C-n

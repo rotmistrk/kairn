@@ -2,7 +2,8 @@
 //!
 //! `-key KEY`: the key that shows the next page while a sequence is half
 //! typed (unless KEY continues the sequence). `-every DURATION` (`2s`,
-//! `500ms`): turn the page by itself. `off`: neither.
+//! `500ms`): turn the page by itself (the default is `-every 2s`). `off`:
+//! neither. Each call replaces both settings.
 
 use std::time::Duration;
 

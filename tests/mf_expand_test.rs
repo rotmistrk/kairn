@@ -20,6 +20,12 @@ fn mf_expands_to_show_file_operations() {
         }
     }
     h.run_cycles(3);
+    // A first-page check: no timed paging (`statusbar paging off`).
+    h.inject_key(KeyCode::Char('x'), KeyMod::ALT);
+    h.run_cycles(2);
+    h.inject_str("statusbar paging off");
+    h.inject_key(KeyCode::Enter, KeyMod::NONE);
+    h.run_cycles(2);
     let status_before = h.row(23);
     assert!(status_before.contains("M-f"), "M-f hint should show: {}", status_before);
 

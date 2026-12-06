@@ -2,6 +2,8 @@
 //! What the status bar shows of the bindings: folding, solo, menus, and
 //! prefixes that move with their bindings.
 
+use std::time::Duration;
+
 use txv_core::keymap::KeySeq;
 
 use super::*;
@@ -81,4 +83,11 @@ fn moving_a_prefix_moves_its_declaration() {
     assert!(moved.is_ok(), "{moved:?}");
     let line = compose(&reg, &layout(&[StatusEntry::new("win")]), &KeyContext::default());
     assert_eq!(texts(&line), ["~C-a~…"]);
+}
+
+#[test]
+fn by_default_a_menu_pages_by_itself_and_has_no_paging_key() {
+    let layout = default_bindings().layout(Clone::clone).unwrap_or_default();
+    assert_eq!(layout.paging_every(), Some(Duration::from_secs(2)));
+    assert_eq!(layout.paging_key(), None);
 }

@@ -1,6 +1,8 @@
 //! The status bar's default entries and the prefixes and local keys that
 //! go with the default bindings: today's bar, written as data.
 
+use std::time::Duration;
+
 use super::prefix_decl::PrefixDecl;
 use super::registry::BindingRegistry;
 use super::status_entry::StatusEntry;
@@ -14,6 +16,7 @@ const DEFAULT_ENTRIES: &[(&str, Option<&str>, i32)] = &[
     ("zoom", Some("~%k~:Zoom"), 5),
     ("messages", Some("~%k~:Msg"), 5),
     ("quit", Some("~%k~:Quit"), 9),
+    ("win", None, 6),
     ("file", None, 8),
     ("progress", Some("~%k~:▶"), 8),
     ("pause", Some("~%k~:⏸"), 8),
@@ -30,6 +33,10 @@ const DEFAULT_PREFIXES: &[(&str, &str, &str, &str, i32)] = &[
 /// (class, keys): view keys that run before a global key of the same name.
 const DEFAULT_LOCAL_KEYS: &[(&str, &str)] = &[("editor.insert", "C-p")];
 
+/// With no paging key, an opened menu that does not fit turns its pages
+/// by itself this often.
+const DEFAULT_PAGING_EVERY: Duration = Duration::from_secs(2);
+
 /// What the bar shows when the config sets nothing.
 pub fn default_status_layout() -> StatusLayout {
     let entries = DEFAULT_ENTRIES
@@ -40,7 +47,9 @@ pub fn default_status_layout() -> StatusLayout {
                 .with_priority(*priority)
         })
         .collect();
-    StatusLayout::new(entries)
+    let mut layout = StatusLayout::new(entries);
+    layout.set_paging(None, Some(DEFAULT_PAGING_EVERY));
+    layout
 }
 
 /// Declare the default prefixes and local keys; errors are bugs (a test).

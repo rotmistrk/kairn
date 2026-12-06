@@ -60,6 +60,8 @@ fn a_key_bound_to_down_moves_like_down() {
 fn the_file_prefix_prefills_the_command_line() {
     let dir = project();
     let mut h = tree_focused(&dir);
+    mx(&mut h, "statusbar paging off");
+    key(&mut h, KeyCode::F(2), KeyMod::NONE);
     assert!(status_row(&h, H).contains("M-f:File"), "{}", status_row(&h, H));
     key(&mut h, KeyCode::Char('f'), KeyMod::ALT);
     assert!(status_row(&h, H).contains("n:new-file"), "{}", status_row(&h, H));

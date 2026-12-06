@@ -75,6 +75,7 @@ fn a_sequence_shows_its_continuations_and_runs_on_the_last_key() {
 fn an_unbound_continuation_is_reported_not_typed() {
     let dir = project();
     let mut h = harness(&dir);
+    mx(&mut h, "statusbar paging off");
     press(&mut h, KeyCode::Char('w'), KeyMod::CTRL);
     assert!(status_row(&h, H).contains("s:split-h"), "{}", status_row(&h, H));
     press(&mut h, KeyCode::Char('z'), KeyMod::NONE);
