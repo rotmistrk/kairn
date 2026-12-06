@@ -54,10 +54,15 @@ impl EditorViewExt for EditorView {
         self.save_buffer_impl()
     }
 
+    /// Write the buffer, mark it saved, and note the file's new time (so it
+    /// is not taken for an outside change) and git signs.
     fn save(&mut self) -> Result<(), String> {
         let content = self.editor().buf().content();
         self.delegate_mut().store_mut().save(&content)?;
         self.editor_mut().buf().mark_saved();
+        let mtime = metadata(self.path()).and_then(|m| m.modified()).ok();
+        self.delegate_mut().set_disk_mtime(mtime);
+        self.refresh_gutter_signs();
         Ok(())
     }
 
@@ -193,15 +198,12 @@ trait EditorViewPrivate {
 
 impl EditorViewPrivate for EditorView {
     fn save_buffer_impl(&mut self) -> bool {
-        let content = self.editor().buf().content();
-        if self.delegate_mut().store_mut().save(&content).is_ok() {
-            self.editor_mut().buf().mark_saved();
-            let mtime = metadata(self.path()).and_then(|m| m.modified()).ok();
-            self.delegate_mut().set_disk_mtime(mtime);
-            self.refresh_gutter_signs();
-            true
-        } else {
-            false
+        match self.save() {
+            Ok(()) => true,
+            Err(e) => {
+                log::warn!("save {}: {e}", self.path().display());
+                false
+            }
         }
     }
 }

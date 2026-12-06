@@ -3,6 +3,16 @@
 Kairn embeds a Tcl interpreter for configuration, automation, and extensibility.
 Any M-x command that isn't a built-in is evaluated as Tcl.
 
+The interpreter is rusticle, a Tcl written in Rust. It has the core of Tcl
+(`set`, `proc`, `if`, `foreach`, `while`, `for`, `switch`, `expr`, `string`,
+`list`, `lindex`, `llength`, `lrange`, `lsearch`, `lsort`, `lappend`,
+`split`, `join`, `format`, `dict`, `catch`, `try`, `error`, `return`,
+`incr`, `append`, `puts`) but not yet `eval`, `uplevel`, `upvar`,
+`global`, `variable`, `namespace`, `array`, `rename`, `subst`, `concat`,
+`regexp`, `regsub`, `scan`, `apply`, `throw`, `lassign`, `linsert`,
+`lreplace`, `lreverse`, `file`, `clock`, `after` or `exec` (use
+`system exec`). An unknown command is an error ("invalid command name").
+
 The M-x command line (Alt-x) supports Tab completion and Up/Down history.
 The editor `:` command line also has Tab completion and Up/Down history.
 
@@ -11,17 +21,19 @@ The editor `:` command line also has Tab completion and Up/Down history.
 Scripts are loaded in order, in one interpreter (later overrides earlier):
 
 ```
-~/.config/kairn/init.tcl     Settings, and anything else (XDG path)
-~/.kairn/config.tcl          Your procs, hooks, key bindings
-.kairn/init.tcl              The project's procs, hooks, key bindings
+~/.config/kairn/init.tcl     Yours (XDG path)
+~/.kairn/config.tcl          Yours too
+.kairn/init.tcl              The project's
 ~/.kairn/plugins/*/init.tcl  Plugins, then the project's
 .kairn/plugins/*/init.tcl    (.kairn/plugins); each set by name
 ```
 
-Settings use `set variable value` syntax and are read from the first file
-(`~/.config/kairn/init.tcl`) only, right after it runs: a `set` in a later
-file does not change a setting. Procs, hooks, `keymap` and `statusbar`
-work from every file. `doc/example-init.tcl` lists every setting.
+Settings (`set variable value`), procs, hooks, `keymap` and `statusbar`
+work in every file; a later file overrides an earlier one, so a project
+can change a setting for itself (`set editor.tabstop 2` in its
+`.kairn/init.tcl`). The settings are read when all files have run; a
+plugin reloaded later changes its procs and hooks at once and its
+settings at the next start. `doc/example-init.tcl` lists every setting.
 
 A plugin is a directory with an `init.tcl`. Plugins load in name order; a
 project plugin replaces a home plugin of the same name, a plugin whose
@@ -100,7 +112,7 @@ reported with the file and line, and loading goes on.
 | `lsp args <pattern> <command>` | Override LSP server command |
 | `lsp env <pattern> <key> <value>` | Set environment variable for LSP server |
 
-In `~/.config/kairn/init.tcl` only (they are read with the settings):
+In a config file (they are read with the settings):
 `lsp-server <lang> <cmd> ?<args>...?` sets the server command of a
 language, and `lsp-disable <lang>` turns its server off.
 
@@ -311,16 +323,25 @@ Filter syntax variants:
 
 | Event | When | Filter text |
 |-------|------|-------------|
-| `pre-save` | Before a file is saved | none (only `*` matches) |
-| `file-save` | After a file is saved | none (only `*` matches) |
-| `char-inserted` | After a character is typed | the character |
-| `word-completed` | After a word is typed | the word |
-| `lsp-start` | When an LSP server starts | the language |
+| `pre-save` | Before a file is saved (`:w`, M-x save, `editor save`); what its script changes is saved | the file's path |
+| `file-save` | After a file is saved | the file's path |
+| `file-open` | A file was opened in a tab (any way, also at startup) | the file's path |
+| `file-close` | A file's tab was closed | the file's path |
+| `tab-switched` | The focused tab changed | its file's path, else its title |
+| `build-done` | A build or test run ended | `ok`, `failed` or `stopped` |
+| `startup` | Once, when kairn is up | none |
+| `char-inserted` | A character was typed in insert mode | the character |
+| `char-deleted` | A character was deleted (Backspace, Delete) | the character (a newline at a line end) |
+| `word-completed` | A word was typed, then a character that is not part of a word | the word |
+| `idle` | No key was pressed for N milliseconds; once per pause | `-filter N` is the time (default 1000) |
+| `paste` | Text was pasted (terminal paste, M-x paste) | the text |
+| `mode-changed` | The editor mode changed | `normal`, `insert`, `replace`, `visual`, `visual-line`, `visual-block`, `command`, `search` |
+| `selection-changed` | The selection changed (entering, moving in, leaving a visual mode) | `visual`, `visual-line`, `visual-block`; `""` when it ended |
+| `lsp-start` | An LSP server starts | the language |
 
-`hook add` also accepts `file-open`, `file-close`, `build-done`,
-`tab-switched`, `startup`, `char-deleted`, `idle`, `paste`,
-`mode-changed` and `selection-changed`, but nothing fires them yet: a hook
-on them never runs. A filter is a glob (`*`, `?`).
+A filter is a glob (`*`, `?`) matched against the whole filter text, so a
+path filter is `*.rs` or `*/main.rs`. A hook that fails is reported in
+the status bar and the messages.
 
 ### system
 
@@ -419,11 +440,12 @@ proc test-command {} {
     return ""  ;# fall back to auto-detect
 }
 
-# Context-aware: test the current package
+# Context-aware: run the whole workspace's tests for files under crates/
 proc test-command {} {
-    set file [editor current-file]
-    set dir [file dirname $file]
-    return "cargo test -p [file tail $dir]"
+    if {[string match "*/crates/*" [editor current-file]]} {
+        return "cargo test --workspace"
+    }
+    return ""
 }
 ```
 

@@ -48,6 +48,8 @@ pub struct AppState {
     pub(crate) rename_watcher: Option<crate::file_rename_watcher::FileRenameWatcher>,
     /// How long each table/tree tab has been unsaved (autosave).
     pub(crate) table_autosave: crate::table_autosave::TableAutosave,
+    /// What the hook watcher saw last tick (open files, active tab, idle).
+    pub(crate) hook_watch: crate::hook_watch::HookWatch,
 }
 
 impl AppState {
@@ -210,6 +212,10 @@ impl AppState {
 
     pub(crate) fn table_autosave_mut(&mut self) -> &mut crate::table_autosave::TableAutosave {
         &mut self.table_autosave
+    }
+
+    pub(crate) fn hook_watch_mut(&mut self) -> &mut crate::hook_watch::HookWatch {
+        &mut self.hook_watch
     }
 
     pub(crate) fn pending_mut(&mut self) -> &mut PendingOps {

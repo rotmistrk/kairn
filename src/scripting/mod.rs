@@ -34,6 +34,7 @@ use rusticle::interpreter::Interpreter;
 use rusticle::value::TclValue;
 
 use crate::commands::ViewContext;
+use crate::lsp::config_commands::register_lsp_commands;
 use crate::mcp::permissions::PermissionHandle;
 
 use self::hooks::HookRegistry;
@@ -63,6 +64,7 @@ impl ScriptEngine {
         bridge_git::register(&mut interp, commands.clone());
         bridge_todo::register(&mut interp, commands.clone());
         bridge_split::register(&mut interp, commands.clone(), snapshot.clone());
+        register_lsp_commands(&mut interp);
         if let Some(perms) = permissions {
             bridge_mcp_perm::register(&mut interp, perms);
         }

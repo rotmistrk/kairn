@@ -1,8 +1,7 @@
 # kairn project config — .kairn/init.tcl
-# Tcl, run after ~/.config/kairn/init.tcl and ~/.kairn/config.tcl. Procs,
-# hooks, key bindings and status bar entries made here are live. Settings
-# (`set editor.tabstop 4`, `set kiro.cmd ...`) are read from
-# ~/.config/kairn/init.tcl only; setting them here has no effect.
+# Tcl, run after ~/.config/kairn/init.tcl and ~/.kairn/config.tcl; what is
+# set here (settings, procs, hooks, key bindings) overrides those, for
+# this project. doc/example-init.tcl lists every setting.
 
 # ─── Build Commands ──────────────────────────────────────────────────────────
 # Auto-detected from Cargo.toml / Makefile / package.json. To override for

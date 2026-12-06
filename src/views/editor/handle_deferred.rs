@@ -1,12 +1,11 @@
 //! Deferred action processing: diff, revert, save, force close.
 
-use std::fs::metadata;
 use std::path::PathBuf;
 
 use txv_core::message::Message;
 
 use super::delegate::KairnDelegate;
-use crate::commands::{CM_DIFF_OPEN_VIEW, CM_FS_CHANGED, CM_TAB_CLOSE};
+use crate::commands::{CM_DIFF_OPEN_VIEW, CM_SAVE_REQUEST, CM_TAB_CLOSE};
 use crate::editor::Editor;
 use crate::views::editor::diff_model::{is_change, DiffState};
 
@@ -78,20 +77,34 @@ impl KairnDelegate {
         editor.set_status(String::new());
     }
 
+    /// `:w`: a file asks the app to save (it runs the pre-save hooks first,
+    /// then writes through `EditorViewExt::save` and runs file-save); other
+    /// content (a todo note) is handed to its store here.
     fn flush_save(&mut self, editor: &mut Editor) {
         if !self.save_requested {
             return;
         }
         self.save_requested = false;
+        if self.store.is_file() {
+            self.emit(CM_SAVE_REQUEST, Some(Box::new(self.path.clone())));
+            return;
+        }
+        self.save_to_store(editor);
+    }
+
+    fn save_to_store(&mut self, editor: &mut Editor) {
         let content = editor.buf().content();
-        if self.store.save(&content).is_ok() {
-            editor.buf().mark_saved();
-            self.disk_mtime = metadata(&self.path).and_then(|m| m.modified()).ok();
-            self.emit_broadcast(CM_FS_CHANGED, None);
-            let name = self.path.file_name().unwrap_or_default().to_string_lossy().to_string();
-            let msg = Message::info("editor", format!("Saved: {name}"));
-            self.emit(txv_widgets::CM_STATUS_MESSAGE, Some(Box::new(msg)));
-            self.refresh_gutter_signs_from(editor);
+        match self.store.save(&content) {
+            Ok(()) => {
+                editor.buf().mark_saved();
+                let name = self.path.file_name().unwrap_or_default().to_string_lossy().to_string();
+                let msg = Message::info("editor", format!("Saved: {name}"));
+                self.emit(txv_widgets::CM_STATUS_MESSAGE, Some(Box::new(msg)));
+            }
+            Err(e) => {
+                let msg = Message::error("editor", format!("Save failed: {e}"));
+                self.emit(txv_widgets::CM_STATUS_MESSAGE, Some(Box::new(msg)));
+            }
         }
     }
 }

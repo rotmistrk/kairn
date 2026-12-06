@@ -79,18 +79,35 @@ pub fn handle_replace_word(ctx: &mut CommandContext, _state: &AppState) {
         if let (Some(s), Some(e)) = (line_start, line_end) {
             editor.editor().buf().delete(s, e);
             editor.editor().buf().insert(s, &text);
-            editor.editor_mut().set_cursor_col(start + text.chars().count());
+            // On the word: after the new text; past it (word-completed):
+            // where it was, moved by the change in length.
+            let new_col = if col >= end {
+                col + text.chars().count() - (end - start)
+            } else {
+                start + text.chars().count()
+            };
+            editor.editor_mut().set_cursor_col(new_col);
         }
     });
 }
 
+/// The word under the cursor; else the word ending at the cursor, or one
+/// character before it (just after a word was finished by a space or a
+/// punctuation mark: the `word-completed` hook).
 fn word_bounds_at(line: &str, col: usize) -> Option<(usize, usize)> {
     let chars: Vec<char> = line.chars().collect();
-    if col >= chars.len() || (!chars[col].is_alphanumeric() && chars[col] != '_') {
+    let on_word = |i: usize| chars.get(i).is_some_and(|c| is_word(*c));
+    let at = if on_word(col) {
+        col
+    } else if col >= 1 && on_word(col - 1) {
+        col - 1
+    } else if col >= 2 && on_word(col - 2) {
+        col - 2
+    } else {
         return None;
-    }
-    let start = col - (0..col).rev().take_while(|&i| is_word(chars[i])).count();
-    let end = col + (col..chars.len()).take_while(|&i| is_word(chars[i])).count();
+    };
+    let start = at - (0..at).rev().take_while(|&i| on_word(i)).count();
+    let end = at + (at..chars.len()).take_while(|&i| on_word(i)).count();
     Some((start, end))
 }
 

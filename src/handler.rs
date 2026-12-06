@@ -1,6 +1,8 @@
 //! Shared command handler — used by both main.rs and test harness.
 //! App handlers call each other directly (queue is for cross-view communication).
 
+use crate::handler_hook_watch::watch_hooks;
+use crate::handler_save::{handle_save_file, handle_save_request};
 use crate::handler_table_autosave::autosave_tables;
 use txv_core::prelude::*;
 use txv_core::program::CommandContext;
@@ -144,6 +146,7 @@ fn handle_tick(ctx: &mut CommandContext, state: &mut AppState) {
     report_binding_warnings(ctx, state);
     broadcast_context(ctx, state);
     update_window_title(state, ctx.sink());
+    watch_hooks(ctx, state);
 }
 
 /// Warnings of `keymap` (a shadowed key): status bar and messages.
@@ -191,8 +194,9 @@ fn dispatch_extended_cmd(ctx: &mut CommandContext, state: &mut AppState) {
         | CM_EDITOR_SEARCH
         | CM_EDITOR_CLEAR_HIGHLIGHT
         | CM_EDITOR_SET
-        | CM_CHAR_INSERTED
-        | CM_WORD_COMPLETED => handle_script_command(ctx, state),
+        | CM_HOOK_EVENT => handle_script_command(ctx, state),
+        CM_SAVE_REQUEST => handle_save_request(ctx, state),
+        CM_SAVE_FILE => handle_save_file(ctx, state),
         CM_TODO_NOTE_SAVE => save_todo_note(ctx, state),
         CM_TODO_NOTE_OPEN => open_todo_note(ctx, state),
         CM_TODO_NOTE_UPDATE => update_todo_note(ctx, state),

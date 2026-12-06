@@ -11,7 +11,7 @@ use crate::handler_git_base::base_change_for;
 use crate::handler_log::open_git_log;
 use crate::handler_lsp_cmd::handle_lsp_command as handle_lsp_cmd;
 use crate::handler_open::{handle_edit_file, open_as_csv, toggle_view_mode};
-use crate::handler_script_util::fire_hooks_for_event;
+use crate::handler_save::request_save_focused;
 use crate::handler_write_to::write_to_if_named;
 use crate::lsp::config_commands::format_lsp_status;
 use crate::root_paths::RootPaths;
@@ -159,7 +159,10 @@ pub(crate) fn cmd_noblame(ctx: &mut CommandContext, _state: &mut AppState, _arg:
 pub(crate) fn cmd_paste(ctx: &mut CommandContext, state: &mut AppState, _arg: &str) {
     if let Ok(mut ring) = state.editor().clipboard().lock() {
         if let Some(text) = ring.paste() {
+            let fired = HookFire::new(HookEvent::Paste, text.clone());
             ctx.sink().push_command(CM_CLIPBOARD_PASTE, Some(Box::new(text)));
+            // After the paste: `hook add paste` scripts see the pasted text.
+            ctx.sink().push_command(CM_HOOK_EVENT, Some(Box::new(fired)));
         }
     }
 }
@@ -180,10 +183,8 @@ pub(crate) fn cmd_save(ctx: &mut CommandContext, state: &mut AppState, arg: &str
     if write_to_if_named(ctx, state, arg, false) {
         return;
     }
-    fire_hooks_for_event(state, &HookEvent::PreSave, "", ctx);
-    ctx.sink().push_command(CM_SAVE, None);
-    ctx.sink().push_broadcast(CM_FS_CHANGED, None);
-    fire_hooks_for_event(state, &HookEvent::FileSave, "", ctx);
+    // The pre-save hooks, the write and the file-save hooks: handler_save.
+    request_save_focused(ctx);
 }
 
 /// `:w! FILE` on a CSV table replaces FILE; anything else is a plain save.

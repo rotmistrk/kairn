@@ -22,16 +22,30 @@ pub fn slot_from_name(name: &str) -> Option<SlotId> {
 }
 
 /// Fire hooks for an event, eval resulting scripts, and dispatch their commands.
+/// A script that fails is reported (status bar and messages), not dropped.
 pub fn fire_hooks_for_event(state: &mut AppState, event: &HookEvent, context: &str, ctx: &mut CommandContext) {
     let scripts = if let Ok(reg) = state.scripting_mut().script_mut().hook_registry().lock() {
         reg.fire(event, context)
     } else {
+        log::error!("hook registry lock poisoned; {} hooks not run", event.as_str());
         return;
     };
+    run_hook_scripts(state, event, scripts, ctx);
+}
+
+/// Run hook bodies of `event`, dispatching what they do; a failing one is
+/// reported (status bar and messages).
+pub fn run_hook_scripts(state: &mut AppState, event: &HookEvent, scripts: Vec<String>, ctx: &mut CommandContext) {
     for script in scripts {
-        if let Ok(_result) = state.scripting_mut().script_mut().eval(&script) {
-            let cmds = state.scripting_mut().script_mut().drain_commands();
-            dispatch_script_commands(cmds, ctx, state);
+        match state.scripting_mut().script_mut().eval(&script) {
+            Ok(_) => {
+                let cmds = state.scripting_mut().script_mut().drain_commands();
+                dispatch_script_commands(cmds, ctx, state);
+            }
+            Err(e) => {
+                let msg = Message::error("hook", format!("{} hook: {e}", event.as_str()));
+                ctx.sink().push_command(CM_STATUS_MESSAGE, Some(Box::new(msg)));
+            }
         }
     }
 }
@@ -50,7 +64,9 @@ pub fn fire_lsp_start_hook(state: &mut AppState, language_id: &str) {
         return;
     };
     for script in scripts {
-        let _ = state.scripting_mut().script_mut().eval(&script);
+        if let Err(e) = state.scripting_mut().script_mut().eval(&script) {
+            log::warn!("lsp-start hook ({language_id}): {e}");
+        }
         let cmds = state.scripting_mut().script_mut().drain_commands();
         apply_lsp_env_commands(cmds, state, language_id);
     }

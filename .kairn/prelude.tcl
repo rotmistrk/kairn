@@ -26,8 +26,7 @@ proc grep {args} {}
 proc lsp {subcmd args} {}
 # Subcommands: hover definition references rename format start restart
 #   stop timeout args env
-# lsp-server <lang> <cmd ...> and lsp-disable <lang> exist only while
-# ~/.config/kairn/init.tcl loads.
+# lsp-server <lang> <cmd ...> and lsp-disable <lang>: in a config file.
 proc lsp-server {lang cmd args} {}
 proc lsp-disable {lang} {}
 

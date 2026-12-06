@@ -20,6 +20,7 @@ use txv_widgets::tiled_workspace::TiledWorkspace;
 
 use crate::completer::refresh_commands;
 use crate::config_colors::apply_chrome_config;
+use crate::config_late::apply_late_settings;
 use crate::handler::AppState;
 use crate::handler_exec_misc::refresh_completer_roots;
 use crate::handler_lsp_cmd::refresh_lsp_languages;
@@ -104,6 +105,7 @@ pub fn configure_app_state(app_state: &mut AppState, root_dir: &Path) {
         app_state.ui_mut().set_show_messages_on_start(true);
     }
     refresh_commands(app_state.scripting().command_list(), app_state.script());
+    apply_late_settings(app_state);
     refresh_lsp_languages(app_state);
     refresh_completer_roots(app_state);
 

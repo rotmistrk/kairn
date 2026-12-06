@@ -8,17 +8,16 @@ pub(crate) mod ops;
 use txv_core::message::Message;
 use txv_core::prelude::*;
 
+use crate::commands::CM_SAVE_REQUEST;
 use crate::structured::NodeKind;
-use crate::views::save_report::save_report;
 
 use super::{ColFocus, EditTarget, StructuredView};
 
-/// Handle CM_SAVE (`:w`) for the structured view.
+/// Handle CM_SAVE (`:w`) for the structured view: ask the app to save
+/// (pre-save hooks, the write, file-save; `handler_save`).
 pub fn handle_save_command(view: &mut StructuredView) -> HandleResult {
-    let result = view.save();
-    let msg = save_report("struct", &view.path, &result);
     view.group
-        .put_command(txv_widgets::CM_STATUS_MESSAGE, Some(Box::new(msg)));
+        .put_command(CM_SAVE_REQUEST, Some(Box::new(view.path.clone())));
     HandleResult::Consumed
 }
 

@@ -13,6 +13,7 @@ pub mod build;
 mod delegate;
 mod delegate_accessors;
 mod delegate_diff;
+mod delegate_hooks;
 mod delegate_keys;
 pub mod diff_model;
 pub mod diff_opts;
@@ -39,6 +40,7 @@ mod md_tables_ctx;
 pub mod methods;
 pub mod methods_diff;
 pub mod sbs_model;
+mod typed_key;
 
 pub use delegate::KairnDelegate;
 pub use methods::EditorViewExt;

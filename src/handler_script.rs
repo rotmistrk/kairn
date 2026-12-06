@@ -12,13 +12,14 @@ use crate::commands::*;
 use crate::desktop::SlotId;
 use crate::handler::downcast_desktop;
 use crate::handler_open::handle_edit_file;
+use crate::handler_save::request_save_focused;
 use crate::handler_script_dispatch::dispatch_extended;
 use crate::handler_script_edit::{
     handle_clear_highlight, handle_delete_line, handle_editor_set, handle_replace_selection, handle_replace_word,
     handle_search,
 };
 use crate::handler_script_util::fire_hooks_for_event;
-use crate::scripting::hooks::HookEvent;
+use crate::handler_undo::{cmd_redo, cmd_undo};
 use crate::scripting::ScriptCommand;
 use crate::views::editor::{EditorView, EditorViewExt};
 
@@ -35,15 +36,9 @@ pub fn handle_script_command(ctx: &mut CommandContext, state: &mut AppState) {
         CM_EDITOR_REPLACE_SELECTION => handle_replace_selection(ctx, state),
         CM_EDITOR_DELETE_LINE => handle_delete_line(ctx, state),
         CM_EDITOR_REPLACE_WORD => handle_replace_word(ctx, state),
-        CM_CHAR_INSERTED => {
-            if let Some(ch) = ctx.data().as_ref().and_then(|d| d.downcast_ref::<char>()) {
-                let ch_str = ch.to_string();
-                fire_hooks_for_event(state, &HookEvent::CharInserted, &ch_str, ctx);
-            }
-        }
-        CM_WORD_COMPLETED => {
-            if let Some(word) = ctx.data().as_ref().and_then(|d| d.downcast_ref::<String>()).cloned() {
-                fire_hooks_for_event(state, &HookEvent::WordCompleted, &word, ctx);
+        CM_HOOK_EVENT => {
+            if let Some(fire) = ctx.data().as_ref().and_then(|d| d.downcast_ref::<HookFire>()).cloned() {
+                fire_hooks_for_event(state, fire.event(), fire.text(), ctx);
             }
         }
         CM_EDITOR_SEARCH => {
@@ -71,7 +66,8 @@ fn dispatch_one(cmd: ScriptCommand, ctx: &mut CommandContext, state: &mut AppSta
         ScriptCommand::Close => ctx.sink().push_command(CM_TAB_CLOSE, None),
         ScriptCommand::Goto { line, col } => dispatch_goto(ctx, line, col),
         ScriptCommand::Insert { text } => ctx.sink().push_command(CM_CLIPBOARD_PASTE, Some(Box::new(text))),
-        ScriptCommand::Undo | ScriptCommand::Redo => {}
+        ScriptCommand::Undo => cmd_undo(ctx, state, ""),
+        ScriptCommand::Redo => cmd_redo(ctx, state, ""),
         ScriptCommand::ShowMessage { level, origin, text } => dispatch_show_message(ctx, &level, &origin, &text),
         ScriptCommand::StatusFlash { text } => dispatch_status_flash(ctx, text),
         ScriptCommand::FocusSlot { slot } => dispatch_focus_slot(ctx, &slot),
@@ -180,26 +176,10 @@ fn dispatch_open_file(ctx: &mut CommandContext, state: &mut AppState, path: &str
     }
 }
 
-fn dispatch_save(ctx: &mut CommandContext, state: &mut AppState) {
-    fire_hooks_for_event(state, &HookEvent::PreSave, "", ctx);
-    let sink = ctx.sink().clone();
-    if let Some(desktop) = downcast_desktop(ctx.desktop_mut()) {
-        let slot = desktop.focused_panel();
-        let editor = desktop
-            .panel_mut(slot)
-            .and_then(|p| p.active_view_mut())
-            .and_then(|v| v.as_any_mut())
-            .and_then(|a| a.downcast_mut::<EditorView>());
-        if let Some(editor) = editor {
-            if let Err(e) = editor.save() {
-                let msg = Message::error("editor", e);
-                sink.push_command(CM_STATUS_MESSAGE, Some(Box::new(msg)));
-            }
-        }
-    }
-    sink.push_command(CM_SAVE, None);
-    sink.push_broadcast(CM_FS_CHANGED, None);
-    fire_hooks_for_event(state, &HookEvent::FileSave, "", ctx);
+/// Tcl `editor save`: the pre-save hooks, the write and the file-save
+/// hooks (handler_save).
+fn dispatch_save(ctx: &mut CommandContext, _state: &mut AppState) {
+    request_save_focused(ctx);
 }
 
 fn dispatch_goto(ctx: &mut CommandContext, line: u32, col: u32) {

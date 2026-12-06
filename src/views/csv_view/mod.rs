@@ -20,11 +20,10 @@ use txv_core::clipboard_ring::ClipboardHandle;
 use txv_core::keymap::KeyBound;
 use txv_core::prelude::*;
 
-use crate::commands::CM_SAVE;
+use crate::commands::{CM_SAVE, CM_SAVE_REQUEST};
 use crate::csv_parse::{self, ColType, CsvData, CsvPrelude};
 use crate::keymap::{ClassKeys, SharedBindings};
 use crate::undo_stack::UndoStack;
-use crate::views::save_report::save_report;
 use undo::CsvSnapshot;
 
 /// Tabular view for CSV/TSV files.
@@ -153,13 +152,11 @@ impl CsvView {
         Ok(())
     }
 
-    /// `:w`: write the file and report it in the status bar.
+    /// `:w`: ask the app to save (pre-save hooks, the write, file-save;
+    /// `handler_save`).
     fn handle_save(&mut self) -> HandleResult {
-        let result = self.save();
-        let msg = save_report("csv", &self.path, &result);
         self.group
-            .put_command(txv_widgets::CM_STATUS_MESSAGE, Some(Box::new(msg)));
-        self.group.mark_dirty();
+            .put_command(CM_SAVE_REQUEST, Some(Box::new(self.path.clone())));
         HandleResult::Consumed
     }
 

@@ -5,21 +5,21 @@ use crate::scripting::hooks::HookEvent;
 /// What an event is, and what its `-filter` is matched against.
 fn describe(event: &HookEvent) -> &'static str {
     match event {
-        HookEvent::PreSave => "Before a file is saved (filter: none)",
-        HookEvent::FileSave => "After a file is saved (filter: none)",
-        HookEvent::CharInserted => "After a character is typed (filter: the char)",
-        HookEvent::WordCompleted => "After a word is typed (filter: the word)",
-        HookEvent::LspStart => "When an LSP server starts (filter: language)",
-        HookEvent::FileOpen
-        | HookEvent::FileClose
-        | HookEvent::BuildDone
-        | HookEvent::TabSwitched
-        | HookEvent::Startup
-        | HookEvent::CharDeleted
-        | HookEvent::Idle
-        | HookEvent::Paste
-        | HookEvent::ModeChanged
-        | HookEvent::SelectionChanged => "Accepted, but not fired yet",
+        HookEvent::PreSave => "Before a file is saved; its edits are saved (filter: path)",
+        HookEvent::FileSave => "After a file is saved (filter: path)",
+        HookEvent::FileOpen => "A file was opened in a tab (filter: path)",
+        HookEvent::FileClose => "A file's tab was closed (filter: path)",
+        HookEvent::BuildDone => "A build or test ended (filter: ok, failed, stopped)",
+        HookEvent::TabSwitched => "The focused tab changed (filter: its path, else title)",
+        HookEvent::Startup => "Once, when kairn is up (filter: none)",
+        HookEvent::CharInserted => "A character was typed (filter: the char)",
+        HookEvent::CharDeleted => "A character was deleted (filter: the char)",
+        HookEvent::WordCompleted => "A word was typed, then a non-word char (filter: the word)",
+        HookEvent::Idle => "No key for -filter ms (default 1000); once per pause",
+        HookEvent::Paste => "Text was pasted (filter: the text)",
+        HookEvent::ModeChanged => "The editor mode changed (filter: insert, normal, visual, ...)",
+        HookEvent::SelectionChanged => "The selection changed (filter: visual, ...; \"\" when gone)",
+        HookEvent::LspStart => "An LSP server starts (filter: language)",
     }
 }
 
@@ -40,8 +40,9 @@ pub(crate) fn help_hooks() -> String {
 }
 
 const MORE: &str = "
-  A filter is a glob (* and ?) matched against the event's text. Events
-  with no filter text (pre-save, file-save) match only the filter *.
+  A filter is a glob (* and ?) matched against the event's text: a path
+  filter is a whole path, so use */name.rs or *.rs. A hook that fails is
+  reported in the messages.
 
 ─── Filter Examples ──────────────────────────────
   hook add char-inserted -filter {(} { editor insert {)} }
@@ -51,7 +52,9 @@ const MORE: &str = "
   hook add lsp-start -filter {rust} {
     lsp env rust CARGO_TARGET_DIR /tmp/target
   }
-  hook add file-save { build run }
+  hook add file-save -filter {*.rs} { build run }
+  hook add build-done -filter {failed} { view status {build failed} }
+  hook add idle -filter 5000 { editor save-all }
 
 ─── Management ─────────────────────────────────
   hook add <event> <body>       Register hook

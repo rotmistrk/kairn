@@ -72,7 +72,8 @@
 | One tab per file (no duplicates) | ✅ | Tabs are the record of open files (`open_files.rs`); canonical paths |
 | Wide char rendering | ✅ | visual_positions in txv-core |
 | Tab completion (:e, M-x) | ✅ | File paths + commands |
-| AppSettings + EditorSettings | ✅ | 3-tier (global/defaults/instance) |
+| AppSettings + EditorSettings | ✅ | 3-tier (global/defaults/instance); every config file can set them (project `.kairn/init.tcl` overrides) |
+| Hook events | ✅ | All 15 events fire (`:help hooks`); pre-save edits are saved; path filter text for file events |
 | Config file loading | ✅ | ~/.config/kairn/init.tcl (v-015 Phase 1) |
 | Statusbar customization | ✅ | `statusbar show/hide/paging/verbosity` (task 019 phase 4) |
 | Git status in tree | ✅ | Colors + filter modes |

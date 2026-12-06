@@ -2,6 +2,9 @@
 
 use super::hooks::{CompiledFilter, Hook, HookEvent};
 
+/// How long no key is pressed before an idle hook without `-filter` runs.
+pub const DEFAULT_IDLE_MS: u64 = 1000;
+
 /// Registry of all hooks, fired in declaration order.
 #[derive(Default)]
 pub struct HookRegistry {
@@ -44,6 +47,23 @@ impl HookRegistry {
             .iter()
             .filter(|h| event.is_none() || event == Some(&h.event))
             .map(|h| format!("{}: {}", h.event.as_str(), h.body))
+            .collect()
+    }
+
+    /// The idle hooks: (index, idle milliseconds before it runs, body). A
+    /// hook without `-filter` runs after `DEFAULT_IDLE_MS`.
+    pub fn idle_hooks(&self) -> Vec<(usize, u64, String)> {
+        self.hooks
+            .iter()
+            .enumerate()
+            .filter(|(_, h)| h.event == HookEvent::Idle)
+            .map(|(i, h)| {
+                let ms = match h.filter {
+                    Some(CompiledFilter::Millis(ms)) => ms,
+                    _ => DEFAULT_IDLE_MS,
+                };
+                (i, ms, h.body.clone())
+            })
             .collect()
     }
 

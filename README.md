@@ -226,8 +226,9 @@ Config is Tcl. Loaded in order, in one interpreter (later overrides earlier):
 .kairn/plugins/*/init.tcl    Project plugins (replace a home plugin of the same name)
 ```
 
-Settings (`set name value`) are read from `~/.config/kairn/init.tcl` only;
-a `set` in a later file does not change a setting. Plugins reload when
+Every file can hold settings (`set name value`), procs, hooks and key
+bindings; a later one overrides an earlier one, so a project's
+`.kairn/init.tcl` can change a setting for itself. Plugins reload when
 their `init.tcl` changes.
 
 Example (`~/.config/kairn/init.tcl`):
@@ -253,6 +254,7 @@ Any M-x command that isn't a built-in is evaluated as Tcl. Available namespaces:
 | `view` | focus, message, status, theme, zoom, toggle-tree, toggle-tools, layout |
 | `build` | run, test, test-file, test-at-cursor, next-error, prev-error |
 | `lsp` | hover, definition, references, rename, format, start, restart, stop, timeout, args, env |
+| `lsp-server` / `lsp-disable` | `lsp-server <lang> <cmd ...>` sets a language's server; `lsp-disable <lang>` turns it off |
 | `git` | stage, unstage, commit, blame, noblame, untrack, log, diff, base |
 | `grep` | `grep ?-i? ?-w? ?-F? <pattern>`: search every workspace root |
 | `todo` | add, remove, complete, toggle-important, edit, swap, promote, demote, list |

@@ -25,6 +25,7 @@ use crate::settings::AppSettings;
 use crate::app_state::AppState;
 use crate::build_state::BuildState;
 use crate::handler_context::open_tty_for_title;
+use crate::hook_watch::HookWatch;
 use crate::kiro_registry::KiroTabRegistry;
 use crate::table_autosave::TableAutosave;
 use crate::ui_chrome::UiChrome;
@@ -125,6 +126,7 @@ impl AppState {
             diff_base: HashMap::new(),
             rename_watcher: None,
             table_autosave: TableAutosave::default(),
+            hook_watch: HookWatch::default(),
         }
     }
 

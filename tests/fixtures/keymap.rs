@@ -32,3 +32,19 @@ pub fn ring_has(h: &TestHarness, parts: &[&str]) -> bool {
 pub fn status_row(h: &TestHarness, height: u16) -> String {
     h.row(height - 1)
 }
+
+/// How many times a message containing `part` was posted (the ring folds
+/// a repeated message into one entry with a count).
+pub fn ring_count(h: &TestHarness, part: &str) -> u32 {
+    h.state
+        .messages()
+        .lock()
+        .map(|r| {
+            r.entries()
+                .iter()
+                .filter(|m| m.text().contains(part))
+                .map(|m| m.count())
+                .sum()
+        })
+        .unwrap_or(0)
+}

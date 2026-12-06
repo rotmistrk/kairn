@@ -54,6 +54,7 @@ impl KairnDelegate {
             md_tables,
             bindings,
             keys_published: false,
+            typed: None,
         }
     }
 

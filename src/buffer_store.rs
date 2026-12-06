@@ -10,6 +10,13 @@ pub use crate::command_store::CommandStore;
 pub trait BufferStore: Send {
     /// Persist the current content. Returns error message on failure.
     fn save(&mut self, content: &str) -> Result<(), String>;
+
+    /// True when the content is a file of its own (its tab saves through
+    /// the app, with the save hooks); false for content kept elsewhere
+    /// (a todo note).
+    fn is_file(&self) -> bool {
+        false
+    }
 }
 
 /// Persists content to a file on disk.
@@ -30,6 +37,10 @@ impl FileStore {
 impl BufferStore for FileStore {
     fn save(&mut self, content: &str) -> Result<(), String> {
         write_atomic(&self.path, content).map_err(|e| e.to_string())
+    }
+
+    fn is_file(&self) -> bool {
+        true
     }
 }
 

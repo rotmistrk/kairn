@@ -11,10 +11,15 @@ pub(crate) fn help_tcl() -> String {
 
 const INTRO: &str = "\
 ─── Tcl Scripting ──────────────────────────────
-  Any M-x input that is not an M-x command is evaluated as Tcl.
-  Config files (loaded in this order, errors are reported and skipped):
-    ~/.config/kairn/init.tcl      settings (doc/example-init.tcl)
-    ~/.kairn/config.tcl           commands, hooks, key bindings
+  Any M-x input that is not an M-x command is evaluated as Tcl. The
+  interpreter (rusticle) has Tcl's core but not yet eval, uplevel,
+  upvar, global, regexp, file, clock, exec (use system exec), ...;
+  doc/tcl-reference.md lists them.
+  Config files (loaded in this order, errors are reported and skipped;
+  settings, commands, hooks and key bindings work in each, a later one
+  overriding an earlier one):
+    ~/.config/kairn/init.tcl      yours (settings: doc/example-init.tcl)
+    ~/.kairn/config.tcl           yours too
     .kairn/init.tcl               the project's
     ~/.kairn/plugins/*/init.tcl, .kairn/plugins/*/init.tcl
                                   plugins, by name; reloaded on change
@@ -37,7 +42,7 @@ const NAMESPACES: &str = "\
 
   lsp      hover definition references rename format start restart
            stop timeout args env
-  lsp-server <lang> <cmd ...>, lsp-disable <lang>   (init.tcl only)
+  lsp-server <lang> <cmd ...>, lsp-disable <lang>   (config files)
 
   git      stage unstage untrack commit blame noblame log diff base
 

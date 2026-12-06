@@ -12,7 +12,7 @@ use txv_core::message::Message;
 use txv_core::prelude::*;
 use txv_widgets::CM_STATUS_MESSAGE;
 
-use crate::keymap::{ClassKeys, KeyDispatch, SharedBindings, GLOBAL};
+use crate::keymap::{ClassKeys, KeyContext, KeyDispatch, SharedBindings, GLOBAL};
 
 /// The dispatcher of the `global` bindings.
 pub struct GlobalKeysView {
@@ -79,6 +79,9 @@ impl View for GlobalKeysView {
     fn draw(&mut self) {}
 
     fn handle(&mut self, event: &Event) -> HandleResult {
+        if let Event::Key(_) = event {
+            self.keys.bindings().context_mut(KeyContext::touch_key);
+        }
         match event {
             Event::Key(key) if self.view_claims(*key) => HandleResult::Ignored,
             Event::Key(key) => self.dispatch_key(*key),

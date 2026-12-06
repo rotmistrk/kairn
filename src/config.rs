@@ -29,7 +29,6 @@ pub fn load_config_into(engine: &mut ScriptEngine, path: &Path) -> (AppSettings,
     if !path.exists() {
         return (AppSettings::default(), Vec::new());
     }
-    crate::lsp::config_commands::register_lsp_commands(engine.interpreter_mut());
     let errors = engine.load_file_reporting(path);
     (extract_settings(engine.interpreter()), errors)
 }
@@ -58,7 +57,7 @@ fn config_file_path() -> Option<std::path::PathBuf> {
 }
 
 /// Read Tcl variables set by the script and map them to AppSettings.
-fn extract_settings(interp: &Interpreter) -> AppSettings {
+pub(crate) fn extract_settings(interp: &Interpreter) -> AppSettings {
     let mut settings = AppSettings::default();
     extract_editor_settings(interp, &mut settings);
     extract_app_settings(interp, &mut settings);

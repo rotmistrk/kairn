@@ -7,6 +7,7 @@ mod content_changed;
 mod context;
 mod data;
 mod diff_split_request;
+mod hook_fire;
 mod open_file_request;
 mod roots_changed_data;
 mod split_request;
@@ -18,6 +19,7 @@ pub use content_changed::ContentChanged;
 pub use context::ViewContext;
 pub use data::ConfirmContext;
 pub use diff_split_request::DiffSplitRequest;
+pub use hook_fire::HookFire;
 pub use open_file_request::OpenFileRequest;
 pub use roots_changed_data::RootsChangedData;
 pub use split_request::SplitRequest;
@@ -118,9 +120,14 @@ pub const CM_EDITOR_CLEAR_HIGHLIGHT: CommandId = CM_APP_BASE + 134;
 pub const CM_EDITOR_SET: CommandId = CM_APP_BASE + 135;
 pub const CM_DIFF_REVERT: CommandId = CM_APP_BASE + 136;
 
-// Hook triggers from editor
-pub const CM_CHAR_INSERTED: CommandId = CM_APP_BASE + 140;
-pub const CM_WORD_COMPLETED: CommandId = CM_APP_BASE + 141;
+// Hook events (data: `HookFire`): a view or the watcher saw an event that
+// `hook add` scripts may run on.
+pub const CM_HOOK_EVENT: CommandId = CM_APP_BASE + 140;
+// Saving a document (data: PathBuf): `:w`, M-x save, Tcl `editor save`
+// ask (CM_SAVE_REQUEST); the handler runs the pre-save hooks, then writes
+// it (CM_SAVE_FILE, queued after the hooks' edits) and runs file-save.
+pub const CM_SAVE_REQUEST: CommandId = CM_APP_BASE + 141;
+pub const CM_SAVE_FILE: CommandId = CM_APP_BASE + 197;
 
 // Todo operations
 pub const CM_TODO_NOTE_OPEN: CommandId = CM_APP_BASE + 150;
@@ -168,8 +175,6 @@ pub const CM_DIFF_EXIT: CommandId = CM_APP_BASE + 194;
 pub const CM_DIFF_OPEN_VIEW: CommandId = CM_APP_BASE + 195;
 /// Turn scroll mode on or off in the focused terminal tab (`keys.scroll`).
 pub const CM_TERMINAL_SCROLL: CommandId = CM_APP_BASE + 196;
-// CM_APP_BASE + 197 was the key sequence hint (now the status bar reads
-// the key context); left free.
 /// Run a Tcl script (a `keymap bind -tcl` target) — data: `String`.
 pub const CM_EVAL_TCL: CommandId = CM_APP_BASE + 198;
 /// Open the file finder (Ctrl-P).

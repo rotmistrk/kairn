@@ -41,10 +41,17 @@ fn check(doc: &str) {
     let text = fs::read_to_string(doc).unwrap_or_else(|e| panic!("{doc}: {e}"));
     let blocks = tcl_blocks(&text);
     assert!(blocks.len() >= 3, "{doc} has Tcl examples");
+    let proc_re = regex::Regex::new(r"proc ([A-Za-z][\w-]*) \{\}").unwrap_or_else(|e| panic!("{e}"));
     for block in blocks {
         let mut engine = engine();
         if let Err(e) = engine.eval(&block) {
             panic!("{doc}: example fails: {e}\n{block}");
+        }
+        // A proc an example defines runs too (kairn calls build-command, ...).
+        for name in proc_re.captures_iter(&block).filter_map(|c| c.get(1)) {
+            if let Err(e) = engine.eval(name.as_str()) {
+                panic!("{doc}: proc {} fails when run: {e}\n{block}", name.as_str());
+            }
         }
     }
 }

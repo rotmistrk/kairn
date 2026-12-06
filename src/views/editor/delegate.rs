@@ -16,9 +16,11 @@ use crate::completer::AppCompleter;
 use crate::gutter_signs::GutterSign;
 use crate::lsp::diagnostics::Diagnostic;
 use crate::lsp::requests::CompletionItem;
+use crate::scripting::hooks::HookEvent;
 use crate::settings::EditorSettings;
 
 use super::delegate_diff::{diag_marker_style, diag_underline_style};
+use super::typed_key::TypedKey;
 
 /// Kairn's delegate: holds IDE state, provides draw info and event hooks.
 pub struct KairnDelegate {
@@ -63,6 +65,8 @@ pub struct KairnDelegate {
     pub(crate) bindings: crate::keymap::SharedBindings,
     /// This editor's classes are in the key context (it has the focus).
     pub(crate) keys_published: bool,
+    /// The character the last key types or deletes (hook events).
+    pub(crate) typed: Option<TypedKey>,
 }
 
 impl EditorViewDelegate for KairnDelegate {
@@ -161,7 +165,8 @@ impl EditorViewDelegate for KairnDelegate {
         self.handle_command_event(id, data, editor)
     }
 
-    fn on_paste(&mut self, _text: &str, _editor: &mut Editor) -> HandleResult {
+    fn on_paste(&mut self, text: &str, _editor: &mut Editor) -> HandleResult {
+        self.hook(HookEvent::Paste, text);
         // Let the default EditorView::handle_paste handle this properly.
         // It handles insert mode (char-by-char with newlines) and normal mode
         // (yank + paste) correctly. Kairn just needs to mark dirty.
@@ -172,6 +177,7 @@ impl EditorViewDelegate for KairnDelegate {
     }
 
     fn on_key_pre(&mut self, key: &KeyEvent, editor: &mut Editor) -> Option<HandleResult> {
+        self.typed = TypedKey::of(key, editor);
         // Secret: M-b (or ∫ on macOS) cycles fancy alphabet display
         if (key.code() == KeyCode::Char('b') && key.modifiers().alt()) || key.code() == KeyCode::Char('∫') {
             self.fancy_alpha = self.fancy_alpha.next();
@@ -197,6 +203,7 @@ impl EditorViewDelegate for KairnDelegate {
 
     fn on_action_post(&mut self, action: &EditorAction, editor: &Editor) {
         self.handle_action_post(action, editor);
+        self.typing_hooks(action, editor);
     }
 
     fn on_cursor_moved(&mut self, editor: &Editor) {
@@ -204,11 +211,12 @@ impl EditorViewDelegate for KairnDelegate {
         use txv_widgets::CursorPos;
         let pos = CursorPos::new((editor.cursor_line() + 1) as u32, (editor.cursor_col() + 1) as u32);
         self.emit(CM_CURSOR_MOVED, Some(Box::new(pos)));
+        self.cursor_hooks(editor);
     }
 
     fn on_mode_changed(
         &mut self,
-        _old: txv_edit::editor::keymap::EditorMode,
+        old: txv_edit::editor::keymap::EditorMode,
         new: txv_edit::editor::keymap::EditorMode,
         _editor: &Editor,
     ) {
@@ -216,6 +224,7 @@ impl EditorViewDelegate for KairnDelegate {
         use crate::status_items::mode_indicator;
         self.emit(CM_MODE_CHANGED, Some(Box::new(mode_indicator(new).to_string())));
         self.mode_key_classes(new);
+        self.mode_hooks(old, new);
     }
 
     fn on_focus(&mut self, editor: &Editor) {

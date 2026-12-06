@@ -1,6 +1,8 @@
 //! `KeyContext` — what the key dispatcher is doing now: which view classes
 //! are active (innermost last) and which sequence is half typed.
 
+use std::time::Instant;
+
 use txv_core::prelude::KeyEvent;
 
 /// The dispatcher's state, read by the status bar.
@@ -13,9 +15,20 @@ pub struct KeyContext {
     pending: Option<(String, Vec<KeyEvent>)>,
     /// Page of an opened menu that the status bar shows (paging).
     page: usize,
+    /// When the last key was pressed (idle hooks); None: none yet.
+    last_key: Option<Instant>,
 }
 
 impl KeyContext {
+    /// A key was pressed now.
+    pub fn touch_key(&mut self) {
+        self.last_key = Some(Instant::now());
+    }
+
+    pub fn last_key(&self) -> Option<Instant> {
+        self.last_key
+    }
+
     pub fn view_classes(&self) -> &[String] {
         &self.view_classes
     }

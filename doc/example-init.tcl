@@ -1,11 +1,12 @@
 # kairn configuration — ~/.config/kairn/init.tcl
 # Tcl syntax. Only set what you want to change; defaults apply for the rest.
 #
-# The settings (`set name value`) are read from this file only, after it
-# runs. The files that run later share its interpreter — ~/.kairn/config.tcl,
-# the project's .kairn/init.tcl, then the plugins (~/.kairn/plugins/*/init.tcl
-# and .kairn/plugins/*/init.tcl, by name) — so their procs, hooks, key
-# bindings and status bar entries count, but a `set` there does not.
+# Every config file can hold all of it: settings, procs, hooks, key
+# bindings, status bar entries. They run in this order in one interpreter,
+# a later one overriding an earlier one: this file, ~/.kairn/config.tcl,
+# the project's .kairn/init.tcl (a project can set `editor.tabstop` for
+# itself), then the plugins (~/.kairn/plugins/*/init.tcl and
+# .kairn/plugins/*/init.tcl, by name). Settings are read when all have run.
 # Every setting kairn reads is listed here (tests/doc_completeness.rs).
 
 # ─── Theme ───────────────────────────────────────────────────────────────────
@@ -306,24 +307,37 @@ set keys.subpanel_shrink "Ctrl-Alt--"
 # }
 
 # ─── Hooks ───────────────────────────────────────────────────────────────────
-# Hook events (filter = the text a -filter glob is matched against):
-#   pre-save           Before a file is saved (no filter text: only * matches)
-#   file-save          After a file is saved (no filter text: only * matches)
-#   char-inserted      After a character is typed (filter = the char)
-#   word-completed     When a word boundary is reached (filter = the word)
-#   lsp-start          When an LSP server starts (filter = language)
-# Accepted by `hook add` but not fired yet: file-open, file-close,
-#   build-done, tab-switched, startup, char-deleted, idle, paste,
-#   mode-changed, selection-changed.
+# Hook events (filter = the text a -filter glob is matched against; a path
+# filter is a whole path: "*.rs", "*/main.rs"):
+#   pre-save           Before a file is saved; its edits are saved (filter = path)
+#   file-save          After a file is saved (filter = path)
+#   file-open          A file was opened in a tab (filter = path)
+#   file-close         A file's tab was closed (filter = path)
+#   tab-switched       The focused tab changed (filter = its path, else title)
+#   build-done         A build or test ended (filter = ok, failed, stopped)
+#   startup            Once, when kairn is up
+#   char-inserted      A character was typed (filter = the char)
+#   char-deleted       A character was deleted (filter = the char)
+#   word-completed     A word was finished (filter = the word)
+#   idle               No key for N ms, once per pause (-filter N; default 1000)
+#   paste              Text was pasted (filter = the text)
+#   mode-changed       The editor mode changed (filter = normal, insert, visual, ...)
+#   selection-changed  The selection changed (filter = visual, ...; "" when gone)
+#   lsp-start          An LSP server starts (filter = language)
 #
 # Syntax: hook add <event> ?-filter <pattern>? { body }
 #
 # Examples:
-# hook add file-save { build run }
-# hook add pre-save { view status "saving [editor current-file]" }
+# hook add file-save -filter "*.rs" { build run }
+# hook add file-open -filter "*.rs" { lsp start rust }
+# hook add build-done -filter failed { view status "build failed" }
+# hook add startup { view status "Welcome!" }
+# hook add tab-switched { view status [editor current-file] }
 # hook add char-inserted -filter "(" { editor insert ")" }
 # hook add char-inserted -filter "{" { editor insert "}" }
-# hook add word-completed -filter "todo" { editor replace-word "// TODO(user): " }
+# hook add word-completed -filter "todo" { editor replace-word "// TODO(user):" }
+# hook add idle -filter 5000 { editor save-all }
+# hook add mode-changed -filter insert { view status "-- INSERT --" }
 
 # ─── Key Bindings: scripts ───────────────────────────────────────────────────
 # Quote the current selection (C-c then q):
