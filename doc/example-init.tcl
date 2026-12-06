@@ -198,12 +198,15 @@ set keys.subpanel_shrink "Ctrl-Alt--"
 # keymap bind editor.normal Q delete-line
 #
 # What the status bar shows of the keys (doc/tcl-reference.md, statusbar):
-#   statusbar show <command|prefix-id> ?-priority N? ?-label TEXT? ?-solo?
+#   statusbar show <command|prefix-id> ?-priority N? ?-label TEXT? ?-short TEXT? ?-solo?
+#   statusbar verbosity auto|expanded|compact|abbr   (default: auto)
 #   statusbar hide <name>, statusbar list, statusbar clear
 #   statusbar paging ?-key KEY? ?-every 2s? | off   (default: -every 2s)
 # keymap prefix global C-w -id win -label {~%k~:Win} -priority 8
 # statusbar show close-other -solo
 # statusbar paging -key C-n
+# keymap bind global F9 build -label {~%k~:Build} -short {~%k~:B}
+# statusbar show build
 
 # ─── Colors ──────────────────────────────────────────────────────────────────
 # Colors use ANSI 256 numbers (0-255) or "reset" for terminal default.

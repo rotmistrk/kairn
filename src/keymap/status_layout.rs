@@ -5,13 +5,16 @@ use std::time::Duration;
 use txv_core::prelude::KeyEvent;
 
 use super::status_entry::StatusEntry;
+use super::verbosity::Verbosity;
 
-/// The entries (`statusbar show`) and how an opened menu pages.
+/// The entries (`statusbar show`), how the labels shorten and how an
+/// opened menu pages.
 #[derive(Clone, Debug, Default)]
 pub struct StatusLayout {
     entries: Vec<StatusEntry>,
     paging_key: Option<KeyEvent>,
     paging_every: Option<Duration>,
+    verbosity: Verbosity,
 }
 
 impl StatusLayout {
@@ -57,5 +60,14 @@ impl StatusLayout {
     pub fn set_paging(&mut self, key: Option<KeyEvent>, every: Option<Duration>) {
         self.paging_key = key;
         self.paging_every = every;
+    }
+
+    /// `statusbar verbosity`.
+    pub fn verbosity(&self) -> Verbosity {
+        self.verbosity
+    }
+
+    pub fn set_verbosity(&mut self, verbosity: Verbosity) {
+        self.verbosity = verbosity;
     }
 }

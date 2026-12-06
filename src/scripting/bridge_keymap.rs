@@ -3,7 +3,7 @@
 //! ```tcl
 //! keymap bind ?-tcl? <class> <keys> <action|command|script>
 //! keymap unbind <class> <keys>
-//! keymap prefix <class> <keys> ?-id ID? ?-label TEXT? ?-priority N?
+//! keymap prefix <class> <keys> ?-id ID? ?-label TEXT? ?-short TEXT? ?-priority N?
 //! keymap list <class>        ;# {keys target} ...
 //! keymap actions <class>     ;# {name help} ...
 //! keymap classes
@@ -38,7 +38,8 @@ pub fn register(interp: &mut Interpreter, bindings: SharedBindings) {
     });
 }
 
-const BIND_USAGE: &str = "usage: keymap bind ?-tcl? <class> <keys> <action|command|script> ?-label TEXT? \
+const BIND_USAGE: &str =
+    "usage: keymap bind ?-tcl? <class> <keys> <action|command|script> ?-label TEXT? ?-short TEXT? \
                           (e.g. keymap bind global F9 build -label {~%k~:Build})";
 
 fn bind(interp: &mut Interpreter, bindings: &SharedBindings, args: &[String]) -> Result<TclValue, TclError> {
@@ -46,7 +47,7 @@ fn bind(interp: &mut Interpreter, bindings: &SharedBindings, args: &[String]) ->
         Some((flag, rest)) if flag == "-tcl" => (true, rest),
         _ => (false, args),
     };
-    let Ok((pos, options)) = split_options("keymap bind", args, 3, &["-label"]) else {
+    let Ok((pos, options)) = split_options("keymap bind", args, 3, &["-label", "-short"]) else {
         return Err(TclError::new(format!("keymap bind: {BIND_USAGE}")));
     };
     let [class, keys, text] = pos else {
@@ -55,6 +56,10 @@ fn bind(interp: &mut Interpreter, bindings: &SharedBindings, args: &[String]) ->
     let spec = BindSpec::new(class, keys, text);
     let spec = match option(&options, "-label") {
         Some(label) => spec.with_label(label),
+        None => spec,
+    };
+    let spec = match option(&options, "-short") {
+        Some(short) => spec.with_short(short),
         None => spec,
     };
     let spec = if prefer_tcl {
@@ -102,8 +107,11 @@ fn list(bindings: &SharedBindings, args: &[String]) -> Result<TclValue, TclError
         let entry = reg.class(class)?;
         let rows = entry.table().entries().map(|(seq, target)| {
             let mut row = vec![TclValue::Str(seq.to_string()), TclValue::Str(target.to_string())];
-            if let Some(label) = entry.label(seq) {
-                row.push(TclValue::Str(label.to_string()));
+            if let Some(labels) = entry.labels_of(seq) {
+                row.push(TclValue::Str(labels.long().unwrap_or_default().to_string()));
+                if let Some(short) = labels.short() {
+                    row.push(TclValue::Str(short.to_string()));
+                }
             }
             TclValue::List(row)
         });

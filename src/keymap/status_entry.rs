@@ -1,16 +1,19 @@
 //! One `statusbar show` entry: a command (or prefix id) the status bar shows.
 
+use super::labels::Labels;
+
 /// The default priority of a shown command.
 pub const DEFAULT_ENTRY_PRIORITY: i32 = 5;
 
-/// `statusbar show <command|prefix-id> -priority N -label TEXT -solo`.
+/// `statusbar show <command|prefix-id> -priority N -label TEXT -short TEXT
+/// -solo`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct StatusEntry {
     name: String,
     /// None: the default (a prefix's own priority, else
     /// `DEFAULT_ENTRY_PRIORITY`).
     priority: Option<i32>,
-    label: Option<String>,
+    labels: Labels,
     solo: bool,
 }
 
@@ -19,7 +22,7 @@ impl StatusEntry {
         Self {
             name: name.to_string(),
             priority: None,
-            label: None,
+            labels: Labels::default(),
             solo: false,
         }
     }
@@ -32,7 +35,17 @@ impl StatusEntry {
     }
 
     pub fn with_label(self, label: Option<String>) -> Self {
-        Self { label, ..self }
+        Self {
+            labels: self.labels.with_long(label),
+            ..self
+        }
+    }
+
+    pub fn with_short(self, short: Option<String>) -> Self {
+        Self {
+            labels: self.labels.with_short(short),
+            ..self
+        }
     }
 
     /// Keep it on its own: not folded into its prefix.
@@ -50,8 +63,14 @@ impl StatusEntry {
         self.priority
     }
 
+    /// The long label (`-label`).
     pub fn label(&self) -> Option<&str> {
-        self.label.as_deref()
+        self.labels.long()
+    }
+
+    /// The labels given (`-label`, `-short`).
+    pub fn labels(&self) -> &Labels {
+        &self.labels
     }
 
     pub fn is_solo(&self) -> bool {

@@ -131,6 +131,26 @@ impl TestHarness {
     }
 }
 
+/// True when a dropdown menu is on `screen`: its frame's closing edge
+/// carries the "shown/total" count (`└─2/2─┘`, or `┌─2/2─┐` when it opens
+/// upwards). Its entries are numbered with subscripts (`₁`), so plain
+/// text like "1:" says nothing about it (the status bar has "F1:Help").
+pub fn dropdown_shown(screen: &str) -> bool {
+    screen.lines().any(|line| {
+        let edge = (line.contains('└') && line.contains('┘')) || (line.contains('┌') && line.contains('┐'));
+        edge && line.split(['─', '┘', '┐']).any(is_count)
+    })
+}
+
+/// "2/3": two numbers around a slash.
+fn is_count(part: &str) -> bool {
+    let Some((shown, total)) = part.split_once('/') else {
+        return false;
+    };
+    let digits = |s: &str| !s.is_empty() && s.chars().all(|c| c.is_ascii_digit());
+    digits(shown) && digits(total)
+}
+
 /// Create a temp project with given files.
 #[allow(dead_code)]
 pub fn temp_project(files: &[(&str, &str)]) -> TempDir {

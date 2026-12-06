@@ -124,11 +124,12 @@ fn a_bad_option_is_an_error_that_names_the_options() {
 }
 
 #[test]
-fn a_narrow_bar_keeps_the_highest_priority_labels() {
+fn a_narrow_bar_with_long_labels_keeps_the_highest_priorities() {
     let dir = temp_project(&[("notes.md", "# Cycle count\n")]);
     let mut h = TestHarness::with_size(dir.path(), 60, H);
     h.run_cycles(2);
+    mx(&mut h, "statusbar verbosity expanded");
     let row = bar(&h);
     assert!(row.contains("C-q:Quit"), "priority 9 stays: {row}");
-    assert!(!row.contains("F5:Zoom"), "priority 5 goes first: {row}");
+    assert!(!row.contains("F5"), "priority 5 goes first: {row}");
 }

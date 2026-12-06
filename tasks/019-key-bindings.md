@@ -266,3 +266,18 @@ txv.
   terminals); instead a menu that does not fit turns its pages every 2s
   by default (`statusbar paging -key` replaces that).
 
+
+## Phase 4 step 3 (done)
+
+- Labels have three forms: long (`-label`), short (`-short`, on `keymap
+  bind`, `keymap prefix` and `statusbar show`) and keys only (`~%k~`, a
+  prefix `~%k~…`). `Labels` holds the long/short pair for bindings,
+  prefix declarations, entries and composed items; each form falls back
+  entry → binding → default, and short → long.
+- `statusbar verbosity auto|expanded|compact|abbr` (default `auto`). With
+  `auto` the bar shortens the lowest-priority label one form at a time
+  and hides labels only when all are keys only (`keys_fit_bar.rs`); a
+  fixed form only hides. Opened menus always use the long form.
+- `statusbar show` also matches bindings to M-x command lines (`keymap
+  bind global F9 build` then `statusbar show build`), not only actions.
+- Opened menus page every 2s by default when no paging key is set.

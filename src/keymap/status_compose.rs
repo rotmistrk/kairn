@@ -21,12 +21,16 @@ use super::status_fold::fold;
 use super::status_item::StatusItem;
 use super::status_layout::StatusLayout;
 use super::status_line::StatusLine;
+use super::verbosity::LabelForm;
 
 /// The key labels to show now.
 pub fn compose(reg: &BindingRegistry, layout: &StatusLayout, ctx: &KeyContext) -> StatusLine {
     match ctx.pending() {
         Some((class, typed)) => opened(reg, layout, class, typed),
-        None => StatusLine::bar(written(fold(reg, top_items(reg, layout, ctx), 0), 0)),
+        None => {
+            let items = written(fold(reg, top_items(reg, layout, ctx), 0), 0);
+            StatusLine::bar(items, layout.verbosity())
+        }
     }
 }
 
@@ -61,6 +65,10 @@ fn listed_prefix_id(reg: &BindingRegistry, layout: &StatusLayout, class: &str, t
 fn written(items: Vec<Shown>, typed: usize) -> Vec<StatusItem> {
     items
         .iter()
-        .map(|s| StatusItem::new(s.text(typed), s.priority()))
+        .map(|s| {
+            StatusItem::new(s.text(typed, LabelForm::Expanded), s.priority())
+                .with_form(LabelForm::Compact, s.text(typed, LabelForm::Compact))
+                .with_form(LabelForm::Abbr, s.text(typed, LabelForm::Abbr))
+        })
         .collect()
 }

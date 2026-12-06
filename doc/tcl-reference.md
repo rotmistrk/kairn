@@ -166,10 +166,10 @@ help (`:help keys`, and `:help <class>` for each class) and the status bar label
 
 | Command | Description |
 |---------|-------------|
-| `keymap bind ?-tcl? <class> <keys> <target> ?-label TEXT?` | Bind keys in a class |
+| `keymap bind ?-tcl? <class> <keys> <target> ?-label TEXT? ?-short TEXT?` | Bind keys in a class |
 | `keymap unbind <class> <keys>` | Remove a binding |
-| `keymap prefix <class> <keys> ?-id ID? ?-label TEXT? ?-priority N?` | Name a key prefix (for the status bar) |
-| `keymap list <class>` | Current bindings: `{keys target ?label?} ...` |
+| `keymap prefix <class> <keys> ?-id ID? ?-label TEXT? ?-short TEXT? ?-priority N?` | Name a key prefix (for the status bar) |
+| `keymap list <class>` | Current bindings: `{keys target ?label ?short??} ...` |
 | `keymap actions <class>` | What can be bound: `{name help} ...` |
 | `keymap classes` | `global tree csv struct todo ...` |
 
@@ -192,10 +192,12 @@ when an action or M-x command has the same name.
 
 Labels (`-label`) are what the status bar shows for a key: `%k` is the
 key (only the keys still to press while a sequence is typed), `%c` the
-command, `%%` a percent sign, `~…~` highlighted (`~~` a tilde). A prefix
-gets its label and priority with `keymap prefix`; `-id` names it for the
-status bar. A label goes with its binding: rebinding without `-label` or
-unbinding drops it.
+command, `%%` a percent sign, `~…~` highlighted (`~~` a tilde). `-short`
+is the compact form (`~%k~:B` for `~%k~:Build`), shown when the bar is
+narrow or `statusbar verbosity compact` is set. A prefix gets its labels
+and priority with `keymap prefix`; `-id` names it for the status bar.
+Labels go with their binding: rebinding without them or unbinding drops
+them.
 
 Global keys run before the view's: binding a view key whose first key is
 a global key works but warns that it is never reached. Exception: a view
@@ -218,17 +220,28 @@ focused view: `M-f:File` shows while the file tree has the focus).
 
 | Command | Description |
 |---------|-------------|
-| `statusbar show <name> ?-priority N? ?-label TEXT? ?-solo?` | Show a command or prefix id (replaces an entry of that name) |
+| `statusbar show <name> ?-priority N? ?-label TEXT? ?-short TEXT? ?-solo?` | Show a command or prefix id (replaces an entry of that name) |
 | `statusbar hide <name>` | Stop showing it |
 | `statusbar list` | The entries, as `statusbar show` words: `{help -priority 6 -label ~%k~:Help} ...` |
 | `statusbar clear` | Show nothing |
 | `statusbar paging ?-key KEY? ?-every DURATION?` | How an opened menu pages (`2s`, `500ms`); `statusbar paging off` |
+| `statusbar verbosity ?auto\|expanded\|compact\|abbr?` | Label forms on the bar; no word: the current one |
 
 A name is a command (`*` matches any text: `focus-*`) or the `-id` of a
-`keymap prefix`. The label is the entry's `-label`, else the binding's
-(`keymap bind -label`), else `~%k~:%c` (a prefix: `~%k~…`). A higher
-`-priority` stays longer on a narrow bar; a listed prefix takes the
-priority of its `keymap prefix` when the entry gives none.
+`keymap prefix`, or an M-x command line a key runs (`build`). The label
+is the entry's `-label`, else the binding's (`keymap bind -label`), else
+`~%k~:%c` (a prefix: `~%k~…`); the short one likewise, else the long one.
+A higher `-priority` keeps its long label longer on a narrow bar; a
+listed prefix takes the priority of its `keymap prefix` when the entry
+gives none.
+
+Each label has three forms: long (`~F1~:Help`), short (`-short`) and the
+keys alone (`~F1~`; a prefix `~C-w~…`). With `statusbar verbosity auto`
+(the default) a bar that is too narrow shortens the lowest-priority label
+first, one form at a time, and hides labels only when all are keys only.
+`expanded`, `compact` or `abbr` show every label in that form and hide
+the lowest priorities when they do not fit. An opened menu always has
+the long labels.
 
 Two or more shown commands under the same prefix fold into it (`C-w s`
 and `C-w v` show as `C-w…`), and so does every command under a listed
@@ -261,8 +274,10 @@ statusbar show close-other -solo
 # Page a long menu with C-n, and every 2 seconds
 statusbar paging -key C-n -every 2s
 
-# Fewer labels
+# Fewer labels, and short ones
 statusbar hide zoom
+statusbar show help -label {~%k~:Help} -short {~%k~:?}
+statusbar verbosity compact
 statusbar list
 ```
 

@@ -2,7 +2,7 @@
 
 mod helpers;
 
-use helpers::{temp_project, TestHarness};
+use helpers::{dropdown_shown, temp_project, TestHarness};
 use txv_core::event::{KeyCode, KeyMod};
 
 const CTRL_SHIFT_DOWN: KeyMod = KeyMod::CTRL.with_shift();
@@ -26,14 +26,14 @@ fn dropdown_position_wide_layout_right_slot() {
     // The dropdown should appear in the right slot area (rows 1-3: border + content)
     let screen = h.screen_text();
     assert!(
-        screen.contains("1:"),
+        dropdown_shown(&screen),
         "dropdown should render in right slot area. Screen:\n{screen}"
     );
     // It should NOT be at the far left (that's the tree)
     let row2 = h.row(2);
     let left_part: String = row2.chars().take(10).collect();
     assert!(
-        !left_part.contains("1:"),
+        !left_part.contains('┌') && !left_part.contains('└'),
         "dropdown should be in right slot, not left: {row2:?}"
     );
 }
@@ -58,7 +58,7 @@ fn dropdown_position_tall_layout_center_slot() {
     // Dropdown should appear below center's chrome (not at row 0/1 which is tree area)
     // Center slot starts after the tree in tall layout
     let screen = h.screen_text();
-    assert!(screen.contains("1:"), "dropdown should be visible: {screen}");
+    assert!(dropdown_shown(&screen), "dropdown should be visible: {screen}");
     assert!(screen.contains("a.rs"), "dropdown should list a.rs");
     assert!(screen.contains("b.rs"), "dropdown should list b.rs");
 }

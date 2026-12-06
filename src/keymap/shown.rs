@@ -4,10 +4,12 @@
 use txv_core::keymap::KeySeq;
 
 use super::class_bindings::ClassBindings;
+use super::labels::Labels;
 use super::prefix_decl::AUTO_PREFIX_PRIORITY;
 use super::shown_kind::ShownKind;
 use super::status_entry::{StatusEntry, DEFAULT_ENTRY_PRIORITY};
 use super::status_label::expand_label;
+use super::verbosity::LabelForm;
 
 /// A command or prefix of one class, with the keys that reach it.
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -17,8 +19,9 @@ pub struct Shown {
     seq: KeySeq,
     /// The command, or the prefix id ("" for an undeclared prefix).
     name: String,
-    /// The label template; None: `ShownKind::default_label`.
-    label: Option<String>,
+    /// The label templates; a missing long one is
+    /// `ShownKind::default_label`, a missing short one the long one.
+    labels: Labels,
     priority: i32,
     /// Not folded into its prefix (`statusbar show -solo`).
     solo: bool,
@@ -32,7 +35,7 @@ impl Shown {
             class: class.to_string(),
             seq: seq.clone(),
             name: name.to_string(),
-            label: None,
+            labels: Labels::default(),
             priority: DEFAULT_ENTRY_PRIORITY,
             solo: false,
         }
@@ -47,27 +50,30 @@ impl Shown {
             class: class.name().to_string(),
             seq: seq.clone(),
             name: decl.and_then(|d| d.id()).unwrap_or_default().to_string(),
-            label: decl.map(|d| d.label().to_string()),
+            labels: decl.map(|d| d.labels().clone()).unwrap_or_default(),
             priority: decl.map_or(AUTO_PREFIX_PRIORITY, |d| d.priority()),
             solo: false,
         }
     }
 
-    /// The label and priority of `entry` override this item's own; its
+    /// The labels and priority of `entry` override this item's own; its
     /// `-solo` keeps the item out of the fold.
     pub fn listed_as(self, entry: &StatusEntry) -> Self {
         Self {
-            label: entry.label().map(str::to_string).or(self.label),
+            labels: entry.labels().clone().or(&self.labels),
             priority: entry.priority().unwrap_or(self.priority),
             solo: entry.is_solo(),
             ..self
         }
     }
 
-    /// Use `label` when no other label was given.
-    pub fn or_label(self, label: Option<&str>) -> Self {
+    /// Use `labels` (a binding's) for the labels no entry gave.
+    pub fn or_labels(self, labels: Option<&Labels>) -> Self {
+        let Some(fallback) = labels else {
+            return self;
+        };
         Self {
-            label: self.label.or_else(|| label.map(str::to_string)),
+            labels: self.labels.or(fallback),
             ..self
         }
     }
@@ -96,9 +102,9 @@ impl Shown {
         self.solo
     }
 
-    /// The label written out; `typed` keys were pressed already, so `%k`
-    /// is the rest of the keys.
-    pub fn text(&self, typed: usize) -> String {
+    /// The label in `form`, written out; `typed` keys were pressed
+    /// already, so `%k` is the rest of the keys.
+    pub fn text(&self, typed: usize, form: LabelForm) -> String {
         let rest = self.seq.keys().get(typed..).unwrap_or(&[]);
         let keys = KeySeq::from_keys(rest).to_string();
         let name = if self.name.is_empty() {
@@ -106,7 +112,15 @@ impl Shown {
         } else {
             self.name.as_str()
         };
-        let template = self.label.as_deref().unwrap_or(self.kind.default_label());
-        expand_label(template, &keys, name)
+        expand_label(self.template(form), &keys, name)
+    }
+
+    fn template(&self, form: LabelForm) -> &str {
+        let long = self.labels.long().unwrap_or(self.kind.default_label());
+        match form {
+            LabelForm::Expanded => long,
+            LabelForm::Compact => self.labels.short().unwrap_or(long),
+            LabelForm::Abbr => self.kind.abbr_label(),
+        }
     }
 }

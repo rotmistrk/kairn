@@ -201,6 +201,7 @@ fn prefixes_are_declared_once_per_id_and_only_where_bindings_start() {
     let win = || PrefixOptions {
         id: Some(String::from("win")),
         label: Some(String::from("~%k~…")),
+        short: None,
         priority: Some(8),
     };
     assert_eq!(reg.declare_prefix(GLOBAL, "C-w", win()), Ok(()));

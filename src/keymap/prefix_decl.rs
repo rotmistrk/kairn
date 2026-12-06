@@ -1,16 +1,19 @@
-//! A declared key prefix (`keymap prefix`): its id, label and priority.
+//! A declared key prefix (`keymap prefix`): its id, labels and priority.
 
 use txv_core::keymap::KeySeq;
+
+use super::labels::Labels;
 
 /// The default priority of a prefix nobody declared (shown last).
 pub const AUTO_PREFIX_PRIORITY: i32 = 1;
 
-/// `keymap prefix <class> <keys> -id <id> -label <text> -priority <n>`.
+/// `keymap prefix <class> <keys> -id <id> -label <text> -short <text>
+/// -priority <n>`.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub struct PrefixDecl {
     seq: KeySeq,
     id: Option<String>,
-    label: Option<String>,
+    labels: Labels,
     priority: i32,
 }
 
@@ -19,7 +22,7 @@ impl PrefixDecl {
         Self {
             seq,
             id: None,
-            label: None,
+            labels: Labels::default(),
             priority: AUTO_PREFIX_PRIORITY,
         }
     }
@@ -29,7 +32,17 @@ impl PrefixDecl {
     }
 
     pub fn with_label(self, label: Option<String>) -> Self {
-        Self { label, ..self }
+        Self {
+            labels: self.labels.with_long(label),
+            ..self
+        }
+    }
+
+    pub fn with_short(self, short: Option<String>) -> Self {
+        Self {
+            labels: self.labels.with_short(short),
+            ..self
+        }
     }
 
     pub fn with_priority(self, priority: i32) -> Self {
@@ -49,9 +62,14 @@ impl PrefixDecl {
         self.id.as_deref()
     }
 
-    /// The label, or the default `~%k~…`.
+    /// The long label, or the default `~%k~…`.
     pub fn label(&self) -> &str {
-        self.label.as_deref().unwrap_or("~%k~…")
+        self.labels.long().unwrap_or("~%k~…")
+    }
+
+    /// The labels as given (`-label`, `-short`).
+    pub fn labels(&self) -> &Labels {
+        &self.labels
     }
 
     pub fn priority(&self) -> i32 {

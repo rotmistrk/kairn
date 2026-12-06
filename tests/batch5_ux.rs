@@ -2,7 +2,7 @@
 
 mod helpers;
 
-use helpers::{temp_project, TestHarness};
+use helpers::{dropdown_shown, temp_project, TestHarness};
 use txv_core::event::{KeyCode, KeyMod};
 
 // ─── Feature 1: :e Tab completion via project root ─────────────────────────
@@ -81,13 +81,13 @@ fn ctrl_shift_down_shows_dropdown() {
     h.inject_key(KeyCode::Down, KeyMod::default());
     h.inject_key(KeyCode::Right, KeyMod::default());
     h.run_cycles(1);
+    assert!(!dropdown_shown(&h.screen_text()), "no dropdown before the key");
     // Ctrl-Shift-Down should show dropdown with tab list
     h.inject_key(KeyCode::Down, KeyMod::CTRL.with_shift());
     h.run_cycles(1);
     let screen = h.screen_text();
-    // Dropdown should show numbered entries (1-based)
     assert!(
-        screen.contains("1:"),
+        dropdown_shown(&screen),
         "dropdown should show numbered entries: {}",
         screen
     );

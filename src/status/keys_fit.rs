@@ -1,24 +1,23 @@
 //! Fitting the key labels into the width the status bar gives them.
 //!
-//! The bar's labels: the lowest priorities hide first. An opened menu:
-//! the labels go on pages, "+N…" says how many more there are, and the
-//! paging key (or `statusbar paging -every`) shows the next page.
+//! The bar's labels: they shorten, then the lowest priorities hide
+//! (`keys_fit_bar`). An opened menu: the long labels go on pages, "+N…"
+//! says how many more there are, and the paging key (or `statusbar
+//! paging -every`) shows the next page.
 
-use std::cmp::Reverse;
-
+use super::keys_fit_bar::{fit_bar, GAP};
 use super::markup::plain_width;
 use crate::keymap::{StatusItem, StatusLine};
-
-/// Columns between two labels.
-const GAP: usize = 2;
 
 /// Columns kept for the "+N…" of a page that is not the last.
 const MORE_WIDTH: usize = 5;
 
-/// Everything, as wide as it is (the item's natural width).
+/// Everything, as wide as it is (the item's natural width): the bar's
+/// labels in the form `statusbar verbosity` starts them at.
 pub fn full_text(line: &StatusLine) -> String {
+    let form = line.verbosity().start();
     let mut parts: Vec<&str> = line.header().into_iter().collect();
-    parts.extend(line.items().iter().map(StatusItem::text));
+    parts.extend(line.items().iter().map(|i| i.text_in(form)));
     parts.join(&" ".repeat(GAP))
 }
 
@@ -27,34 +26,8 @@ pub fn fit(line: &StatusLine, width: usize, page: usize) -> String {
     if line.is_menu() {
         fit_menu(line, width, page)
     } else {
-        fit_bar(line.items(), width)
+        fit_bar(line.items(), width, line.verbosity())
     }
-}
-
-/// The highest priorities that fit, in their order.
-fn fit_bar(items: &[StatusItem], width: usize) -> String {
-    let mut order: Vec<usize> = (0..items.len()).collect();
-    order.sort_by_key(|&i| Reverse(items[i].priority()));
-    let mut keep = vec![false; items.len()];
-    let mut used = 0;
-    for i in order {
-        let w = plain_width(items[i].text())
-            + if used == 0 {
-                0
-            } else {
-                GAP
-            };
-        if used + w <= width {
-            used += w;
-            keep[i] = true;
-        }
-    }
-    let kept: Vec<&str> = items
-        .iter()
-        .zip(keep)
-        .filter_map(|(item, k)| k.then_some(item.text()))
-        .collect();
-    kept.join(&" ".repeat(GAP))
 }
 
 fn fit_menu(line: &StatusLine, width: usize, page: usize) -> String {

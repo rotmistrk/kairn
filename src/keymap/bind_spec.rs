@@ -11,6 +11,8 @@ pub struct BindSpec<'a> {
     pub(crate) mode: BindMode,
     /// `-label`: the binding's status bar label.
     pub(crate) label: Option<&'a str>,
+    /// `-short`: its compact form.
+    pub(crate) short: Option<&'a str>,
 }
 
 impl<'a> BindSpec<'a> {
@@ -22,6 +24,7 @@ impl<'a> BindSpec<'a> {
             text,
             mode: BindMode::Auto,
             label: None,
+            short: None,
         }
     }
 
@@ -29,6 +32,14 @@ impl<'a> BindSpec<'a> {
     pub fn with_label(self, label: &'a str) -> Self {
         Self {
             label: Some(label),
+            ..self
+        }
+    }
+
+    /// The same request with `-short`.
+    pub fn with_short(self, short: &'a str) -> Self {
+        Self {
+            short: Some(short),
             ..self
         }
     }

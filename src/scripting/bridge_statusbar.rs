@@ -1,11 +1,12 @@
 //! `statusbar` — choose which key bindings the status bar shows.
 //!
 //! ```tcl
-//! statusbar show <command|prefix-id> ?-priority N? ?-label TEXT? ?-solo?
+//! statusbar show <command|prefix-id> ?-priority N? ?-label TEXT? ?-short TEXT? ?-solo?
 //! statusbar hide <command|prefix-id>
 //! statusbar list               ;# {name ?-priority N? ?-label TEXT? ?-solo?} ...
 //! statusbar clear
 //! statusbar paging ?-key KEY? ?-every DURATION?   ;# or: statusbar paging off
+//! statusbar verbosity ?auto|expanded|compact|abbr?
 //! ```
 //!
 //! The keys come from `keymap`; this only says what to show. A name is a
@@ -18,7 +19,7 @@ use rusticle::value::TclValue;
 
 use super::bridge_keymap_opts::{number, option, split_options};
 use super::bridge_statusbar_paging::paging;
-use crate::keymap::{SharedBindings, StatusEntry, StatusLayout};
+use crate::keymap::{SharedBindings, StatusEntry, StatusLayout, Verbosity, VERBOSITY_WORDS};
 
 pub fn register(interp: &mut Interpreter, bindings: SharedBindings) {
     interp.register_fn("statusbar", move |_interp, args| {
@@ -31,16 +32,17 @@ pub fn register(interp: &mut Interpreter, bindings: SharedBindings) {
             "list" => list(&bindings),
             "clear" => change(&bindings, |l| l.clear()),
             "paging" => paging(&bindings, rest),
+            "verbosity" => verbosity(&bindings, rest),
             other => Err(TclError::new(format!(
-                "statusbar: unknown subcommand '{other}' (show, hide, list, clear, paging)"
+                "statusbar: unknown subcommand '{other}' (show, hide, list, clear, paging, verbosity)"
             ))),
         }
     });
 }
 
-const SHOW_OPTIONS: &[&str] = &["-priority", "-label"];
+const SHOW_OPTIONS: &[&str] = &["-priority", "-label", "-short"];
 
-/// `statusbar show <name> ?-priority N? ?-label TEXT? ?-solo?`
+/// `statusbar show <name> ?-priority N? ?-label TEXT? ?-short TEXT? ?-solo?`
 fn show(bindings: &SharedBindings, args: &[String]) -> Result<TclValue, TclError> {
     let solo = args.iter().any(|a| a == "-solo");
     let args: Vec<String> = args.iter().filter(|a| *a != "-solo").cloned().collect();
@@ -50,7 +52,9 @@ fn show(bindings: &SharedBindings, args: &[String]) -> Result<TclValue, TclError
             "statusbar show: usage: statusbar show <command|prefix-id> ?options?",
         ));
     };
-    let mut entry = StatusEntry::new(name).with_label(option(&options, "-label").map(str::to_string));
+    let mut entry = StatusEntry::new(name)
+        .with_label(option(&options, "-label").map(str::to_string))
+        .with_short(option(&options, "-short").map(str::to_string));
     if let Some(p) = option(&options, "-priority") {
         entry = entry.with_priority(number("statusbar show", "-priority", p)?);
     }
@@ -90,13 +94,37 @@ fn entry_words(entry: &StatusEntry) -> TclValue {
     if let Some(p) = entry.priority() {
         words.extend([String::from("-priority"), p.to_string()]);
     }
-    if let Some(label) = entry.label() {
+    if let Some(label) = entry.labels().long() {
         words.extend([String::from("-label"), label.to_string()]);
+    }
+    if let Some(short) = entry.labels().short() {
+        words.extend([String::from("-short"), short.to_string()]);
     }
     if entry.is_solo() {
         words.push(String::from("-solo"));
     }
     TclValue::List(words.into_iter().map(TclValue::Str).collect())
+}
+
+/// `statusbar verbosity ?auto|expanded|compact|abbr?`: set it, or (no
+/// word) return it.
+fn verbosity(bindings: &SharedBindings, args: &[String]) -> Result<TclValue, TclError> {
+    let word = match args {
+        [] => {
+            let now = bindings.layout(|l| l.verbosity()).unwrap_or_default();
+            return Ok(TclValue::Str(now.to_string()));
+        }
+        [word] => word,
+        _ => {
+            return Err(TclError::new(format!(
+                "statusbar verbosity: usage: statusbar verbosity ?word? ({VERBOSITY_WORDS})"
+            )))
+        }
+    };
+    let chosen: Verbosity = word
+        .parse()
+        .map_err(|e: String| TclError::new(format!("statusbar verbosity: {e}")))?;
+    change(bindings, |l| l.set_verbosity(chosen))
 }
 
 /// Apply `f` to the layout; a poisoned lock is a Tcl error.

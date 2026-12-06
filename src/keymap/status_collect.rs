@@ -45,7 +45,7 @@ pub fn menu(reg: &BindingRegistry, layout: &StatusLayout, class: &str, typed: &[
             Some(listed) => shown.listed_as(listed),
             None => shown,
         };
-        out.push(shown.or_label(entry.label(seq)));
+        out.push(shown.or_labels(entry.labels_of(seq)));
     }
     out
 }
@@ -68,16 +68,27 @@ fn listed_prefix(reg: &BindingRegistry, entry: &StatusEntry, classes: &[&str], t
 fn commands(class: &ClassBindings, entry: &StatusEntry, typed: &KeySeq) -> Vec<Shown> {
     let mut out: Vec<Shown> = Vec::new();
     for (seq, target) in class.table().entries() {
-        let BindTarget::Action { name, .. } = target else {
+        let Some(name) = command_name(target) else {
             continue;
         };
         if !entry.matches(name) || !typed.is_strict_prefix_of(seq.keys()) {
             continue;
         }
         let shown = Shown::command(class.name(), seq, name).listed_as(entry);
-        push_new(&mut out, shown.or_label(class.label(seq)));
+        push_new(&mut out, shown.or_labels(class.labels_of(seq)));
     }
     out
+}
+
+/// What a `statusbar show` entry names a binding by: its action, or the
+/// M-x command line it runs (`build`, `help csv`). A Tcl script has no
+/// name.
+fn command_name(target: &BindTarget) -> Option<&str> {
+    match target {
+        BindTarget::Action { name, .. } => Some(name),
+        BindTarget::Command(line) => Some(line),
+        BindTarget::Tcl(_) => None,
+    }
 }
 
 /// Add `shown` unless the same command (or prefix) of its class is there:

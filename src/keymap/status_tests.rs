@@ -91,3 +91,48 @@ fn by_default_a_menu_pages_by_itself_and_has_no_paging_key() {
     assert_eq!(layout.paging_every(), Some(Duration::from_secs(2)));
     assert_eq!(layout.paging_key(), None);
 }
+
+fn forms(line: &StatusLine, form: LabelForm) -> Vec<String> {
+    line.items().iter().map(|i| i.text_in(form).to_string()).collect()
+}
+
+#[test]
+fn a_short_label_comes_from_the_entry_else_the_binding_else_the_long_one() {
+    let mut reg = registered();
+    let spec = BindSpec::new(GLOBAL, "F9", "build")
+        .with_label("~%k~:Build")
+        .with_short("~%k~:B");
+    assert!(reg.bind(&spec, &|_| false).is_ok());
+    let from_binding = [
+        StatusEntry::new("build"),
+        StatusEntry::new("help").with_label(Some("~%k~:Help".into())),
+    ];
+    let line = compose(&reg, &layout(&from_binding), &KeyContext::default());
+    assert_eq!(forms(&line, LabelForm::Compact), ["~F9~:B", "~F1~:Help"]);
+    let from_entry = [StatusEntry::new("build").with_short(Some("~%k~:Bld".into()))];
+    let line = compose(&reg, &layout(&from_entry), &KeyContext::default());
+    assert_eq!(
+        forms(&line, LabelForm::Expanded),
+        ["~F9~:Build"],
+        "the long one stays the binding's"
+    );
+    assert_eq!(forms(&line, LabelForm::Compact), ["~F9~:Bld"]);
+}
+
+#[test]
+fn the_keys_only_form_keeps_a_prefix_recognisable() {
+    let reg = registered();
+    let entries = [StatusEntry::new("help"), StatusEntry::new("win")];
+    let line = compose(&reg, &layout(&entries), &KeyContext::default());
+    assert_eq!(forms(&line, LabelForm::Abbr), ["~F1~", "~C-w~…"]);
+}
+
+#[test]
+fn verbosity_words_round_trip_and_a_bad_one_is_an_error() {
+    for word in ["auto", "expanded", "compact", "abbr"] {
+        let parsed: Result<Verbosity, String> = word.parse();
+        assert_eq!(parsed.map(|v| v.to_string()).as_deref(), Ok(word));
+    }
+    let bad: Result<Verbosity, String> = "tiny".parse();
+    assert!(bad.is_err_and(|e| e.contains("tiny") && e.contains("compact")));
+}

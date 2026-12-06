@@ -1,4 +1,4 @@
-//! `keymap` options (`-label`, `-id`, `-priority`) and `keymap prefix`.
+//! `keymap` options (`-label`, `-short`, `-id`, `-priority`) and `keymap prefix`.
 
 use rusticle::error::TclError;
 use rusticle::value::TclValue;
@@ -58,9 +58,9 @@ pub fn number(sub: &str, name: &str, value: &str) -> Result<i32, TclError> {
         .map_err(|_| TclError::new(format!("{sub}: {name} wants a number, got '{value}'")))
 }
 
-/// `keymap prefix <class> <keys> ?-id ID? ?-label TEXT? ?-priority N?`
+/// `keymap prefix <class> <keys> ?-id ID? ?-label TEXT? ?-short TEXT? ?-priority N?`
 pub fn prefix(bindings: &SharedBindings, args: &[String]) -> Result<TclValue, TclError> {
-    const OPTIONS: &[&str] = &["-id", "-label", "-priority"];
+    const OPTIONS: &[&str] = &["-id", "-label", "-short", "-priority"];
     let (pos, options) = split_options("keymap prefix", args, 2, OPTIONS)?;
     let [class, keys] = pos else {
         return Err(usage("keymap prefix", 2, OPTIONS));
@@ -72,6 +72,7 @@ pub fn prefix(bindings: &SharedBindings, args: &[String]) -> Result<TclValue, Tc
     let opts = PrefixOptions {
         id: option(&options, "-id").map(str::to_string),
         label: option(&options, "-label").map(str::to_string),
+        short: option(&options, "-short").map(str::to_string),
         priority,
     };
     let result = bindings.write(|reg| reg.declare_prefix(class, keys, opts));

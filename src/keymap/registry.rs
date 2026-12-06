@@ -5,6 +5,7 @@ use txv_core::keymap::{ActionMeta, KeyBindings, KeySeq};
 use super::bind_spec::BindSpec;
 use super::bind_target::BindTarget;
 use super::class_bindings::ClassBindings;
+use super::labels::Labels;
 use super::resolve::{resolve, TclLookup};
 
 /// All binding classes. Views read their class on every key, so a change
@@ -56,7 +57,7 @@ impl BindingRegistry {
         let entry = self.class_mut(spec.class)?;
         let target = resolve(entry, spec.text, spec.mode, has_tcl)?;
         let before = entry.table_mut().bind(seq.clone(), target).map_err(|e| e.to_string())?;
-        entry.set_label(&seq, spec.label);
+        entry.set_labels(&seq, Labels::new(spec.label, spec.short));
         self.warn_if_shadowed(spec.class, &seq);
         Ok(before)
     }
@@ -77,7 +78,7 @@ impl BindingRegistry {
         let seq = KeySeq::parse(keys).map_err(|e| e.to_string())?;
         let entry = self.class_mut(class)?;
         let target = entry.table_mut().unbind(&seq).map_err(|e| format!("{class}: {e}"))?;
-        entry.set_label(&seq, None);
+        entry.set_labels(&seq, Labels::default());
         Ok(target)
     }
 

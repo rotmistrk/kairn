@@ -2,7 +2,7 @@
 
 mod helpers;
 
-use helpers::{temp_project, TestHarness};
+use helpers::{dropdown_shown, temp_project, TestHarness};
 use txv_core::event::{KeyCode, KeyMod};
 
 #[test]
@@ -104,5 +104,5 @@ fn ctrl_shift_down_opens_dropdown_in_zoom() {
     h.run_cycles(1);
 
     let screen = h.screen_text();
-    assert!(screen.contains("1:"), "dropdown should open in zoom mode");
+    assert!(dropdown_shown(&screen), "dropdown should open in zoom mode:\n{screen}");
 }

@@ -15,4 +15,13 @@ impl ShownKind {
             Self::Prefix => "~%k~…",
         }
     }
+
+    /// The keys-only form (`statusbar verbosity abbr`): `~%k~`, a prefix
+    /// `~%k~…` (it still says a menu opens).
+    pub fn abbr_label(self) -> &'static str {
+        match self {
+            Self::Command => "~%k~",
+            Self::Prefix => "~%k~…",
+        }
+    }
 }

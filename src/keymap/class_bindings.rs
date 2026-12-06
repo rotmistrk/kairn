@@ -4,6 +4,7 @@ use txv_core::keymap::{KeyBindings, KeySeq};
 
 use super::action_source::ActionSource;
 use super::bind_target::BindTarget;
+use super::labels::Labels;
 use super::prefix_decl::PrefixDecl;
 
 /// A class with its default keys (for the default registry).
@@ -15,8 +16,8 @@ pub struct ClassBindings {
     name: String,
     actions: ActionSource,
     table: KeyBindings<BindTarget>,
-    /// Status bar labels of bindings (`keymap bind ... -label`).
-    labels: Vec<(KeySeq, String)>,
+    /// Status bar labels of bindings (`keymap bind ... -label -short`).
+    labels: Vec<(KeySeq, Labels)>,
     /// Declared prefixes (`keymap prefix`).
     prefixes: Vec<PrefixDecl>,
     /// Keys that run before a global key (`keymap bind ... -local`).
@@ -48,16 +49,21 @@ impl ClassBindings {
         }
     }
 
-    /// The label of the binding of `seq`, if one was given.
+    /// The long label of the binding of `seq`, if one was given.
     pub fn label(&self, seq: &KeySeq) -> Option<&str> {
-        self.labels.iter().find(|(s, _)| s == seq).map(|(_, l)| l.as_str())
+        self.labels_of(seq).and_then(Labels::long)
     }
 
-    /// Set (or, with None, drop) the label of `seq`.
-    pub fn set_label(&mut self, seq: &KeySeq, label: Option<&str>) {
+    /// The labels of the binding of `seq` (`-label`, `-short`).
+    pub fn labels_of(&self, seq: &KeySeq) -> Option<&Labels> {
+        self.labels.iter().find(|(s, _)| s == seq).map(|(_, l)| l)
+    }
+
+    /// Set the labels of `seq` (empty: drop them).
+    pub fn set_labels(&mut self, seq: &KeySeq, labels: Labels) {
         self.labels.retain(|(s, _)| s != seq);
-        if let Some(label) = label {
-            self.labels.push((seq.clone(), label.to_string()));
+        if !labels.is_empty() {
+            self.labels.push((seq.clone(), labels));
         }
     }
 

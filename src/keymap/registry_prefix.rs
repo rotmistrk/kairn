@@ -8,11 +8,12 @@ use super::defaults::GLOBAL;
 use super::prefix_decl::PrefixDecl;
 use super::registry::BindingRegistry;
 
-/// `keymap prefix` options: `-id`, `-label`, `-priority`.
+/// `keymap prefix` options: `-id`, `-label`, `-short`, `-priority`.
 #[derive(Clone, Debug, Default)]
 pub struct PrefixOptions {
     pub(crate) id: Option<String>,
     pub(crate) label: Option<String>,
+    pub(crate) short: Option<String>,
     pub(crate) priority: Option<i32>,
 }
 
@@ -30,7 +31,10 @@ impl BindingRegistry {
                 "no binding of '{class}' starts with '{seq}' (bind its keys first)"
             ));
         }
-        let mut decl = PrefixDecl::new(seq).with_id(opts.id).with_label(opts.label);
+        let mut decl = PrefixDecl::new(seq)
+            .with_id(opts.id)
+            .with_label(opts.label)
+            .with_short(opts.short);
         if let Some(p) = opts.priority {
             decl = decl.with_priority(p);
         }

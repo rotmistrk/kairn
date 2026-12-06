@@ -2,7 +2,7 @@
 
 mod helpers;
 
-use helpers::{temp_project, TestHarness};
+use helpers::{dropdown_shown, temp_project, TestHarness};
 use txv_core::event::{KeyCode, KeyMod};
 
 const CTRL_SHIFT_DOWN: KeyMod = KeyMod::CTRL.with_shift();
@@ -31,7 +31,7 @@ fn dropdown_cursor_starts_on_active_tab() {
 
     // The active tab should be highlighted (bold) — check that its entry is visible
     let screen = h.screen_text();
-    assert!(screen.contains("1:"), "dropdown should show entry 0");
+    assert!(dropdown_shown(&screen), "dropdown should open:\n{screen}");
     // The cursor should be on the active tab (last opened = b.rs at index 2)
     // We can verify by checking that the active tab's name appears in the dropdown
     assert!(screen.contains("b.rs"), "dropdown should show b.rs");
