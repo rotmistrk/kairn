@@ -46,7 +46,7 @@ fn bind(interp: &mut Interpreter, bindings: &SharedBindings, args: &[String]) ->
         Some((flag, rest)) if flag == "-tcl" => (true, rest),
         _ => (false, args),
     };
-    let Ok((pos, options)) = split_options("bind", args, 3, &["-label"]) else {
+    let Ok((pos, options)) = split_options("keymap bind", args, 3, &["-label"]) else {
         return Err(TclError::new(format!("keymap bind: {BIND_USAGE}")));
     };
     let [class, keys, text] = pos else {

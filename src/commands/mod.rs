@@ -168,8 +168,8 @@ pub const CM_DIFF_EXIT: CommandId = CM_APP_BASE + 194;
 pub const CM_DIFF_OPEN_VIEW: CommandId = CM_APP_BASE + 195;
 /// Turn scroll mode on or off in the focused terminal tab (`keys.scroll`).
 pub const CM_TERMINAL_SCROLL: CommandId = CM_APP_BASE + 196;
-/// Show (Some) or clear (None) the "keys so far" hint — data: `Option<String>`.
-pub const CM_KEY_HINT: CommandId = CM_APP_BASE + 197;
+// CM_APP_BASE + 197 was the key sequence hint (now the status bar reads
+// the key context); left free.
 /// Run a Tcl script (a `keymap bind -tcl` target) — data: `String`.
 pub const CM_EVAL_TCL: CommandId = CM_APP_BASE + 198;
 /// Open the file finder (Ctrl-P).

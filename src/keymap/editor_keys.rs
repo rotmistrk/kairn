@@ -65,6 +65,19 @@ impl BoundEditorKeys {
 
 impl EditorKeySource for BoundEditorKeys {
     fn lookup(&self, class: EditorKeyClass, keys: &[KeyEvent]) -> EditorLookup {
+        let found = self.find(class, keys);
+        let typed: &[KeyEvent] = if found == EditorLookup::Prefix {
+            keys
+        } else {
+            &[]
+        };
+        self.bindings.context_mut(|c| c.set_pending(class.name(), typed));
+        found
+    }
+}
+
+impl BoundEditorKeys {
+    fn find(&self, class: EditorKeyClass, keys: &[KeyEvent]) -> EditorLookup {
         self.bindings
             .read(|reg| match reg.class(class.name()).map(|c| c.table().lookup(keys)) {
                 Ok(Lookup::Action(BindTarget::Action { name, .. })) => EditorLookup::Action(name.clone()),

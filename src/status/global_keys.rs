@@ -1,12 +1,13 @@
 //! `GlobalKeysView` — runs the keys of class `global`, before any view.
 //!
 //! It sits in the status bar (which sees keys first) and has no width: the
-//! labels (`BoundLabel`) and the sequence hint (`KeyHintView`) show things.
+//! key labels (`KeysView`) show the keys.
 
 use std::any::Any;
 
 use txv_core::command_registry;
 use txv_core::event::CommandId;
+use txv_core::keymap::KeySeq;
 use txv_core::message::Message;
 use txv_core::prelude::*;
 use txv_widgets::CM_STATUS_MESSAGE;
@@ -52,6 +53,26 @@ impl KeyDispatch for GlobalKeysView {
     }
 }
 
+impl GlobalKeysView {
+    /// A local key of an active view class runs there, not here
+    /// (`keymap bind ... -local`, e.g. C-p in vim insert mode).
+    fn view_claims(&self, key: KeyEvent) -> bool {
+        if self.keys.is_pending() {
+            return false;
+        }
+        let classes = self
+            .keys
+            .bindings()
+            .context(|c| c.view_classes().to_vec())
+            .unwrap_or_default();
+        let seq = KeySeq::from_keys(&[key]);
+        self.keys
+            .bindings()
+            .read(|reg| classes.iter().any(|c| reg.class(c).is_ok_and(|cb| cb.is_local(&seq))))
+            .unwrap_or(false)
+    }
+}
+
 impl View for GlobalKeysView {
     delegate_view_state!(state);
 
@@ -59,6 +80,7 @@ impl View for GlobalKeysView {
 
     fn handle(&mut self, event: &Event) -> HandleResult {
         match event {
+            Event::Key(key) if self.view_claims(*key) => HandleResult::Ignored,
             Event::Key(key) => self.dispatch_key(*key),
             _ => HandleResult::Ignored,
         }

@@ -62,7 +62,8 @@ impl BindingRegistry {
     /// `global` runs first: a view binding whose first key is a global key
     /// can never run. Say so (it is not an error: the global key may move).
     pub(super) fn warn_if_shadowed(&mut self, class: &str, seq: &KeySeq) {
-        if class == GLOBAL {
+        let local = self.class(class).is_ok_and(|c| c.is_local(seq));
+        if class == GLOBAL || local {
             return;
         }
         let Some(first) = seq.keys().first() else {
@@ -81,6 +82,18 @@ impl BindingRegistry {
                  this binding is never reached (keymap unbind global {key} frees it)"
             ));
         }
+    }
+
+    /// Mark the binding of `keys` in `class` local: it runs before a global
+    /// key of the same name while the class is active.
+    pub fn mark_local(&mut self, class: &str, keys: &str) -> Result<(), String> {
+        let seq = KeySeq::parse(keys).map_err(|e| e.to_string())?;
+        let entry = self.class_mut(class)?;
+        if matches!(entry.table().lookup(seq.keys()), Lookup::None) {
+            return Err(format!("'{seq}' is not bound in '{class}'"));
+        }
+        entry.set_local(&seq, true);
+        Ok(())
     }
 
     /// Take the warnings collected since the last call.

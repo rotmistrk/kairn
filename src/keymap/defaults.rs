@@ -5,6 +5,7 @@ use txv_core::keymap::KeyBound;
 use super::action_source::ActionSource;
 use super::bind_target::BindTarget;
 use super::class_bindings::ClassBindings;
+use super::default_status::apply_default_prefixes;
 use super::defaults_global::{tab_digit_keys, GLOBAL_KEYS};
 use super::editor_keys::{editor_insert_class, editor_normal_class, editor_visual_class};
 use super::md_table_keys::{md_table_insert_class, md_table_normal_class};
@@ -72,6 +73,7 @@ pub fn default_registry() -> (BindingRegistry, Vec<String>) {
     for (class, keys) in &views {
         bind_all(&mut reg, class.name(), keys.iter().copied(), &mut errors);
     }
+    apply_default_prefixes(&mut reg, &mut errors);
     (reg, errors)
 }
 

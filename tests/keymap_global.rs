@@ -1,7 +1,7 @@
 // Marker for mcp-lint: #[cfg(test)]
 //! Class `global` (status bar and workspace keys): rebinding and unbinding
-//! apply at once, the status bar labels follow, and key sequences show a
-//! hint while they are typed.
+//! apply at once, the status bar labels follow, and a key sequence shows
+//! its continuations while it is typed.
 
 mod fixtures;
 mod helpers;
@@ -56,17 +56,19 @@ fn a_new_key_runs_the_action_and_its_label_shows_it() {
 }
 
 #[test]
-fn a_sequence_shows_a_hint_and_runs_on_the_last_key() {
+fn a_sequence_shows_its_continuations_and_runs_on_the_last_key() {
     let dir = project();
     let mut h = harness(&dir);
     mx(&mut h, "keymap bind global {C-c h} help");
     press(&mut h, KeyCode::Char('c'), KeyMod::CTRL);
+    // No `statusbar show` entry under C-c: the menu has all its keys,
+    // labelled as the bar labels them ("help" is shown as "Help").
     let hint = status_row(&h, H);
-    assert!(hint.contains("C-c:") && hint.contains("h help"), "{hint}");
+    assert!(hint.contains("h:Help"), "{hint}");
     assert!(!help_shown(&h), "nothing runs on the prefix");
     press(&mut h, KeyCode::Char('h'), KeyMod::NONE);
     assert!(help_shown(&h), "C-c h opens the help:\n{}", h.screen_text());
-    assert!(!status_row(&h, H).contains("C-c:"), "the hint is gone");
+    assert!(!status_row(&h, H).contains("h:Help"), "the menu is gone");
 }
 
 #[test]
@@ -74,7 +76,7 @@ fn an_unbound_continuation_is_reported_not_typed() {
     let dir = project();
     let mut h = harness(&dir);
     press(&mut h, KeyCode::Char('w'), KeyMod::CTRL);
-    assert!(status_row(&h, H).contains("C-w:"), "{}", status_row(&h, H));
+    assert!(status_row(&h, H).contains("s:split-h"), "{}", status_row(&h, H));
     press(&mut h, KeyCode::Char('z'), KeyMod::NONE);
     assert!(ring_has(&h, &["C-w z is not bound"]));
 }
@@ -94,6 +96,6 @@ fn esc_cancels_a_sequence_quietly() {
     let mut h = harness(&dir);
     press(&mut h, KeyCode::Char('w'), KeyMod::CTRL);
     press(&mut h, KeyCode::Esc, KeyMod::NONE);
-    assert!(!status_row(&h, H).contains("C-w:"), "{}", status_row(&h, H));
+    assert!(!status_row(&h, H).contains("s:split-h"), "{}", status_row(&h, H));
     assert!(!ring_has(&h, &["not bound"]), "no warning for Esc");
 }

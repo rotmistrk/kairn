@@ -198,10 +198,9 @@ status bar. A label goes with its binding: rebinding without `-label` or
 unbinding drops it.
 
 Global keys run before the view's: binding a view key whose first key is
-a global key works but warns that it is never reached.
-
-A sequence shows its continuations in the status bar after the first key
-(`C-w: s split-h  v split-v ...`); a key that continues nothing is reported.
+a global key works but warns that it is never reached. Exception: a view
+key marked local runs first while its class is active (by default, C-p in
+`editor.insert` completes instead of finding a file).
 
 The `keys.*` settings are shorthands for `keymap bind global` (they move
 the default key of their action); `keys.subpanel_focus` moves the whole
@@ -209,6 +208,60 @@ the default key of their action); `keys.subpanel_focus` moves the whole
 
 Errors are Tcl errors: from M-x they show in the status bar and messages;
 from `init.tcl` they are reported with the file and kairn starts anyway.
+
+### statusbar
+
+`keymap` owns the keys and labels; `statusbar` only says which commands
+and prefixes the status bar shows. Each one shows with the key it is bound
+to now, and only while its class is active (`global`, or the class of the
+focused view: `M-f:File` shows while the file tree has the focus).
+
+| Command | Description |
+|---------|-------------|
+| `statusbar show <name> ?-priority N? ?-label TEXT? ?-solo?` | Show a command or prefix id (replaces an entry of that name) |
+| `statusbar hide <name>` | Stop showing it |
+| `statusbar list` | The entries, as `statusbar show` words: `{help -priority 6 -label ~%k~:Help} ...` |
+| `statusbar clear` | Show nothing |
+| `statusbar paging ?-key KEY? ?-every DURATION?` | How an opened menu pages (`2s`, `500ms`); `statusbar paging off` |
+
+A name is a command (`*` matches any text: `focus-*`) or the `-id` of a
+`keymap prefix`. The label is the entry's `-label`, else the binding's
+(`keymap bind -label`), else `~%k~:%c` (a prefix: `~%k~…`). A higher
+`-priority` stays longer on a narrow bar; a listed prefix takes the
+priority of its `keymap prefix` when the entry gives none.
+
+Two or more shown commands under the same prefix fold into it (`C-w s`
+and `C-w v` show as `C-w…`), and so does every command under a listed
+prefix. `-solo` keeps a command on its own (`C-w o:close-other`).
+
+While a sequence is typed, the bar shows what can follow, `%k` being the
+keys still to press. A listed prefix opens as a menu of all its keys
+(`win:  s:split-h  v:split-v ...`); otherwise only the shown commands
+under it appear, or all of its keys when none is shown. A menu wider
+than the bar ends with `+N…`: the paging key shows the next page,
+`-every` turns pages by itself. Each `statusbar paging` sets both.
+
+The default bar: `help`, `zoom`, `messages`, `quit`, and the view keys
+`file` (tree `M-f`), `progress`, `pause`, `priority-up`, `loe-up` (todo).
+The `C-w` window prefix is declared with id `win` but not shown (`statusbar
+show win` adds it, and makes C-w open as a `win:` menu).
+
+```tcl
+# The window menu as "C-w:Win", and a build key next to it
+statusbar show win -label {~%k~:Win}
+keymap bind global F9 build -label {~%k~:Build}
+statusbar show build -priority 7
+
+# close-other on its own, beside the folded C-w menu
+statusbar show close-other -solo
+
+# Page a long menu with C-n, and every 2 seconds
+statusbar paging -key C-n -every 2s
+
+# Fewer labels
+statusbar hide zoom
+statusbar list
+```
 
 ### hook
 

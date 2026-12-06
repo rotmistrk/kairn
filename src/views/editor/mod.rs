@@ -13,6 +13,7 @@ pub mod build;
 mod delegate;
 mod delegate_accessors;
 mod delegate_diff;
+mod delegate_keys;
 pub mod diff_model;
 pub mod diff_opts;
 mod handle_action;

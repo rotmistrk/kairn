@@ -236,3 +236,30 @@ Steps: (1) bindings side; (2) the status bar keys item and `statusbar`
 commands; (3) verbosity (abbr/compact/expanded) and shrinkable items in
 txv.
 
+## Phase 4 step 2 (done)
+
+- `KeysView` (`src/status/keys_view.rs`) replaces `BoundLabel`,
+  `KeyHintView` and the focus-gated label groups. On every event it
+  composes the layout (`StatusLayout`), the key context (`KeyContext`:
+  active view classes, pending sequence, menu page) and the registry
+  (`keymap::compose`), then fits the result in its width: on the bar
+  the lowest label priorities drop first, a menu pages with `+N…`.
+- Views publish their class on focus (`ClassKeys::focused/unfocused`;
+  the editor publishes the class of its mode through txv-edit's new
+  `on_focus`/`on_blur` delegate hooks). The todo panel withdraws its
+  class while a title or the filter is typed.
+- Dispatchers publish the pending sequence; `CM_KEY_HINT` is gone.
+- `statusbar show|hide|list|clear|paging` (`bridge_statusbar*.rs`).
+- Defaults (`default_status.rs`): today's labels; prefixes `tree M-f`
+  (`file`, shown) and `global C-w` (`win`, declared but not shown: an
+  extra `C-w…` squeezed the M-x line on an 80-column bar);
+  `editor.insert C-p` is local (completion, not find-file).
+- Moving a prefix (`keys.subpanel_focus`) moves its declaration.
+- txv: `StatusSlot::min_width` works: an item shrinks to it before it is
+  hidden. The keys item has bar priority 4 and minimum width 10, so it
+  shrinks before prompts and most right-hand items go.
+- Differences from the design: when nothing listed continues a pending
+  sequence, its menu shows all continuations (so a sequence is never
+  typed blind). No default paging key (C-h is Backspace on many
+  terminals); set one with `statusbar paging -key`.
+

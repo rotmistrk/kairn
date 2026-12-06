@@ -1,12 +1,13 @@
 // Marker for mcp-lint: #[cfg(test)]
-//! Every documented `keymap` example runs: each Tcl block of the docs that
-//! uses `keymap` is evaluated against the default bindings, with no error.
+//! Every documented `keymap` and `statusbar` example runs: each Tcl block
+//! of the docs that uses them is evaluated against the default bindings,
+//! with no error.
 
 use std::fs;
 
 use kairn::scripting::ScriptEngine;
 
-/// The ```tcl blocks of `text` that use `keymap`.
+/// The ```tcl blocks of `text` that use `keymap` or `statusbar`.
 fn keymap_blocks(text: &str) -> Vec<String> {
     let mut blocks = Vec::new();
     let mut current: Option<String> = None;
@@ -14,7 +15,7 @@ fn keymap_blocks(text: &str) -> Vec<String> {
         match (&mut current, line.trim_start()) {
             (None, l) if l.starts_with("```tcl") => current = Some(String::new()),
             (Some(block), l) if l.starts_with("```") => {
-                if block.contains("keymap ") {
+                if block.contains("keymap ") || block.contains("statusbar ") {
                     blocks.push(block.clone());
                 }
                 current = None;

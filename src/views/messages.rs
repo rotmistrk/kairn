@@ -93,7 +93,19 @@ fn format_msg_line(msg: &txv_core::message::Message) -> (String, Style) {
 }
 
 impl View for MessagesView {
-    delegate_view_state!(state, override { title });
+    delegate_view_state!(state, override { title, select, unselect });
+
+    fn select(&mut self) {
+        self.state.set_focused(true);
+        self.state.mark_dirty();
+        self.keys.focused();
+    }
+
+    fn unselect(&mut self) {
+        self.state.set_focused(false);
+        self.state.mark_dirty();
+        self.keys.unfocused();
+    }
 
     fn title(&self) -> &str {
         "Messages"

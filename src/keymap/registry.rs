@@ -131,6 +131,7 @@ impl BindingRegistry {
                 .map_err(|e| format!("{class}: {e}"))?;
         }
         *entry.table_mut() = table;
+        entry.move_prefixes(old, new);
         Ok(moved.len())
     }
 

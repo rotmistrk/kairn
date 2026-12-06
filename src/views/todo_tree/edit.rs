@@ -5,9 +5,8 @@ use std::sync::Arc;
 use txv_core::prelude::*;
 use txv_widgets::input_line::InputLine;
 use txv_widgets::tree_view::TreeData;
-use txv_widgets::{CM_ACTIVATE_GROUP, CM_DEACTIVATE_GROUP};
 
-use super::{TodoTreeView, TODO_STATUS_GROUP};
+use super::TodoTreeView;
 
 impl TodoTreeView {
     /// Start editing the current item title.
@@ -34,8 +33,8 @@ impl TodoTreeView {
         self.editing_row = Some(row);
         self.layout_edit_child();
         self.group.mark_dirty();
-        self.group
-            .put_command(CM_DEACTIVATE_GROUP, Some(Box::new(TODO_STATUS_GROUP)));
+        // Typing text: the todo keys are not active (the bar hides them).
+        self.keys.unfocused();
     }
 
     pub(super) fn start_edit_selected(&mut self) {
@@ -62,8 +61,8 @@ impl TodoTreeView {
         self.group.set_child_bounds(0, Rect::new(0, 0, b.w(), draw_h));
         self.layout_edit_child();
         self.group.mark_dirty();
-        self.group
-            .put_command(CM_DEACTIVATE_GROUP, Some(Box::new(TODO_STATUS_GROUP)));
+        // Typing text: the todo keys are not active (the bar hides them).
+        self.keys.unfocused();
     }
 
     /// Palette for item editing: Text = cursor row style (focused).
@@ -108,8 +107,7 @@ impl TodoTreeView {
             self.inner_mut().data_mut().update_title(row, text);
         }
         self.group.mark_dirty();
-        self.group
-            .put_command(CM_ACTIVATE_GROUP, Some(Box::new(TODO_STATUS_GROUP)));
+        self.keys.focused();
     }
 
     /// Cancel the active edit.
@@ -117,8 +115,7 @@ impl TodoTreeView {
         self.remove_input_line();
         self.editing_row = None;
         self.group.mark_dirty();
-        self.group
-            .put_command(CM_ACTIVATE_GROUP, Some(Box::new(TODO_STATUS_GROUP)));
+        self.keys.focused();
     }
 
     /// Commit filter (keep filter text, remove InputLine).
@@ -128,8 +125,7 @@ impl TodoTreeView {
         let b = self.group.bounds();
         self.group.set_child_bounds(0, Rect::new(0, 0, b.w(), b.h()));
         self.group.mark_dirty();
-        self.group
-            .put_command(CM_ACTIVATE_GROUP, Some(Box::new(TODO_STATUS_GROUP)));
+        self.keys.focused();
     }
 
     /// Cancel filter (clear filter text, remove InputLine).
@@ -142,8 +138,7 @@ impl TodoTreeView {
         let b = self.group.bounds();
         self.group.set_child_bounds(0, Rect::new(0, 0, b.w(), b.h()));
         self.group.mark_dirty();
-        self.group
-            .put_command(CM_ACTIVATE_GROUP, Some(Box::new(TODO_STATUS_GROUP)));
+        self.keys.focused();
     }
 
     /// Whether we're in any editing mode.

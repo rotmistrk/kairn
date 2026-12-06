@@ -1,43 +1,29 @@
-//! Key items of the status bar: the `global` dispatcher, the sequence hint
-//! and the labels. All keys come from the live bindings (`crate::keymap`).
+//! Key items of the status bar: the `global` dispatcher and the key
+//! labels. All keys come from the live bindings (`crate::keymap`), what
+//! shows of them from `statusbar show`.
 
-use txv_core::keymap::KeyBound;
 use txv_core::status_bar::{StatusBar, StatusSlot};
-use txv_widgets::FocusGatedGroup;
 
-use super::bound_label::BoundLabel;
 use super::global_keys::GlobalKeysView;
-use super::key_hint::KeyHintView;
-use crate::keymap::{SharedBindings, GLOBAL};
-use crate::views::tree::{FileTreeView, DIRED_STATUS_GROUP};
+use super::keys_view::KeysView;
+use crate::keymap::SharedBindings;
 
-/// (action, label, priority) of the visible `global` labels.
-const APP_LABELS: &[(&str, &str, u8)] = &[
-    ("help", "Help", 6),
-    ("zoom", "Zoom", 5),
-    ("messages", "Msg", 5),
-    ("quit", "Quit", 9),
-];
+/// The key labels' place among the other status bar items: when the bar
+/// is narrow they shrink (to `KEYS_MIN_WIDTH`) before the prompts, the
+/// messages and most right-hand items are hidden. Within the labels,
+/// `statusbar show -priority` decides which go first.
+const KEYS_PRIORITY: u8 = 4;
 
-/// The `global` dispatcher (first: it must see keys before the other items)
-/// and the hint shown while a key sequence is typed.
-pub fn add_global_keys(bar: &mut StatusBar, bindings: &SharedBindings) {
+/// Columns the labels keep before the bar hides them: when narrow, the
+/// labels shrink (dropping their own low priorities) before they go.
+const KEYS_MIN_WIDTH: u16 = 10;
+
+/// The `global` dispatcher (first: it must see keys before the other
+/// items), then the key labels.
+pub fn add_keys(bar: &mut StatusBar, bindings: &SharedBindings) {
     bar.add(StatusSlot::new(Box::new(GlobalKeysView::new(bindings.clone()))));
-    bar.add(StatusSlot::new(Box::new(KeyHintView::new())).priority(10));
-}
-
-/// "F1:Help", "F5:Zoom", ... with the keys they are bound to now.
-pub fn add_app_labels(bar: &mut StatusBar, bindings: &SharedBindings) {
-    for (action, label, priority) in APP_LABELS {
-        let view = BoundLabel::new(bindings.clone(), GLOBAL, (action, label));
-        bar.add(StatusSlot::new(Box::new(view)).priority(*priority));
-    }
-}
-
-/// "M-f:File" while the file tree has the focus (its file-operation prefix).
-pub fn add_dired_label(bar: &mut StatusBar, bindings: &SharedBindings) {
-    let label = BoundLabel::new(bindings.clone(), FileTreeView::binding_class(), ("new-file", "File"));
-    let mut group = FocusGatedGroup::new(DIRED_STATUS_GROUP);
-    group.add_child(Box::new(label));
-    bar.add(StatusSlot::new(Box::new(group)).priority(8));
+    let labels = StatusSlot::new(Box::new(KeysView::new(bindings.clone())))
+        .priority(KEYS_PRIORITY)
+        .min_width(KEYS_MIN_WIDTH);
+    bar.add(labels);
 }

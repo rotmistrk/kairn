@@ -87,7 +87,19 @@ impl HelpView {
 }
 
 impl View for HelpView {
-    delegate_view_state!(state, override { title, draw, handle });
+    delegate_view_state!(state, override { title, draw, handle, select, unselect });
+
+    fn select(&mut self) {
+        self.state.set_focused(true);
+        self.state.mark_dirty();
+        self.keys.focused();
+    }
+
+    fn unselect(&mut self) {
+        self.state.set_focused(false);
+        self.state.mark_dirty();
+        self.keys.unfocused();
+    }
 
     fn title(&self) -> &str {
         "Help"

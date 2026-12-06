@@ -4,14 +4,12 @@ use std::path::PathBuf;
 
 use txv_core::prelude::*;
 use txv_core::status_bar::{Gravity, StatusBar, StatusSlot};
-use txv_widgets::{ClockView, ConfirmView, FocusGatedGroup, InputLine, MessageView, ModalKey};
+use txv_widgets::{ClockView, ConfirmView, InputLine, MessageView, ModalKey};
 
 use crate::commands::*;
 use crate::keymap::SharedBindings;
 use crate::status_items::{CtxBranchItem, CtxLangItem, CtxModeItem, CtxModifiedItem, CtxPositionItem, LspStatusItem};
-use crate::views::todo_tree::TODO_STATUS_GROUP;
 
-use super::bound_label::BoundLabel;
 use super::keys;
 
 /// Build the application status bar with all items configured.
@@ -25,11 +23,8 @@ pub fn build_status_bar(
     command_history: txv_core::shared_history::SharedHistory,
 ) -> StatusBar {
     let mut bar = StatusBar::new();
-    keys::add_global_keys(&mut bar, bindings);
-    keys::add_app_labels(&mut bar, bindings);
-    keys::add_dired_label(&mut bar, bindings);
+    keys::add_keys(&mut bar, bindings);
     add_file_finder(&mut bar, root_dir, clipboard.clone());
-    add_todo_group(&mut bar, bindings);
     add_command_items(&mut bar, completer, clipboard, command_history);
     add_right_side(&mut bar, clock_interval);
     bar
@@ -82,20 +77,6 @@ fn add_file_finder(bar: &mut StatusBar, root: PathBuf, clipboard: txv_core::clip
         .terminal_command(CM_FILE_FINDER_OPEN)
         .add_child(Box::new(sym_input));
     bar.add(StatusSlot::new(Box::new(sym_finder)).priority(5).stretch(1));
-}
-/// The todo keys, shown while the todo panel has the focus.
-fn add_todo_group(bar: &mut StatusBar, bindings: &SharedBindings) {
-    let labels = [
-        ("progress", "▶"),
-        ("pause", "⏸"),
-        ("priority-up", "+prio"),
-        ("loe-up", ">loe"),
-    ];
-    let mut group = FocusGatedGroup::new(TODO_STATUS_GROUP);
-    for label in labels {
-        group.add_child(Box::new(BoundLabel::new(bindings.clone(), "todo", label)));
-    }
-    bar.add(StatusSlot::new(Box::new(group)).priority(8));
 }
 
 fn add_right_side(bar: &mut StatusBar, clock_interval: u16) {

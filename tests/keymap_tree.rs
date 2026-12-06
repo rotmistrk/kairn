@@ -62,7 +62,7 @@ fn the_file_prefix_prefills_the_command_line() {
     let mut h = tree_focused(&dir);
     assert!(status_row(&h, H).contains("M-f:File"), "{}", status_row(&h, H));
     key(&mut h, KeyCode::Char('f'), KeyMod::ALT);
-    assert!(status_row(&h, H).contains("n new-file"), "{}", status_row(&h, H));
+    assert!(status_row(&h, H).contains("n:new-file"), "{}", status_row(&h, H));
     key(&mut h, KeyCode::Char('n'), KeyMod::NONE);
     h.run_cycles(2);
     assert!(prefilled(&h, &dir), "{}", status_row(&h, H));
@@ -76,15 +76,19 @@ fn prefilled(h: &TestHarness, dir: &tempfile::TempDir) -> bool {
 }
 
 #[test]
-fn a_rebound_prefix_moves_the_label_and_the_menu() {
+fn a_rebound_command_shows_its_new_keys_and_runs() {
     let dir = project();
     let mut h = tree_focused(&dir);
     mx(&mut h, "keymap unbind tree {M-f n}");
     mx(&mut h, "keymap unbind tree {ƒ n}");
     mx(&mut h, "keymap bind tree {C-o n} new-file");
+    mx(&mut h, "statusbar show new-file");
     key(&mut h, KeyCode::F(2), KeyMod::NONE);
-    assert!(status_row(&h, H).contains("C-o:File"), "{}", status_row(&h, H));
+    // One shown command under C-o: it is not folded into the prefix.
+    assert!(status_row(&h, H).contains("C-o n:new-file"), "{}", status_row(&h, H));
     key(&mut h, KeyCode::Char('o'), KeyMod::CTRL);
+    h.run_cycles(2);
+    assert!(status_row(&h, H).contains(" n:new-file"), "{}", status_row(&h, H));
     key(&mut h, KeyCode::Char('n'), KeyMod::NONE);
     h.run_cycles(2);
     assert!(prefilled(&h, &dir), "{}", status_row(&h, H));

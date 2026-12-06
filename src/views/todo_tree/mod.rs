@@ -4,7 +4,7 @@ use std::path::Path;
 
 use txv_core::keymap::KeyBound;
 use txv_core::prelude::*;
-use txv_widgets::{TreeTableView, CM_ACTIVATE_GROUP, CM_DEACTIVATE_GROUP};
+use txv_widgets::TreeTableView;
 
 mod apply_action;
 pub mod data;
@@ -21,9 +21,6 @@ mod source;
 
 pub use self::data::TodoTreeData;
 use crate::keymap::{ClassKeys, SharedBindings};
-
-/// Group ID for the todo status bar section.
-pub const TODO_STATUS_GROUP: u16 = 1;
 
 /// The todo tree view — a Group that hosts TreeTableView (child 0) and InputLine (child 1 when editing).
 pub struct TodoTreeView {
@@ -113,15 +110,13 @@ impl View for TodoTreeView {
     fn select(&mut self) {
         self.group.set_focused(true);
         self.group.mark_dirty();
-        self.group
-            .put_command(CM_ACTIVATE_GROUP, Some(Box::new(TODO_STATUS_GROUP)));
+        self.keys.focused();
     }
 
     fn unselect(&mut self) {
         self.group.set_focused(false);
         self.group.mark_dirty();
-        self.group
-            .put_command(CM_DEACTIVATE_GROUP, Some(Box::new(TODO_STATUS_GROUP)));
+        self.keys.unfocused();
     }
 
     fn cursor(&self) -> Option<txv_core::cursor::CursorRequest> {

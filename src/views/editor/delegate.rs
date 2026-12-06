@@ -61,6 +61,8 @@ pub struct KairnDelegate {
     pub(crate) md_tables: super::md_tables::MdTables,
     /// The live key bindings (the editor's keymap and the table keys read them).
     pub(crate) bindings: crate::keymap::SharedBindings,
+    /// This editor's classes are in the key context (it has the focus).
+    pub(crate) keys_published: bool,
 }
 
 impl EditorViewDelegate for KairnDelegate {
@@ -213,6 +215,15 @@ impl EditorViewDelegate for KairnDelegate {
         use crate::commands::CM_MODE_CHANGED;
         use crate::status_items::mode_indicator;
         self.emit(CM_MODE_CHANGED, Some(Box::new(mode_indicator(new).to_string())));
+        self.mode_key_classes(new);
+    }
+
+    fn on_focus(&mut self, editor: &Editor) {
+        self.publish_key_classes(editor.mode());
+    }
+
+    fn on_blur(&mut self, editor: &Editor) {
+        self.withdraw_key_classes(editor.mode());
     }
 
     fn title(&self, _editor: &Editor) -> Option<&str> {

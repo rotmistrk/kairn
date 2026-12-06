@@ -196,6 +196,14 @@ set keys.subpanel_shrink "Ctrl-Alt--"
 # keymap bind tree p up
 # keymap bind editor.insert ( {editor insert "()"}
 # keymap bind editor.normal Q delete-line
+#
+# What the status bar shows of the keys (doc/tcl-reference.md, statusbar):
+#   statusbar show <command|prefix-id> ?-priority N? ?-label TEXT? ?-solo?
+#   statusbar hide <name>, statusbar list, statusbar clear
+#   statusbar paging ?-key KEY? ?-every 2s? | off
+# keymap prefix global C-w -id win -label {~%k~:Win} -priority 8
+# statusbar show close-other -solo
+# statusbar paging -key C-n
 
 # ─── Colors ──────────────────────────────────────────────────────────────────
 # Colors use ANSI 256 numbers (0-255) or "reset" for terminal default.

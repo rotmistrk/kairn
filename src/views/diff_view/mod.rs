@@ -171,11 +171,13 @@ impl View for DiffView {
     fn select(&mut self) {
         self.group.set_focused(true);
         self.group.mark_dirty();
+        self.keys.focused();
     }
 
     fn unselect(&mut self) {
         self.group.set_focused(false);
         self.group.mark_dirty();
+        self.keys.unfocused();
     }
 
     fn set_bounds(&mut self, r: Rect) {

@@ -201,11 +201,13 @@ impl View for CsvView {
     fn select(&mut self) {
         self.group.set_focused(true);
         self.group.mark_dirty();
+        self.keys.focused();
     }
 
     fn unselect(&mut self) {
         self.group.set_focused(false);
         self.group.mark_dirty();
+        self.keys.unfocused();
     }
 
     fn cursor(&self) -> Option<txv_core::cursor::CursorRequest> {

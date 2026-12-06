@@ -1,9 +1,8 @@
 //! TodoTreeView key dispatch — normal mode.
 
 use txv_core::prelude::*;
-use txv_widgets::CM_ACTIVATE_GROUP;
 
-use super::{TodoTreeView, TODO_STATUS_GROUP};
+use super::TodoTreeView;
 use crate::keymap::KeyDispatch;
 
 impl TodoTreeView {
@@ -25,8 +24,7 @@ impl TodoTreeView {
                         self.remove_input_line();
                         self.inner_mut().data_mut().update_title(row, text);
                         self.mark_tree_dirty();
-                        self.group
-                            .put_command(CM_ACTIVATE_GROUP, Some(Box::new(TODO_STATUS_GROUP)));
+                        self.keys.focused();
                         return;
                     }
                     CM_CANCEL => {

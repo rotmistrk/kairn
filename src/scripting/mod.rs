@@ -9,6 +9,8 @@ mod bridge_keymap_opts;
 mod bridge_lsp;
 mod bridge_mcp_perm;
 mod bridge_split;
+mod bridge_statusbar;
+mod bridge_statusbar_paging;
 mod bridge_system;
 mod bridge_todo;
 mod bridge_view;
@@ -80,7 +82,8 @@ impl ScriptEngine {
 
     /// Register `keymap` on the application's live key bindings.
     pub fn set_bindings(&mut self, bindings: crate::keymap::SharedBindings) {
-        bridge_keymap::register(&mut self.interp, bindings);
+        bridge_keymap::register(&mut self.interp, bindings.clone());
+        bridge_statusbar::register(&mut self.interp, bindings);
     }
 
     /// Register the MCP permission table (called after AppState is created).

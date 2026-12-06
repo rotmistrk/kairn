@@ -13,6 +13,7 @@ type SplitArgs<'a> = (&'a [String], TclOptions<'a>);
 
 /// Split `args` into `count` positional words and `-name value` options
 /// out of `allowed`. Anything else is an error that names what is allowed.
+/// `sub` names the command in messages ("keymap prefix").
 pub fn split_options<'a>(
     sub: &str,
     args: &'a [String],
@@ -25,11 +26,11 @@ pub fn split_options<'a>(
     for pair in rest.chunks(2) {
         let [name, value] = pair else {
             let name = pair.first().map(String::as_str).unwrap_or("");
-            return Err(TclError::new(format!("keymap {sub}: option '{name}' needs a value")));
+            return Err(TclError::new(format!("{sub}: option '{name}' needs a value")));
         };
         if !allowed.contains(&name.as_str()) {
             return Err(TclError::new(format!(
-                "keymap {sub}: unknown option '{name}' (options: {})",
+                "{sub}: unknown option '{name}' (options: {})",
                 allowed.join(" ")
             )));
         }
@@ -40,7 +41,7 @@ pub fn split_options<'a>(
 
 fn usage(sub: &str, count: usize, allowed: &[&str]) -> TclError {
     TclError::new(format!(
-        "keymap {sub}: needs {count} arguments, then options {}",
+        "{sub}: needs {count} arguments, then options {}",
         allowed.join(" ")
     ))
 }
@@ -50,17 +51,22 @@ pub fn option<'a>(options: &[(&str, &'a str)], name: &str) -> Option<&'a str> {
     options.iter().rev().find(|(n, _)| *n == name).map(|(_, v)| *v)
 }
 
+/// Option `name` of `sub` as a number.
+pub fn number(sub: &str, name: &str, value: &str) -> Result<i32, TclError> {
+    value
+        .parse::<i32>()
+        .map_err(|_| TclError::new(format!("{sub}: {name} wants a number, got '{value}'")))
+}
+
 /// `keymap prefix <class> <keys> ?-id ID? ?-label TEXT? ?-priority N?`
 pub fn prefix(bindings: &SharedBindings, args: &[String]) -> Result<TclValue, TclError> {
-    let (pos, options) = split_options("prefix", args, 2, &["-id", "-label", "-priority"])?;
+    const OPTIONS: &[&str] = &["-id", "-label", "-priority"];
+    let (pos, options) = split_options("keymap prefix", args, 2, OPTIONS)?;
     let [class, keys] = pos else {
-        return Err(usage("prefix", 2, &["-id", "-label", "-priority"]));
+        return Err(usage("keymap prefix", 2, OPTIONS));
     };
     let priority = match option(&options, "-priority") {
-        Some(p) => Some(
-            p.parse::<i32>()
-                .map_err(|_| TclError::new(format!("keymap prefix: -priority wants a number, got '{p}'")))?,
-        ),
+        Some(p) => Some(number("keymap prefix", "-priority", p)?),
         None => None,
     };
     let opts = PrefixOptions {

@@ -146,7 +146,7 @@ fn shadowed_defaults(reg: &BindingRegistry) -> Vec<String> {
         for (seq, target) in entry.table().entries() {
             let first = seq.keys().first().copied();
             let shadowed = first.is_some_and(|k| !matches!(global.table().lookup(&[k]), Lookup::None));
-            if shadowed {
+            if shadowed && !entry.is_local(seq) {
                 found.push(format!("{class} {seq} {target}"));
             }
         }
@@ -156,12 +156,9 @@ fn shadowed_defaults(reg: &BindingRegistry) -> Vec<String> {
 
 /// Defaults that never run because a global key takes them first. They
 /// were dead before bindings were data too; listed here until decided, so
-/// a new one fails this test.
-const KNOWN_SHADOWED: &[&str] = &[
-    "todo C-l encrypt",
-    "editor.normal C-d half-page-down",
-    "editor.insert C-p completion-prev",
-];
+/// a new one fails this test. (A local key, like insert-mode C-p, runs
+/// before the global one and is not listed.)
+const KNOWN_SHADOWED: &[&str] = &["todo C-l encrypt", "editor.normal C-d half-page-down"];
 
 #[test]
 fn no_new_default_key_is_shadowed_by_a_global_key() {

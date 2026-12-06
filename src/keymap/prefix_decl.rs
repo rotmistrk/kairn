@@ -36,6 +36,11 @@ impl PrefixDecl {
         Self { priority, ..self }
     }
 
+    /// The same declaration for other keys (its prefix was moved).
+    pub fn with_seq(self, seq: KeySeq) -> Self {
+        Self { seq, ..self }
+    }
+
     pub fn seq(&self) -> &KeySeq {
         &self.seq
     }

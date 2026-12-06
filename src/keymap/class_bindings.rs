@@ -19,6 +19,8 @@ pub struct ClassBindings {
     labels: Vec<(KeySeq, String)>,
     /// Declared prefixes (`keymap prefix`).
     prefixes: Vec<PrefixDecl>,
+    /// Keys that run before a global key (`keymap bind ... -local`).
+    locals: Vec<KeySeq>,
 }
 
 impl ClassBindings {
@@ -29,6 +31,20 @@ impl ClassBindings {
             table: KeyBindings::new(),
             labels: Vec::new(),
             prefixes: Vec::new(),
+            locals: Vec::new(),
+        }
+    }
+
+    /// True when `seq` runs here before a global key of the same name.
+    pub fn is_local(&self, seq: &KeySeq) -> bool {
+        self.locals.contains(seq)
+    }
+
+    /// Mark (or unmark) `seq` local.
+    pub fn set_local(&mut self, seq: &KeySeq, local: bool) {
+        self.locals.retain(|s| s != seq);
+        if local {
+            self.locals.push(seq.clone());
         }
     }
 
@@ -54,6 +70,17 @@ impl ClassBindings {
     pub fn declare_prefix(&mut self, decl: PrefixDecl) {
         self.prefixes.retain(|p| p.seq() != decl.seq());
         self.prefixes.push(decl);
+    }
+
+    /// The bindings under `old` moved to `new`: so do the declarations.
+    pub fn move_prefixes(&mut self, old: &KeySeq, new: &KeySeq) {
+        for decl in &mut self.prefixes {
+            let Some(rest) = decl.seq().keys().strip_prefix(old.keys()) else {
+                continue;
+            };
+            let keys: Vec<_> = new.keys().iter().chain(rest).copied().collect();
+            *decl = decl.clone().with_seq(KeySeq::from_keys(&keys));
+        }
     }
 
     pub fn name(&self) -> &str {

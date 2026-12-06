@@ -18,16 +18,12 @@ use txv_widgets::{FileTreeData, TreeView};
 
 use crate::app_palette::app_palette;
 use crate::commands::{RootsChangedData, CM_FS_CHANGED, CM_OPEN_FILES_CHANGED, CM_ROOTS_CHANGED};
-use txv_widgets::{CM_ACTIVATE_GROUP, CM_DEACTIVATE_GROUP};
 
 use crate::git_repo::discover_git_roots;
 use crate::git_status::{collect_git_status, FileStatus};
 use crate::git_watcher::WatchHandle;
 use crate::keymap::{ClassKeys, KeyDispatch, SharedBindings};
 use txv_core::keymap::KeyBound;
-
-/// Group ID for the dired (file ops) status bar section.
-pub const DIRED_STATUS_GROUP: u16 = 2;
 
 pub struct FileTreeView {
     pub(crate) inner: TreeView<FileTreeData>,
@@ -190,16 +186,12 @@ impl View for FileTreeView {
     fn unselect(&mut self) {
         self.clear_filter();
         self.inner.unselect();
-        self.inner
-            .state_mut()
-            .put_command(CM_DEACTIVATE_GROUP, Some(Box::new(DIRED_STATUS_GROUP)));
+        self.keys.unfocused();
     }
 
     fn select(&mut self) {
         self.inner.select();
-        self.inner
-            .state_mut()
-            .put_command(CM_ACTIVATE_GROUP, Some(Box::new(DIRED_STATUS_GROUP)));
+        self.keys.focused();
     }
 
     fn as_any_mut(&mut self) -> Option<&mut dyn std::any::Any> {

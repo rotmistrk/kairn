@@ -102,7 +102,17 @@ impl GitChangesView {
 }
 
 impl View for GitChangesView {
-    delegate_view!(inner, override { title, handle, cursor });
+    delegate_view!(inner, override { title, handle, cursor, select, unselect });
+
+    fn select(&mut self) {
+        self.inner.select();
+        self.keys.focused();
+    }
+
+    fn unselect(&mut self) {
+        self.inner.unselect();
+        self.keys.unfocused();
+    }
 
     fn title(&self) -> &str {
         &self.display_title

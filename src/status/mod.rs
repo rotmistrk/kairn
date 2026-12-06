@@ -1,10 +1,12 @@
 //! Status bar configuration module.
 
-mod bound_label;
 mod build;
 mod global_keys;
-mod key_hint;
 mod keys;
+mod keys_fit;
+#[cfg(test)]
+mod keys_fit_tests;
+mod keys_view;
+mod markup;
 
-pub use bound_label::BoundLabel;
 pub use build::build_status_bar;

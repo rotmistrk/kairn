@@ -53,6 +53,7 @@ impl KairnDelegate {
             fancy_alpha: FancyAlpha::Normal,
             md_tables,
             bindings,
+            keys_published: false,
         }
     }
 
