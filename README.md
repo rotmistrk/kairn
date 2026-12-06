@@ -22,6 +22,18 @@ make release
 
 Press `F1` for interactive help. Press `M-x` (Alt-x) for command mode.
 
+## Documentation
+
+- In kairn: `F1` (or `M-x help`) opens the help overview; every page is
+  linked from it (Enter on a `→ :help` line). The key pages are made
+  from the live bindings, so they show your keys.
+- [doc/tcl-reference.md](doc/tcl-reference.md): every Tcl command, the
+  config files, key bindings (`keymap`) and the status bar (`statusbar`).
+- [doc/example-init.tcl](doc/example-init.tcl): every setting, with its
+  default — copy it to `~/.config/kairn/init.tcl`.
+- [CONVENTIONS.md](CONVENTIONS.md) and [doc/code-structure-sop.md](doc/code-structure-sop.md):
+  for contributors.
+
 ## Layout
 
 ```
@@ -63,12 +75,13 @@ Auto-switches between Wide and Tall based on terminal width (configurable thresh
 | `Alt-/` | Zoom toggle |
 | `Alt-\` | Cycle layout mode |
 | `Ctrl-W` | Split prefix (s:split, v:vsplit, c:close, o:only, w:cycle, m:move, +/-:resize, =:equalize) |
-| `Alt-=` / `Alt--` | Grow / shrink subpanel |
+| `≠` / `–` (macOS Option-= / Option--) | Grow / shrink subpanel (elsewhere: `keys.subpanel_grow` / `keys.subpanel_shrink`, no default) |
 | `Alt-Shift-←/→` | Resize panel horizontally |
 | `Alt-Shift-↑/↓` | Resize panel vertically |
-| `≠/–` (macOS Alt+=/Alt+-) | Grow/shrink panel width |
-| `±/—` (macOS Alt+Shift) | Grow/shrink panel height |
 | `PgUp/PgDn` | In a terminal: go to the program (`terminal.pageup scroll` makes them scroll back) |
+
+Every key can be rebound (`keymap bind`, see `:help keymap`); `:help keys`
+lists the keys as they are now. The lists below are the defaults.
 
 ### Editor (Vim)
 
@@ -89,18 +102,18 @@ Insert: `Esc` to exit, `Ctrl-N/P` for completion
 | Key | Action |
 |-----|--------|
 | `j/k` | Move down/up |
+| `Space` / `PgDn`, `PgUp` | Page down / up |
 | `n/N` | Next/previous hunk |
 | `g/G` | Jump to start/end |
 | `R` | Revert hunk under cursor |
-| `Enter` | Exit diff, jump to line |
-| `Esc` | Exit diff mode |
-| `/` | Search |
+| `Enter` / `Esc` / `q` | Exit diff mode |
+| `:` | Command line |
 
 Side-by-side diff (`:diff -y`): left=base, right=current, aligned with gaps. Same navigation keys; `q`/`Esc` exits.
 
 ### File Tree
 
-`j/k` navigate, `Enter/→` open/expand, `h/←` collapse, `Ctrl-.` toggle hidden, `/` filter (fuzzy match)
+`j/k` navigate, `Enter` open / expand (focus stays), `→` open and focus the editor, `←` collapse, `Home/End` first/last, `/` filter (fuzzy match)
 
 File operations via `Alt-f` (ƒ on macOS) prefix:
 
@@ -122,15 +135,15 @@ File operations via `Alt-f` (ƒ on macOS) prefix:
 
 ### Todo Panel
 
-`Space` toggle done, `!` toggle important, `e` edit, `n` new sibling, `b` new child, `d` delete, `J/K` swap, `H/L` promote/demote, `N` open note, `/` filter
+`Space` toggle done, `!` mark important, `e` edit, `n` new sibling, `b` new child, `d` delete, `J/K` swap, `H/L` promote/demote, `Enter` / `N` open note (N: and focus it), `i` in progress, `\` pause, `+/-` priority, `>/<` level of effort, `/` filter
 
 ### Results View (grep/references/errors)
 
-`j/k` navigate, `Enter` open (keep focus), `→` open (focus editor), `n/p` next/prev + open, `q` close
+`j/k` navigate, `Enter` open (keep focus), `→` open (focus editor), `n/p` next/prev + open, `Ctrl-C` stop the search, `q` / `Esc` close
 
 ### CSV/Table View
 
-`h/j/k/l` navigate cells, `g/G` first/last row, `0/$` first/last column, `Enter` edit cell, `s` sort, `f/F` filter/clear, `Ctrl-F` clear all filters
+`h/j/k/l` navigate cells, `g/G` first/last row, `0/$` first/last column, `Enter` edit cell, `a/d` add/delete row, `v` visual, `y/p` yank/paste, `u/Ctrl-R` undo/redo, `s` sort, `f/F` filter/clear, `Ctrl-F` clear all filters, `:select` query (`:help select`)
 
 ### Structured View (JSON tree)
 
@@ -184,21 +197,40 @@ File operations via `Alt-f` (ƒ on macOS) prefix:
 | `grow-v` / `shrink-v` | Resize panel vertically |
 | `grow-subpanel` / `shrink-subpanel` | Resize subpanel |
 | `focus-left/right/up/down` | Directional focus |
+| `undo` / `redo` | Undo / redo in the focused editor, table or tree |
+| `save!` (`w!`) `<file>` | Write to a file, replacing it |
+| `set <option>` | Set an editor option |
+| `replace /pat/repl/` (`sed`) | Find and replace across the workspace roots |
+| `select <query>` / `noselect` | Query a CSV table (`:help select`) |
+| `git-base [repo] <commit>` | Baseline the Git panel (no argument: clear) |
+| `problems` | Diagnostics panel |
+| `clipboard` | Clipboard ring |
+| `scroll` / `peek` | Terminal scroll mode / show the terminal under kairn |
+| `lsp start\|stop\|restart` | LSP control |
+| `md-tables` / `md-sort` / `md-fmt` | Markdown tables: raw or drawn / sort / align |
+| `fmt!` | Format with the built-in formatter |
+| `welcome` | Welcome screen |
 | *anything else* | Evaluated as Tcl script |
+
+`:help commands` lists them all, generated from the command table.
 
 ## Configuration
 
-Config is Tcl. Loaded in order (later overrides earlier):
+Config is Tcl. Loaded in order, in one interpreter (later overrides earlier):
 
 ```
-~/.config/kairn/init.tcl     Global settings
-~/.kairn/config.tcl          User preferences
-.kairn/init.tcl              Project-local overrides
-~/.kairn/plugins/*/init.tcl  Plugins (alphabetical)
-.kairn/plugins/*/init.tcl    Project plugins (alphabetical)
+~/.config/kairn/init.tcl     Settings (and anything else)
+~/.kairn/config.tcl          Your procs, hooks, key bindings
+.kairn/init.tcl              The project's procs, hooks, key bindings
+~/.kairn/plugins/*/init.tcl  Plugins, by name
+.kairn/plugins/*/init.tcl    Project plugins (replace a home plugin of the same name)
 ```
 
-Example (`~/.kairn/config.tcl`):
+Settings (`set name value`) are read from `~/.config/kairn/init.tcl` only;
+a `set` in a later file does not change a setting. Plugins reload when
+their `init.tcl` changes.
+
+Example (`~/.config/kairn/init.tcl`):
 ```tcl
 set editor.wrap false
 set editor.number true
@@ -217,15 +249,18 @@ Any M-x command that isn't a built-in is evaluated as Tcl. Available namespaces:
 
 | Namespace | Operations |
 |-----------|-----------|
-| `editor` | open, save, save-all, close, goto, insert, undo, redo, search, clear-highlight, current-file, current-line, current-col, modified?, filetype, get-selection, replace-selection, get-line, delete-line, replace-word, diff-revert |
+| `editor` | open, save, save-all, close, goto, insert, undo, redo, search, clear-highlight, mark, jump-mark, set, current-file, current-line, current-col, modified?, filetype, get-selection, replace-selection, get-line, delete-line, replace-word, diff-revert |
 | `view` | focus, message, status, theme, zoom, toggle-tree, toggle-tools, layout |
 | `build` | run, test, test-file, test-at-cursor, next-error, prev-error |
 | `lsp` | hover, definition, references, rename, format, start, restart, stop, timeout, args, env |
-| `git` | stage, unstage, commit, blame, noblame, untrack, log, diff |
+| `git` | stage, unstage, commit, blame, noblame, untrack, log, diff, base |
+| `grep` | `grep ?-i? ?-w? ?-F? <pattern>`: search every workspace root |
 | `todo` | add, remove, complete, toggle-important, edit, swap, promote, demote, list |
 | `split` | vsplit, hsplit, close, focus, open, direction, linked |
-| `keymap` | bind, unbind, list, actions, classes (see doc/tcl-reference.md) |
-| `hook` | add, remove, list |
+| `keymap` | bind, unbind, prefix, list, actions, classes |
+| `statusbar` | show, hide, list, clear, paging, verbosity |
+| `hook` | add, remove, list (events: `:help hooks`) |
+| `mcp-permission` | `mcp-permission <tool>\|*read\|*write allow\|confirm\|deny` |
 | `system` | exec, env, set-env, root-dir, roots, add-root, remove-root, home-dir, platform, user, hostname, short-pwd, busy, clipboard-get, clipboard-set |
 
 Example:
@@ -275,7 +310,7 @@ Features:
 - File tree shows each root as a top-level expandable node with a colored badge
 - Editor tabs show a colored dot indicating which root the file belongs to
 - Git panel aggregates changes from all roots
-- `grep -a <pattern>` searches across all roots (default: primary root only)
+- `grep <pattern>` searches every root (`-a` is accepted and changes nothing)
 - Session persistence: roots are saved/restored with `.kairn.state`
 - MCP: `workspace_roots` tool (list/add/remove), `search_project` supports `all_roots` parameter
 
@@ -304,6 +339,9 @@ Exposes kairn state to Kiro AI via JSON-RPC over Unix socket. Tools:
 - **Scripting**: eval Tcl
 - **Workspace**: list/add/remove roots, search across all roots
 - **Messages**: read message log
+
+Reading tools run; writing tools ask first (y/n in the status bar).
+`mcp-permission` changes that per tool; `:help mcp` lists every tool.
 
 ## Tech Stack
 

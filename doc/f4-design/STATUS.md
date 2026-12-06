@@ -6,7 +6,7 @@
 
 | Key | Action | Status |
 |-----|--------|--------|
-| (any) | Bindings are data: `keymap bind/unbind/list/actions/classes`, live; classes `global`, `csv`, `tree` (other views: task 019 phase 2, vim: phase 3) | ✅ |
+| (any) | Bindings are data: `keymap bind/unbind/prefix/list/actions/classes`, live, in every view and the vim editor (task 019) | ✅ |
 | j/k | Tree: navigate | ✅ |
 | Enter | Tree: open file (stay in tree) / expand dir | ✅ |
 | Right | Tree: open file + focus editor / expand dir | ✅ |
@@ -74,7 +74,7 @@
 | Tab completion (:e, M-x) | ✅ | File paths + commands |
 | AppSettings + EditorSettings | ✅ | 3-tier (global/defaults/instance) |
 | Config file loading | ✅ | ~/.config/kairn/init.tcl (v-015 Phase 1) |
-| Statusbar customization | ❌ | Planned (v-015 Phase 2) |
+| Statusbar customization | ✅ | `statusbar show/hide/paging/verbosity` (task 019 phase 4) |
 | Git status in tree | ✅ | Colors + filter modes |
 | Real PTY shell tab | ✅ | VTE + exit detection + non-blocking writes |
 | Kiro launch (M-x kiro) | ✅ | --agent=name option |

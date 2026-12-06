@@ -144,7 +144,7 @@ pub(crate) fn complete_set_options(
 
 /// Help topic completions.
 pub(crate) fn complete_help(sub: &str, visitor: &mut CompletionVisitor<'_>) -> Result<(), Box<dyn std::error::Error>> {
-    complete_options(help_topics::topic_names(), "help", sub, "topic", visitor)
+    complete_options(&help_topics::topic_names(), "help", sub, "topic", visitor)
 }
 
 fn offer_option(

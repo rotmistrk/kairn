@@ -91,3 +91,23 @@ pub(crate) fn help_todo(entries: &[KeyHelpEntry]) -> String {
     let notes = "Items are kept in .kairn.todo in the project root.\n\n";
     class_page(entries, "todo", "Todo Panel", notes)
 }
+
+/// Terminal tabs: every key goes to the program, except in scroll mode
+/// (the keys of class `terminal`).
+pub(crate) fn help_terminal(entries: &[KeyHelpEntry]) -> String {
+    let notes = "\
+Outside scroll mode every key goes to the program (shell, kiro, M-x run).
+The global `scroll` key (C-S-Up, setting keys.scroll) turns scroll mode
+on and off; the tab badge shows ⇅, and • when new output arrived.
+  terminal.cursor-area > 0   split view: typing goes to the program
+  terminal.cursor-area 0     full view: typing leaves scroll mode
+  terminal.pageup scroll     PgUp/PgDn scroll back instead of going to
+                             the program (a full-screen program always
+                             gets them)
+Full-screen programs (vim, less) get their own screen: terminal.alt-screen,
+kiro.alt-screen, run.alt-screen (on by default).
+M-x peek shows the terminal under kairn (keys.peek; no default key).
+
+";
+    class_page(entries, "terminal", "Terminal Tab — Scroll Mode", notes)
+}

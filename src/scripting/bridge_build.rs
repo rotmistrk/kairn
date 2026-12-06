@@ -52,9 +52,19 @@ fn push(cmds: &Arc<Mutex<Vec<ScriptCommand>>>, cmd: ScriptCommand) {
 
 pub fn register_grep(interp: &mut Interpreter, commands: Arc<Mutex<Vec<ScriptCommand>>>) {
     let cmds = commands;
+    // `grep ?-i? ?-w? ?-F? ?-a? <pattern ...>`: the words as one line, read
+    // like M-x grep (flags first; a pattern may have spaces).
     interp.register_fn("grep", move |_interp, args| {
-        let pattern = super::arg_str(args, 0)?;
-        push(&cmds, ScriptCommand::Grep { pattern });
+        let words: Vec<String> = args.iter().map(|v| v.as_str().into_owned()).collect();
+        if words.is_empty() {
+            return Err(TclError::new("grep: usage: grep ?-i? ?-w? ?-F? <pattern>"));
+        }
+        push(
+            &cmds,
+            ScriptCommand::Grep {
+                pattern: words.join(" "),
+            },
+        );
         Ok(TclValue::Str(String::new()))
     });
 }

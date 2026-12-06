@@ -22,7 +22,7 @@ Forbidden: `rg`, `grep`, `git` CLI, `find`, `pbcopy`, etc.
 Use instead:
 - `ignore` crate for file walking
 - `regex` for search
-- `gix` for git operations
+- `git2` for git operations
 - `syntect` for syntax highlighting
 
 This rule exists because an agent used `rg` for grep, which silently failed on machines without ripgrep. It cost 2+ hours of debugging.
@@ -139,6 +139,31 @@ All commits must pass: `cargo fmt` + `cargo clippy -D warnings` + 240-line check
 - Communication between views: `EventQueue` with commands (`put_command`)
 - Tab close protocol: `can_close()` returns `CloseResult::Ok` or `CloseResult::Denied(reason)`
 
+## Key Bindings
+
+A view never matches keys itself: it declares actions and default keys
+(`KeyBound`: `actions()`, `default_keys()`) and runs them through its
+`ClassKeys` (`KeyDispatch`). The keys then are data — rebindable with
+`keymap bind`, listed in the help (`:help <class>`), and shown on the
+status bar (`statusbar show`). See tasks/019-key-bindings.md.
+
+## Documentation Is Checked
+
+A new Tcl command, setting, hook event or help page is not done until it
+is documented; tests fail otherwise:
+- `tests/doc_completeness.rs`: every Tcl command kairn adds is in
+  doc/tcl-reference.md, README.md and .kairn/prelude.tcl; every hook event
+  in the reference and doc/example-init.tcl; every setting the code reads
+  in doc/example-init.tcl.
+- `tests/help_crosslinks.rs`: every `→ :help` link opens a page, every
+  page is reachable from the overview, and `:help tcl`, `:help hooks`,
+  `:help mcp` list every command, event and tool.
+- `tests/doc_keymap_examples.rs`: every `keymap`/`statusbar` example in
+  the docs runs.
+
+Prefer help pages generated from the code (bindings, the M-x command
+table, `HookEvent::ALL`, the MCP tool definitions) over hand-written lists.
+
 ## Command Dispatch
 
 Views communicate via commands on the `EventQueue`:
@@ -146,7 +171,7 @@ Views communicate via commands on the `EventQueue`:
 queue.put_command(CM_OPEN_FILE, Some(Box::new(path_string)));
 ```
 
-Commands are handled in `src/handler.rs`. Add new command IDs to `src/commands.rs`.
+Commands are handled in `src/handler.rs`. Add new command IDs to `src/commands/mod.rs`.
 
 For views that need to respond to commands, handle `Event::Command { id, data }` in the `handle` method.
 

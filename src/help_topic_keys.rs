@@ -89,11 +89,9 @@ pub fn help_keys_from_bindings(bindings: &[KeyHelpEntry]) -> String {
         s.push_str(&format!("  :{name}{aliases}\n"));
     }
     s.push_str("\n─── Per-View Keys ─────────────────────\n");
+    s.push_str("  Every view's page, with notes, is listed on the overview.\n");
     s.push_str("  → :help editor    Editor (vim) keys\n");
-    s.push_str("  → :help tree      File tree keys\n");
-    s.push_str("  → :help csv       CSV view keys\n");
-    s.push_str("  → :help struct    Structured view keys\n");
-    s.push_str("  → :help todo      Todo tree keys\n");
-    s.push_str("  → :help           Back to overview\n");
+    s.push_str("  → :help keymap    Rebinding keys; the status bar\n");
+    s.push_str("  → :help           Back to overview (every page)\n");
     s
 }

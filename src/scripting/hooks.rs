@@ -21,6 +21,25 @@ pub enum HookEvent {
 }
 
 impl HookEvent {
+    /// Every event, in the order the help lists them.
+    pub const ALL: [HookEvent; 15] = [
+        Self::PreSave,
+        Self::FileSave,
+        Self::FileOpen,
+        Self::FileClose,
+        Self::BuildDone,
+        Self::TabSwitched,
+        Self::Startup,
+        Self::CharInserted,
+        Self::CharDeleted,
+        Self::WordCompleted,
+        Self::Idle,
+        Self::Paste,
+        Self::ModeChanged,
+        Self::SelectionChanged,
+        Self::LspStart,
+    ];
+
     pub fn parse_name(s: &str) -> Option<Self> {
         match s {
             "pre-save" => Some(Self::PreSave),

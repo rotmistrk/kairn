@@ -76,6 +76,10 @@ fn section_roots() -> &'static str {
 └──────────────────────────────────────
 
 See also:
+  → :help keys        All key bindings
+  → :help commands    All M-x commands
+  → :help keymap      Rebinding keys; the status bar
+  → :help tcl         Tcl scripting and config files
   → :help             Back to overview
 "
 }

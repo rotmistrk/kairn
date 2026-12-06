@@ -1,5 +1,12 @@
 # kairn configuration — ~/.config/kairn/init.tcl
 # Tcl syntax. Only set what you want to change; defaults apply for the rest.
+#
+# The settings (`set name value`) are read from this file only, after it
+# runs. The files that run later share its interpreter — ~/.kairn/config.tcl,
+# the project's .kairn/init.tcl, then the plugins (~/.kairn/plugins/*/init.tcl
+# and .kairn/plugins/*/init.tcl, by name) — so their procs, hooks, key
+# bindings and status bar entries count, but a `set` there does not.
+# Every setting kairn reads is listed here (tests/doc_completeness.rs).
 
 # ─── Theme ───────────────────────────────────────────────────────────────────
 # Mode: "auto" (detect from terminal), "dark", or "light"
@@ -19,6 +26,7 @@ set editor.number true
 set editor.tabstop 4
 # set editor.rainbow true       ;# colored bracket pairs (default: true)
 # set editor.guides true        ;# indent guide lines (default: true)
+# set editor.gutter-signs true  ;# git change / diagnostic signs in the gutter (default: true)
 
 # ─── Markdown ────────────────────────────────────────────────────────────────
 # Pipe tables in .md files: "rendered" (default) draws them with frames and
@@ -39,8 +47,8 @@ set editor.cursor_insert bar
 set editor.cursor_normal software
 set editor.cursor_command software
 
-# Auto-completion: trigger LSP completion as you type (default: off)
-# set autocomplete true
+# Auto-completion as you type (default: off) is an editor option, not a
+# setting: `:set autocomplete` / `:set noautocomplete` in an editor.
 
 # NOTE: editor.autosave and editor.autosave_delay are not yet configurable via Tcl.
 
@@ -72,6 +80,11 @@ set terminal.scrollback 2000
 # set terminal.alt-screen on
 # set kiro.alt-screen on
 # set run.alt-screen on
+# Kiro sessions (M-x kiro): the command as a Tcl list, and the arguments a
+# restored session adds — the first one, and every other one.
+# set kiro.cmd %[kiro-cli, chat]
+# set kiro.resume-first %[--resume]
+# set kiro.resume-rest %[--resume-picker]
 # PgUp/PgDn in a terminal outside scroll mode: "app" sends them to the
 # program (default), "scroll" scrolls kairn's history instead.
 # set terminal.pageup app
@@ -209,12 +222,13 @@ set keys.subpanel_shrink "Ctrl-Alt--"
 # statusbar show build
 
 # ─── Colors ──────────────────────────────────────────────────────────────────
-# Colors use ANSI 256 numbers (0-255) or "reset" for terminal default.
-# Format: set color.<role> <ansi-number>
+# App-level colors are an ANSI number (0-255): set color.<role> <number>.
 #
 # Chrome/framework styles (configurable via "fg bg [attrs]" format):
 #   chrome:      status_bar, status_bar_modal, bar, tab_focused, tab_active,
 #                scrollbar_track, scrollbar_thumb, status_question, status_highlight
+#                (status_question: a y/n question in the status bar;
+#                status_highlight: its highlighted words, and tree matches)
 #   popup:       background, border, selected
 #   interactive: cursor_focused, input_cursor, search_match
 #
@@ -232,9 +246,11 @@ set keys.subpanel_shrink "Ctrl-Alt--"
 # set color.popup.background        "15 0"
 # set color.popup.border            "6 0"
 # set color.popup.selected          "15 4 underline"
-# set color.interactive.cursor_focused  "0 4 underline"
+# set color.interactive.cursor_focused  "15 4 underline"
 # set color.interactive.input_cursor    "0 7"
-# set color.interactive.search_match    "0 3"
+# set color.interactive.search_match    "15 rgb:444400"
+# set color.chrome.status_question  "11 0 bold"
+# set color.chrome.status_highlight "15 0 bold"
 #
 # App-level colors (fg only, ansi number):
 #   git:    added, modified, untracked, ignored, conflict
@@ -248,13 +264,25 @@ set keys.subpanel_shrink "Ctrl-Alt--"
 # set color.git.added 2
 # set color.git.modified 12
 # set color.git.untracked 1
+# set color.git.ignored 8
+# set color.git.conflict 5
 # set color.diff.added 2
 # set color.diff.deleted 1
+# set color.diff.fold 8
 # set color.editor.gutter 8
+# set color.editor.list_chars 8
 # set color.diag.error 1
+# set color.diag.warning 3
+# set color.diag.info 6
+# set color.diag.hint 8
 # set color.tree.directory 14
+# set color.todo.normal 7
 # set color.todo.done 8
 # set color.todo.important 1
+# set color.msg.error 9
+# set color.msg.warning 11
+# set color.msg.info 7
+# set color.msg.debug 8
 
 # ─── LSP ─────────────────────────────────────────────────────────────────────
 # set lsp.timeout 10          ;# seconds to wait for LSP response (default: 10)
@@ -278,41 +306,24 @@ set keys.subpanel_shrink "Ctrl-Alt--"
 # }
 
 # ─── Hooks ───────────────────────────────────────────────────────────────────
-# Available hook events:
-#   file-save          Fires after a file is saved
-#   file-open          Fires when a file is opened
-#   file-close         Fires when a file tab is closed
-#   build-done         Fires when a build/test command completes
-#   tab-switched       Fires when the active tab changes
-#   startup            Fires once at application startup
-#   char-inserted      Fires after a character is typed (filter = the char)
-#   char-deleted       Fires after a character is deleted (filter = the char)
-#   word-completed     Fires when a word boundary is reached (filter = the word)
-#   idle               Fires after no keystrokes for idle timeout (filter = ms)
-#   paste              Fires after text is pasted
-#   mode-changed       Fires when editor mode changes (filter = mode name)
-#   selection-changed  Fires when editor selection changes
-#   lsp-start          Fires when an LSP server starts (filter = language)
+# Hook events (filter = the text a -filter glob is matched against):
+#   pre-save           Before a file is saved (no filter text: only * matches)
+#   file-save          After a file is saved (no filter text: only * matches)
+#   char-inserted      After a character is typed (filter = the char)
+#   word-completed     When a word boundary is reached (filter = the word)
+#   lsp-start          When an LSP server starts (filter = language)
+# Accepted by `hook add` but not fired yet: file-open, file-close,
+#   build-done, tab-switched, startup, char-deleted, idle, paste,
+#   mode-changed, selection-changed.
 #
 # Syntax: hook add <event> ?-filter <pattern>? { body }
 #
 # Examples:
-# hook add file-save -filter "*.rs" { lsp format }
-# hook add file-save -filter "*.json" { lsp format }   ;# LSP formatter
-# hook add file-save -filter "*.json" { fmt! }         ;# built-in (no LSP needed)
 # hook add file-save { build run }
-# hook add file-open -filter "*.rs" { lsp start }
-# hook add build-done { view message info build "Build finished" }
-# hook add startup { view status "Welcome!" }
+# hook add pre-save { view status "saving [editor current-file]" }
 # hook add char-inserted -filter "(" { editor insert ")" }
 # hook add char-inserted -filter "{" { editor insert "}" }
-# hook add char-deleted -filter "(" { }
 # hook add word-completed -filter "todo" { editor replace-word "// TODO(user): " }
-# hook add idle { lsp format }
-# hook add paste { view status "Pasted" }
-# hook add mode-changed -filter "insert" { view status "-- INSERT --" }
-# hook add selection-changed { }
-# hook add tab-switched { view status [editor current-file] }
 
 # ─── Key Bindings: scripts ───────────────────────────────────────────────────
 # Quote the current selection (C-c then q):
@@ -358,6 +369,7 @@ set keys.subpanel_shrink "Ctrl-Alt--"
 #   git noblame                  ;# hide blame annotations
 #   git log                      ;# show git log
 #   git diff                     ;# show diff for current file
+#   git base <commit> ?<repo>?   ;# baseline the Git panel (no args: clear all)
 
 # ─── Split Commands ──────────────────────────────────────────────────────────
 #   split vsplit ?<file>?        ;# vertical split
@@ -376,6 +388,9 @@ set keys.subpanel_shrink "Ctrl-Alt--"
 #   editor insert <text>
 #   editor search <pattern>      ;# highlight matches
 #   editor clear-highlight       ;# clear search highlight
+#   editor mark <a-z>            ;# set a mark at the cursor
+#   editor jump-mark <a-z>       ;# go to a mark
+#   editor set <option>          ;# an editor :set option (wrap, nowrap, ...)
 #   editor get-selection         ;# returns selected text
 #   editor replace-selection <t> ;# replace selection
 #   editor get-line ?<n>?        ;# get line text (default: cursor line)
@@ -408,8 +423,15 @@ set keys.subpanel_shrink "Ctrl-Alt--"
 #   todo list                    ;# (reserved, tree panel shows todos)
 
 # ─── Grep ────────────────────────────────────────────────────────────────────
-#   grep <pattern>               ;# search project files, open results tab
-#   grep -a <pattern>            ;# search all workspace roots
+#   grep <pattern>               ;# search every workspace root, open a results tab
+#   grep -i -w -F <pattern>      ;# ignore case, whole words, fixed string
+#                                ;# (-a, all roots, is accepted: it is the default)
+
+# ─── MCP Tool Permissions ────────────────────────────────────────────────────
+# Reading tools run; writing tools ask first (y/n in the status bar).
+#   mcp-permission <tool>|*read|*write allow|confirm|deny
+# mcp-permission eval_tcl deny
+# mcp-permission *write allow
 
 # ─── System Commands ─────────────────────────────────────────────────────────
 #   system exec <cmd>            ;# run shell command, return output
@@ -456,8 +478,8 @@ set window.title-expr {kairn:[system user]@[system hostname 1]:[system short-pwd
 # /                Incremental search (cursor jumps to match as you type)
 #                  Backspace returns cursor toward start, Esc cancels
 #
-# Incremental search is enabled by default. To disable:
-# set editor.incsearch false
+# Incremental search is on by default; it is an editor option, not a
+# setting: `:set noincsearch` / `:set incsearch` in an editor.
 #
 # Scrolloff — keep cursor N lines from viewport edge (default: 3):
 # set editor.scrolloff 5

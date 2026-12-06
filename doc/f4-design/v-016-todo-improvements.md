@@ -162,6 +162,8 @@ The group lives in the status bar and contains:
 - Modify: `src/views/todo_tree/model.rs` (new fields, parse/serialize)
 - Modify: `src/views/todo_tree/data.rs` (effective values, badge rendering)
 - Modify: `src/views/todo_tree/mod.rs` (key handling, activate/deactivate)
-- Modify: `src/status.rs` (add FocusGatedGroup for todo)
+- Modify: `src/status.rs` (add FocusGatedGroup for todo) — since replaced:
+  the todo labels are `statusbar show` entries of class `todo`
+  (`src/keymap/default_status.rs`, task 019 phase 4)
 - New command IDs: CM_TODO_TOGGLE_PROGRESS, CM_TODO_TOGGLE_PAUSE,
   CM_TODO_PRIORITY_UP/DOWN, CM_TODO_LOE_UP/DOWN, CM_TODO_TOGGLE_LOE

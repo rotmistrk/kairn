@@ -113,7 +113,7 @@ pub static TABLE_PART1: &[ExecEntry] = &[
     },
     ExecEntry {
         names: &["git-base"],
-        description: "Set git diff base reference",
+        description: "Baseline the Git panel at a commit (git-base [REPO] COMMIT; no argument: clear all)",
         requires_arg: false,
         handler: crate::handler_exec_edit::cmd_git_base,
     },
@@ -143,7 +143,7 @@ pub static TABLE_PART1: &[ExecEntry] = &[
     },
     ExecEntry {
         names: &["grep"],
-        description: "Search project files for pattern",
+        description: "Search every workspace root (grep ?-i? ?-w? ?-F? PATTERN); results stream into a tab",
         requires_arg: false,
         handler: crate::handler_grep::open_grep_tab,
     },
@@ -221,7 +221,7 @@ pub static TABLE_PART1: &[ExecEntry] = &[
     },
     ExecEntry {
         names: &["replace", "sed"],
-        description: "Search and replace in buffer",
+        description: "Find and replace across the workspace roots (replace /pattern/repl/); Enter applies one, A all",
         requires_arg: true,
         handler: crate::handler_exec_edit::cmd_replace,
     },

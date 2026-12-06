@@ -8,20 +8,26 @@ The editor `:` command line also has Tab completion and Up/Down history.
 
 ## Configuration
 
-Scripts are loaded in order (later overrides earlier):
+Scripts are loaded in order, in one interpreter (later overrides earlier):
 
 ```
-~/.config/kairn/init.tcl     Global settings (XDG path)
-~/.kairn/config.tcl          User preferences (Tcl commands, hooks, bindings)
-~/.kairn/plugins/*/init.tcl  Plugins (alphabetical order)
-.kairn/init.tcl              Project-local overrides
+~/.config/kairn/init.tcl     Settings, and anything else (XDG path)
+~/.kairn/config.tcl          Your procs, hooks, key bindings
+.kairn/init.tcl              The project's procs, hooks, key bindings
+~/.kairn/plugins/*/init.tcl  Plugins, then the project's
+.kairn/plugins/*/init.tcl    (.kairn/plugins); each set by name
 ```
 
-The first file (`~/.config/kairn/init.tcl`) is loaded for application settings
-(editor defaults, theme, layout). The remaining files are loaded by the Tcl
-scripting engine for runtime commands, hooks, and keybindings.
+Settings use `set variable value` syntax and are read from the first file
+(`~/.config/kairn/init.tcl`) only, right after it runs: a `set` in a later
+file does not change a setting. Procs, hooks, `keymap` and `statusbar`
+work from every file. `doc/example-init.tcl` lists every setting.
 
-Settings use `set variable value` syntax. See `doc/example-init.tcl` for all options.
+A plugin is a directory with an `init.tcl`. Plugins load in name order; a
+project plugin replaces a home plugin of the same name, a plugin whose
+`init.tcl` changes is reloaded (its old procs removed first), and two
+plugins defining the same proc are reported. An error in any file is
+reported with the file and line, and loading goes on.
 
 ## Namespaces
 
@@ -39,6 +45,9 @@ Settings use `set variable value` syntax. See `doc/example-init.tcl` for all opt
 | `editor insert <text>` | Insert text at cursor |
 | `editor search <pattern>` | Highlight search matches |
 | `editor clear-highlight` | Clear search highlighting |
+| `editor mark <a-z>` | Set a mark at the cursor |
+| `editor jump-mark <a-z>` | Go to a mark |
+| `editor set <option>` | Set an option of the focused editor, as `:set` does (`wrap`, `nonumber`, `scrolloff=5`, ...) |
 | `editor get-selection` | Returns selected text |
 | `editor replace-selection <text>` | Replace selection |
 | `editor get-line ?<n>?` | Get line text (default: cursor line) |
@@ -90,6 +99,10 @@ Settings use `set variable value` syntax. See `doc/example-init.tcl` for all opt
 | `lsp timeout <pattern> ?<secs>?` | Get/set LSP timeout |
 | `lsp args <pattern> <command>` | Override LSP server command |
 | `lsp env <pattern> <key> <value>` | Set environment variable for LSP server |
+
+In `~/.config/kairn/init.tcl` only (they are read with the settings):
+`lsp-server <lang> <cmd> ?<args>...?` sets the server command of a
+language, and `lsp-disable <lang>` turns its server off.
 
 ### git
 
@@ -147,6 +160,9 @@ Paths are dot-separated indices (e.g., `0.2.1` = first item → third child → 
 | `grep -w <pattern>` | Word-boundary match |
 | `grep -F <pattern>` | Fixed string (no regex) |
 
+Flags combine (`grep -i -w reorder`); the words after the flags are the
+pattern, as in M-x grep.
+
 The search runs in the background and reports every match. Its tab badge
 shows elapsed time and matches/lines checked; Ctrl-C in the results tab
 stops it, and closing the tab cancels it.
@@ -162,7 +178,7 @@ Key bindings are data: every key of the status bar and workspace (class
 live table. In the editor a count (`3j`) and `"x` (register) are built in;
 unbound characters in insert mode are typed. Class `terminal` binds only its
 scroll actions: outside scroll mode every key is the program's input. A change applies at once, without a restart, and shows in the
-help (`:help keys`, and `:help <class>` for each class) and the status bar labels.
+help (`:help keys`, `:help keymap`, and `:help <class>` for each class) and the status bar labels.
 
 | Command | Description |
 |---------|-------------|
@@ -293,7 +309,18 @@ Filter syntax variants:
 - `hook add <event> -filter <pattern> <body>` — flag syntax
 - `hook add <event> <filter> <body>` — positional syntax (2 args after event = filter + body)
 
-Events: `file-save`, `file-open`, `file-close`, `build-done`, `tab-switched`, `startup`, `char-inserted`, `char-deleted`, `word-completed`, `idle`, `paste`, `mode-changed`, `selection-changed`, `lsp-start`.
+| Event | When | Filter text |
+|-------|------|-------------|
+| `pre-save` | Before a file is saved | none (only `*` matches) |
+| `file-save` | After a file is saved | none (only `*` matches) |
+| `char-inserted` | After a character is typed | the character |
+| `word-completed` | After a word is typed | the word |
+| `lsp-start` | When an LSP server starts | the language |
+
+`hook add` also accepts `file-open`, `file-close`, `build-done`,
+`tab-switched`, `startup`, `char-deleted`, `idle`, `paste`,
+`mode-changed` and `selection-changed`, but nothing fires them yet: a hook
+on them never runs. A filter is a glob (`*`, `?`).
 
 ### system
 
@@ -315,6 +342,21 @@ Events: `file-save`, `file-open`, `file-close`, `build-done`, `tab-switched`, `s
 | `system short-pwd [max]` | Project root with ~ substitution, smart-truncated to max chars |
 | `system busy` | Returns `*` if kiro sessions active, empty otherwise |
 
+### mcp-permission
+
+| Command | Description |
+|---------|-------------|
+| `mcp-permission <tool> allow\|confirm\|deny` | What an MCP tool may do: run, ask first (y/n in the status bar), or refuse |
+| `mcp-permission *read <permission>` | The default for reading tools (default: `allow`) |
+| `mcp-permission *write <permission>` | The default for writing tools (default: `confirm`) |
+
+```tcl
+mcp-permission eval_tcl deny
+mcp-permission *write allow
+```
+
+`:help mcp` lists every tool and marks the writing ones.
+
 ## Navigation & Search
 
 ### Fuzzy File Finder (Ctrl+P)
@@ -333,7 +375,8 @@ moves the cursor back toward where you started.
 - Esc: cancel search, cursor returns to original position
 - Backspace to empty: cursor returns to origin
 
-Control: `set editor.incsearch true` (default) / `set noincsearch` in editor.
+It is an editor option, on by default: `:set noincsearch` / `:set incsearch`
+in an editor (or `editor set noincsearch` from Tcl).
 
 ### Scrolloff
 
@@ -399,9 +442,6 @@ hook add char-inserted -filter "{" { editor insert "}" }
 hook add word-completed -filter "todo" {
     editor replace-word "// TODO(user): "
 }
-
-# Format on idle
-hook add idle { lsp format }
 
 # Customize LSP launch (set env vars, override args)
 hook add lsp-start -filter "rust" {
@@ -484,11 +524,8 @@ This makes the entire Tcl API available to AI without needing dedicated MCP tool
 | Esc | Dismiss popup |
 | Typing | Filters items by prefix; auto-hides on 0 matches |
 
-Enable auto-trigger (popup appears as you type):
-```tcl
-set autocomplete true
-```
-Or interactively: `:set autocomplete` / `:set noautocomplete`
+Auto-trigger (the popup appears as you type) is an editor option, off by
+default: `:set autocomplete` / `:set noautocomplete`.
 
 ### Command Line Completion
 
@@ -551,6 +588,8 @@ Chrome and framework colors use `"fg bg [attrs]"` format:
 
 ### Chrome Variables
 
+Defaults are the dark theme's (`theme.mode`); `-` means none.
+
 | Variable | Default (dark) | Description |
 |----------|---------------|-------------|
 | `color.chrome.status_bar` | `"7 p:236"` | Status bar text/bg |
@@ -560,24 +599,43 @@ Chrome and framework colors use `"fg bg [attrs]"` format:
 | `color.chrome.tab_active` | `"0 rgb:c0c0c0 bold"` | Active tab |
 | `color.chrome.scrollbar_track` | `"8"` | Scrollbar track |
 | `color.chrome.scrollbar_thumb` | `"0 7"` | Scrollbar thumb |
+| `color.chrome.status_question` | fg 11, bold | A y/n question in the status bar |
+| `color.chrome.status_highlight` | fg 15, bold | Its highlighted words; tree matches |
 | `color.popup.background` | `"15 0"` | Popup/dialog bg |
 | `color.popup.border` | `"6 0"` | Popup border |
 | `color.popup.selected` | `"15 4 underline"` | Popup selection |
-| `color.interactive.cursor_focused` | `"0 4 underline"` | Focused cursor |
+| `color.interactive.cursor_focused` | bg 4, underline | Focused cursor |
 | `color.interactive.input_cursor` | `"0 7"` | Input cursor |
-| `color.interactive.search_match` | `"0 3"` | Search highlight |
+| `color.interactive.search_match` | bg `rgb:444400` | Search highlight |
+
+A value sets the foreground, then the background (none: the terminal's)
+and attributes: `"11 0 bold"`.
 
 ### App-Level Colors (fg only)
+
+A number, an ANSI color 0-255.
 
 | Variable | Default | Description |
 |----------|---------|-------------|
 | `color.git.added` | `2` | Git added files |
-| `color.git.modified` | `3` | Git modified files |
+| `color.git.modified` | `12` | Git modified files (light theme: `4`) |
 | `color.git.untracked` | `1` | Git untracked files |
+| `color.git.ignored` | `8` | Git ignored files |
+| `color.git.conflict` | `5` | Git conflicts |
 | `color.diff.added` | `2` | Diff added lines |
 | `color.diff.deleted` | `1` | Diff deleted lines |
+| `color.diff.fold` | `8` | Diff folded (unchanged) lines |
 | `color.editor.gutter` | `8` | Line number gutter |
-| `color.diag.error` | `9` | Diagnostic errors |
-| `color.tree.directory` | `14` | Directory names |
+| `color.editor.list_chars` | `8` | `:set list` characters |
+| `color.diag.error` | `1` | Diagnostic errors (underlined) |
+| `color.diag.warning` | `3` | Diagnostic warnings |
+| `color.diag.info` | `6` | Diagnostic information |
+| `color.diag.hint` | `8` | Diagnostic hints |
+| `color.tree.directory` | `14` | Directory names (light theme: `4`) |
+| `color.todo.normal` | `7` | Open todos |
 | `color.todo.done` | `8` | Completed todos |
 | `color.todo.important` | `1` | Important todos |
+| `color.msg.error` | `9` | Error messages |
+| `color.msg.warning` | `11` | Warnings |
+| `color.msg.info` | `7` | Information |
+| `color.msg.debug` | `8` | Debug messages |

@@ -1,10 +1,11 @@
 //! Plugin hot-reload — scans plugin directories, loads/reloads/unloads plugins.
 //!
-//! Plugins are Tcl files in `~/.kairn/plugins/*/init.tcl`.
+//! Plugins are Tcl files in `~/.kairn/plugins/*/init.tcl` and the project's
+//! `.kairn/plugins/*/init.tcl`, loaded in name order after the config files.
 //! Each plugin's procs are tracked. On file change, old procs are removed
 //! and the file is re-evaluated. On file deletion, procs are removed.
 
-use std::collections::{HashMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::env;
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -13,6 +14,9 @@ use std::time::SystemTime;
 use crate::completer::BUILTIN_COMMANDS;
 
 use super::plugin_entry::PluginEntry;
+
+/// Plugin name → its init.tcl, in name order (the load order).
+type Discovered = BTreeMap<String, PathBuf>;
 
 /// Manages plugin lifecycle: load, reload, unload.
 pub struct PluginManager {
@@ -60,7 +64,7 @@ impl PluginManager {
         warnings
     }
 
-    fn remove_stale_plugins(&mut self, discovered: &HashMap<String, PathBuf>, engine: &mut super::ScriptEngine) {
+    fn remove_stale_plugins(&mut self, discovered: &Discovered, engine: &mut super::ScriptEngine) {
         let current_names: Vec<String> = self.plugins.keys().cloned().collect();
         for name in &current_names {
             if !discovered.contains_key(name) {
@@ -71,7 +75,7 @@ impl PluginManager {
 
     fn load_or_reload_plugins(
         &mut self,
-        discovered: &HashMap<String, PathBuf>,
+        discovered: &Discovered,
         engine: &mut super::ScriptEngine,
         warnings: &mut Vec<String>,
     ) {
@@ -102,9 +106,11 @@ impl PluginManager {
         }
     }
 
-    /// Discover all plugin init.tcl files across plugin directories.
-    fn discover_plugins(&self) -> HashMap<String, PathBuf> {
-        let mut found = HashMap::new();
+    /// Discover all plugin init.tcl files across plugin directories, by
+    /// name: they load in name order, and a later directory's plugin (the
+    /// project's) replaces an earlier one's of the same name.
+    fn discover_plugins(&self) -> Discovered {
+        let mut found = Discovered::new();
         for dir in &self.plugin_dirs {
             let Ok(entries) = fs::read_dir(dir) else {
                 continue;
@@ -190,3 +196,7 @@ fn file_mtime(path: &Path) -> SystemTime {
         .and_then(|m| m.modified())
         .unwrap_or(SystemTime::UNIX_EPOCH)
 }
+
+#[cfg(test)]
+#[path = "plugins_tests.rs"]
+mod tests;

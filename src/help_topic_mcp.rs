@@ -1,36 +1,48 @@
-//! Help topic: MCP tool permissions reference.
+//! Help topic: the MCP server, its tools (listed from their definitions)
+//! and the permission each gets.
 
-pub(crate) fn help_mcp() -> String {
-    "\
+use crate::mcp::permissions::is_write_tool;
+use crate::mcp::tools_defs::tool_definitions;
+
+const INTRO: &str = "\
 ─── MCP Server ─────────────────────────────────
-  kairn exposes state to Kiro AI via JSON-RPC over Unix socket.
-  Socket path: $KAIRN_MCP_SOCKET
-
-─── Tool Categories ──────────────────────────────
-  Tabs         list, close, get content
-  Files        open, create, save
-  Editor       read state, edit buffer, insert, set cursor,
-               undo/redo
-  Terminal     read content, send input
-  Build        run build/test, get errors, search (grep)
-  Diff         revert hunk under cursor
-  Split        create/close/focus/open/linked scroll
-  Todo         add, toggle, remove, move, promote/demote, notes
-  Git          stage, unstage, commit
-  LSP          start/restart/stop, hover/definition/references/
-               rename/code-action/format
-  Scripting    eval Tcl
-  Workspace    list/add/remove roots
-  Messages     read message log
+  kairn exposes its state and actions to Kiro AI (and other MCP
+  clients) via JSON-RPC over a Unix socket: $KAIRN_MCP_SOCKET.
 
 ─── Permissions ────────────────────────────────
-  All tools are available to any connected client.
-  Access is controlled by socket file permissions.
+  Reading tools run; writing tools (marked w) ask you first in the
+  status bar (y/n). Change it in a config file:
+    mcp-permission <tool> allow|confirm|deny
+    mcp-permission *write allow     ;# every writing tool
+    mcp-permission *read confirm    ;# every reading tool
+
+─── Tools ───────────────────────────────
+";
+
+pub(crate) fn help_mcp() -> String {
+    let mut s = String::from(INTRO);
+    if let Some(tools) = tool_definitions().as_array() {
+        for tool in tools {
+            let name = tool.get("name").and_then(|n| n.as_str()).unwrap_or("?");
+            let what = tool.get("description").and_then(|d| d.as_str()).unwrap_or("");
+            let mark = if is_write_tool(name) {
+                "w"
+            } else {
+                " "
+            };
+            s.push_str(&format!("  {mark} {name:<20} {what}\n"));
+        }
+    }
+    s.push_str(
+        "
+  eval_tcl runs any Tcl command (:help tcl), so every kairn command is
+  available to an agent.
 
 See also:
-  → :help tcl         Tcl scripting (eval tool)
-  → :help commands    All commands
+  → :help tcl         Tcl scripting (eval_tcl)
+  → :help commands    All M-x commands
   → :help             Back to overview
-"
-    .to_string()
+",
+    );
+    s
 }

@@ -1,5 +1,11 @@
 # Status Bar Redesign
 
+> **Superseded.** This is the earlier design; it was not built as written
+> (there is no `status` Tcl namespace). The status bar's key labels are
+> configured with `keymap` and `statusbar` (tasks/019-key-bindings.md,
+> phase 4; doc/tcl-reference.md). The item model below (priority,
+> gravity, stretch, min width) is what txv's `StatusBar` does.
+
 ## Core Idea
 
 The status bar is a flat container of **items**. Each item has:

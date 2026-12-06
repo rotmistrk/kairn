@@ -19,8 +19,19 @@ pub(crate) fn help_commands() -> String {
         }
     }
     s.push_str("\n  Anything not recognized is evaluated as Tcl.\n");
+    s.push_str(SCOPE);
     s.push_str("\nSee also:\n");
     s.push_str("  → :help tcl         Tcl scripting reference\n");
     s.push_str("  → :help             Back to overview\n");
     s
 }
+
+/// Where commands can be typed, and who handles them.
+const SCOPE: &str = "
+─── Where commands run ────────────────────────
+  M-x works everywhere; : works in an editor, table or tree view.
+  An editor handles its own ex commands first (:123, :s/a/b/, :set,
+  :w, :diff ...); anything else goes on to the M-x commands above,
+  then to Tcl. In a terminal tab every key goes to the program, so use
+  M-x there.
+";

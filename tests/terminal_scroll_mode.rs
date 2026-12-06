@@ -125,10 +125,8 @@ fn scroll_and_peek_are_commands_and_ctrl_o_is_not_a_default_key() {
         .flat_map(|e| e.names().iter().copied())
         .collect();
     assert!(names.contains(&"scroll") && names.contains(&"peek"), "{names:?}");
-    let help = kairn::help_global::help_global();
-    assert!(!help.contains("Ctrl-O"), "no Ctrl-O in the help");
-    assert!(
-        help.contains("Ctrl-Shift-Up  Scroll mode"),
-        "the help names the scroll key"
-    );
+    let entries = kairn::help_topic_keys::help_entries(&kairn::keymap::default_bindings());
+    let help = kairn::help_topics::generate_topic("terminal", &entries);
+    assert!(!help.contains("C-o"), "no C-o in the help: {help}");
+    assert!(help.contains("C-S-Up") && help.contains("M-x peek"), "{help}");
 }

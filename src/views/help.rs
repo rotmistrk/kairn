@@ -6,7 +6,7 @@ use txv_core::palette::{palette, StyleId};
 use txv_core::prelude::*;
 
 use crate::help_topic_keys::help_entries;
-use crate::help_topics::generate_topic;
+use crate::help_topics::{crossref_target, generate_topic};
 use crate::keymap::{ClassKeys, KeyDispatch, SharedBindings};
 
 use super::list_window::ListWindow;
@@ -61,7 +61,7 @@ impl HelpView {
         let topic = self
             .lines
             .get(self.cursor)
-            .and_then(|line| extract_crossref(line))
+            .and_then(|line| crossref_target(line))
             .map(|t| t.to_string());
         if let Some(t) = topic {
             self.navigate_to(&t);
@@ -147,11 +147,5 @@ impl View for HelpView {
 }
 
 fn is_crossref(line: &str) -> bool {
-    line.trim_start().starts_with("→ :help ")
-}
-
-fn extract_crossref(line: &str) -> Option<&str> {
-    let trimmed = line.trim_start();
-    let rest = trimmed.strip_prefix("→ :help ")?;
-    Some(rest.split_whitespace().next().unwrap_or(rest.trim()))
+    crossref_target(line).is_some()
 }
