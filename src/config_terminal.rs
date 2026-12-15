@@ -1,5 +1,6 @@
 //! Config: terminal settings (`terminal.*`).
 
+use crate::iterm_mode::ItermMode;
 use rusticle::interpreter::Interpreter;
 use txv_widgets::PageKeys;
 
@@ -37,8 +38,22 @@ pub(crate) fn extract_terminal_settings(interp: &Interpreter, settings: &mut App
     if let Some(val) = interp.get_var("terminal.auto-close-on-exit") {
         settings.terminal_auto_close = val.as_str() == "true" || val.as_str() == "1";
     }
+    extract_iterm2(interp, settings);
     if let Some(val) = interp.get_var("editor.close-on-delete") {
         settings.close_tab_on_delete = val.as_str() == "true" || val.as_str() == "1";
+    }
+}
+
+/// `terminal.iterm2`: report to iTerm2 (auto, on, off).
+fn extract_iterm2(interp: &Interpreter, settings: &mut AppSettings) {
+    if let Some(val) = interp.get_var("terminal.iterm2") {
+        match ItermMode::parse(&val.as_str()) {
+            Some(mode) => settings.iterm2 = mode,
+            None => log::warn!(
+                "config: terminal.iterm2 must be auto, on or off, not {:?}",
+                val.as_str()
+            ),
+        }
     }
 }
 

@@ -143,6 +143,7 @@ fn run_app(
     });
 
     app_state.lsp_shutdown_all();
+    app_state.iterm_mut().clear();
     save_session_on_exit(program, app_state);
     Ok(())
 }

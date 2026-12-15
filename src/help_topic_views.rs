@@ -116,6 +116,8 @@ Tab badges show what the program says it is doing:
         says which action, when you look at another tab)
   ◆3    finished or notified while you looked elsewhere (3 unread)
   ●     exited
+In iTerm2 kairn also shows the Kiro tabs' state in the window's progress
+bar and notifies while it is not focused (terminal.iterm2).
 Kiro tabs add the state as a word (working, waiting, done, idle, error);
 set kiro.tab-status glyph for the badge alone.
 Programs report this with terminal escape sequences (OSC 7501 from kiro,

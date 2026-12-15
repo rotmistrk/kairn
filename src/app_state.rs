@@ -8,6 +8,7 @@ use crate::build_state::BuildState;
 use crate::editor_shared::EditorShared;
 use crate::eviction::PendingTab;
 use crate::help_topic_keys::help_entries;
+use crate::iterm_out::ItermOut;
 use crate::kiro_registry::KiroTabRegistry;
 use crate::kiro_restore_state::KiroRestoreState;
 use crate::lsp_subsystem::LspSubsystem;
@@ -35,6 +36,8 @@ pub struct AppState {
     pub(crate) kiro_registry: KiroTabRegistry,
     /// Restored Kiro tabs waiting to start; resumed ones watched for a busy session.
     pub(crate) kiro_restore: KiroRestoreState,
+    /// kairn's state for iTerm2 (`terminal.iterm2`).
+    pub(crate) iterm: ItermOut,
     /// MCP state (snapshot, command queue, tick counter).
     pub(crate) mcp: McpState,
     /// Pending async operations.
@@ -195,6 +198,12 @@ impl AppState {
     }
     pub fn kiro_registry_mut(&mut self) -> &mut KiroTabRegistry {
         &mut self.kiro_registry
+    }
+    pub fn iterm(&self) -> &ItermOut {
+        &self.iterm
+    }
+    pub fn iterm_mut(&mut self) -> &mut ItermOut {
+        &mut self.iterm
     }
     pub fn kiro_restore(&self) -> &KiroRestoreState {
         &self.kiro_restore

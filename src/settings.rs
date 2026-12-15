@@ -1,5 +1,6 @@
 //! Global application settings.
 
+use crate::iterm_mode::ItermMode;
 use std::time::Duration;
 
 use txv_widgets::PageKeys;
@@ -35,6 +36,8 @@ pub struct AppSettings {
     pub(crate) key_settings: Vec<(String, String)>,
     pub(crate) terminal_idle_timeout: u64,
     pub(crate) terminal_auto_close: bool,
+    /// Report to iTerm2 (`terminal.iterm2`).
+    pub(crate) iterm2: ItermMode,
     /// Close a tab when its file is deleted on disk (unsaved changes are kept).
     pub(crate) close_tab_on_delete: bool,
     pub(crate) layout_wide_threshold: u16,
@@ -76,6 +79,7 @@ impl Default for AppSettings {
             key_settings: Vec::new(),
             terminal_idle_timeout: 3,
             terminal_auto_close: false,
+            iterm2: ItermMode::default(),
             close_tab_on_delete: true,
             layout_wide_threshold: 300,
             layout_tall_threshold: 200,
@@ -178,6 +182,9 @@ impl AppSettings {
     }
     pub fn set_terminal_auto_close(&mut self, on: bool) {
         self.terminal_auto_close = on;
+    }
+    pub fn iterm2(&self) -> ItermMode {
+        self.iterm2
     }
     pub fn close_tab_on_delete(&self) -> bool {
         self.close_tab_on_delete

@@ -29,6 +29,7 @@ use crate::handler_git::{
     handle_git_commit, handle_git_commit_prompt, handle_git_stage, handle_git_unstage, handle_git_untrack,
 };
 use crate::handler_git_base::handle_git_set_base;
+use crate::handler_iterm::{handle_focus_changed, sync_iterm};
 use crate::handler_kiro_wake::{handle_kiro_wake, process_kiro_wakes};
 use crate::handler_log::open_git_log;
 use crate::handler_mcp::drain_mcp;
@@ -48,6 +49,7 @@ use crate::handler_theme::{handle_set_glyphs, handle_set_syntax_theme, handle_to
 use crate::lsp::handler::{handle_lsp_command, poll_lsp};
 use crate::suspend::{peek_screen, suspend_to_shell};
 use crate::views::editor::EditorView;
+use txv_core::commands::CM_FOCUS_CHANGED;
 
 /// Handle a command from the Program event loop.
 /// This is the single source of truth for command handling.
@@ -88,6 +90,7 @@ fn run_background_tasks(ctx: &mut CommandContext, state: &mut AppState) {
     check_deleted_files(ctx, state);
     sync_dirty_badges(ctx);
     sync_pty_badges(ctx, state);
+    sync_iterm(ctx, state);
     sync_task_badges(ctx);
     sync_tab_titles(ctx, state);
     sync_root_badges(ctx, state);
@@ -191,6 +194,7 @@ fn dispatch_extended_cmd(ctx: &mut CommandContext, state: &mut AppState) {
         CM_SET_GLYPHS => handle_set_glyphs(ctx, state),
         CM_CURSOR_MOVED => handle_cursor_moved(ctx, state),
         CM_KIRO_WAKE => handle_kiro_wake(ctx, state),
+        CM_FOCUS_CHANGED => handle_focus_changed(ctx, state),
         CM_SET_CONFIRM_CONTEXT => handle_set_confirm_context(ctx, state),
         CM_CONFIRM_RESPONSE => handle_confirm_response(ctx, state),
         CM_EDITOR_REPLACE_SELECTION

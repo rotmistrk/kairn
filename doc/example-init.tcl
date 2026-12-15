@@ -75,6 +75,11 @@ set terminal.scrollback 2000
 # Close a terminal tab when its program exits (default: false). Off, the tab
 # stays and its badge shows ● (Kiro tabs: ● exited).
 # set terminal.auto-close-on-exit false
+# Tell iTerm2 what the Kiro tabs do: progress bar (yellow when one waits for
+# you), notifications while kairn is not focused, and the status variable
+# user.kairn_status. "auto" (default) when kairn runs in iTerm2; "on"; "off".
+# Inside tmux it needs: set -g allow-passthrough on; set -g focus-events on
+# set terminal.iterm2 auto
 # Full-screen programs (vim, less, htop) get their own screen; the shell's
 # screen comes back when they exit and their lines stay out of the scroll
 # history. Each kind of terminal tab has its own switch (default: on):

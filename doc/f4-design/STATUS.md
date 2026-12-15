@@ -52,6 +52,7 @@
 | Ctrl-Shift-Down | Dropdown tab picker | ✅ |
 | Ctrl-Shift-Up | Terminal scroll mode toggle | ✅ |
 | (kiro tabs) | `M-x kiro --name=NAME [--new]`: names are references to sessions. Open name: focus; closed name: resume its conversation; history of closed tabs (`kiro.history`), `--name=` completion, smallest free number for unnamed Kiro and Shell tabs, `kiro.evict`; a hook in the kairn agents reports the session id (doc/f4-design/kiro-session-persistence.md) | ✅ |
+| (iTerm2) | Kiro tabs' state to iTerm2: progress bar, notifications while unfocused, `user.kairn_status`; tmux passthrough; focus forwarded to programs that ask (doc/f4-design/iterm2-status.md) | ✅ |
 | (terminal signals) | Terminal tab badges from OSC signals: kiro state, progress, failed command, unread; notifications to the message ring (doc/f4-design/terminal-signals.md) | ✅ |
 
 ### Features

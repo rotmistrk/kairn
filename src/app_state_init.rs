@@ -26,6 +26,7 @@ use crate::app_state::AppState;
 use crate::build_state::BuildState;
 use crate::handler_context::open_tty_for_title;
 use crate::hook_watch::HookWatch;
+use crate::iterm_out::ItermOut;
 use crate::kiro_registry::KiroTabRegistry;
 use crate::kiro_restore_state::KiroRestoreState;
 use crate::table_autosave::TableAutosave;
@@ -116,6 +117,7 @@ impl AppState {
             messages: Arc::new(Mutex::new(MessageRing::new())),
             kiro_registry: KiroTabRegistry::default(),
             kiro_restore: KiroRestoreState::default(),
+            iterm: ItermOut::default(),
             mcp: McpState::default(),
             pending: PendingOps::new(),
             scripting: ScriptState::new(

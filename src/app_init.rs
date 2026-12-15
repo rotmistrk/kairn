@@ -11,6 +11,7 @@ use crate::build_desktop::build_workspace_for;
 use crate::commands::register_commands;
 use crate::completer::AppCompleter;
 use crate::handler::AppState;
+use crate::handler_iterm::start_iterm;
 use crate::loaded_config::LoadedConfig;
 use crate::open_files::file_key;
 use crate::startup::configure_app_state;
@@ -46,6 +47,7 @@ pub fn build_app_with_config(root_dir: &Path, config: LoadedConfig) -> (Program,
 
     let mut app_state = AppState::from_config(root_dir.to_path_buf(), config);
     configure_app_state(&mut app_state, root_dir);
+    start_iterm(&mut app_state);
 
     let mut desktop = build_workspace_for(root_dir, app_state.settings(), app_state.bindings());
     desktop.set_wide_threshold(app_state.settings().layout_wide_threshold());
