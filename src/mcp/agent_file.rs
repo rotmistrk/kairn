@@ -1,12 +1,11 @@
 //! Write `.kiro/agents/kairn.json` so kiro discovers the MCP server.
 
-use std::env;
 use std::fs;
 use std::path::Path;
 
-use serde_json::json;
+use serde_json::{json, Value};
 
-use super::agent_hooks::install_hooks;
+use super::agent_hooks::{current_bin, has_current_hook, install_hooks};
 
 /// Steering doc template for kairn agent.
 const STEERING_TEMPLATE: &str = include_str!("../../doc/kairn-agent-sop.md");
@@ -25,9 +24,13 @@ fn write_agent_json(root: &Path) {
         return;
     }
 
-    let bin = env::current_exe()
-        .map(|p| p.to_string_lossy().into_owned())
-        .unwrap_or_else(|_| "kairn".to_owned());
+    let bin = current_bin();
+    let path = agents_dir.join("kairn.json");
+    if is_current(&path, &bin) {
+        // Kiro upgrades this file in place on startup; rewriting a current one
+        // would only make it upgrade (and back up) the file again.
+        return;
+    }
 
     let mut config = json!({
         "name": "kairn",
@@ -48,9 +51,22 @@ fn write_agent_json(root: &Path) {
     }
 
     let json = serde_json::to_string_pretty(&config).unwrap_or_default();
-    if let Err(e) = fs::write(agents_dir.join("kairn.json"), &json) {
+    if let Err(e) = fs::write(&path, &json) {
         log::error!("MCP agent: write kairn.json: {e}");
     }
+}
+
+/// True when `path` already runs this kairn as its MCP server and has our hook,
+/// whatever else Kiro added to it.
+fn is_current(path: &Path, bin: &str) -> bool {
+    let Ok(text) = fs::read_to_string(path) else {
+        return false;
+    };
+    let Ok(agent) = serde_json::from_str::<Value>(&text) else {
+        return false;
+    };
+    let server = &agent["mcpServers"]["kairn"];
+    server["command"] == bin && server["args"] == json!(["--mcp-connect"]) && has_current_hook(&agent, bin)
 }
 
 fn write_steering_doc(root: &Path) {

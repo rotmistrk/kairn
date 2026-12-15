@@ -12,7 +12,7 @@ use crate::commands::*;
 use crate::desktop::SlotId;
 use crate::handler::downcast_desktop;
 use crate::handler_close::save_all_dirty;
-use crate::handler_evict::complete_pending_insert;
+use crate::handler_evict::{complete_pending_insert, drop_pending_insert};
 use crate::open_files::view_file;
 use crate::tab_save::{discard_document, save_document};
 use crate::views::csv_view::CsvView;
@@ -46,6 +46,7 @@ pub fn handle_confirm_response(ctx: &mut CommandContext, state: &mut AppState) {
         ConfirmContext::TodoCrypto => handle_todo_crypto(ctx, state, ch),
         ConfirmContext::CsvDeleteRow => handle_csv_delete(ctx, ch),
         ConfirmContext::McpToolConfirm => handle_mcp_confirm(state, ch),
+        ConfirmContext::EvictTab(_) => handle_evict_tab(ctx, state, ch),
     }
 }
 
@@ -54,6 +55,9 @@ fn handle_editor_close(ctx: &mut CommandContext, state: &mut AppState, path: &st
         'y' => save_and_close(ctx, state, path),
         'n' => discard_and_close(ctx, state, path),
         _ => {} // Cancel — do nothing
+    }
+    if ch != 'y' && ch != 'n' {
+        drop_pending_insert(state, ctx.sink());
     }
     if ch == 'y' || ch == 'n' {
         if let Some(desktop) = downcast_desktop(ctx.desktop_mut()) {
@@ -207,6 +211,17 @@ fn handle_csv_delete(ctx: &mut CommandContext, ch: char) {
 pub fn handle_set_confirm_context(ctx: &mut CommandContext, state: &mut AppState) {
     if let Some(context) = ctx.data().as_ref().and_then(|b| b.downcast_ref::<ConfirmContext>()) {
         state.pending_mut().set_confirm_context(Some(context.clone()));
+    }
+}
+
+/// `y`: close the oldest (running) tab and open the queued one; anything else keeps it.
+fn handle_evict_tab(ctx: &mut CommandContext, state: &mut AppState, ch: char) {
+    if ch != 'y' {
+        let sink = ctx.sink().clone();
+        return drop_pending_insert(state, &sink);
+    }
+    if let Some(desktop) = downcast_desktop(ctx.desktop_mut()) {
+        complete_pending_insert(desktop, state);
     }
 }
 

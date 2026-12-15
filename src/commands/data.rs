@@ -10,4 +10,6 @@ pub enum ConfirmContext {
     TodoCrypto,
     CsvDeleteRow,
     McpToolConfirm,
+    /// A full panel: close this running tab (its title) for the queued one?
+    EvictTab(String),
 }

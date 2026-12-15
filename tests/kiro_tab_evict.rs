@@ -11,6 +11,7 @@ use helpers::{temp_project, TestHarness};
 use kairn::commands::CM_EXECUTE_COMMAND;
 use kairn::settings::KiroEvict;
 use kairn::slots::{focus_tab_by_title, insert_tab, SlotId};
+use txv_core::event::{KeyCode, KeyMod};
 use txv_widgets::PtyTerminal;
 
 /// A harness whose tools panel is full and whose least recently used tab is
@@ -70,14 +71,56 @@ fn close_evicts_the_oldest_kiro_tab_and_keeps_it_reopenable() {
 }
 
 #[test]
-fn ask_keeps_the_running_tab_until_answered() {
+fn ask_asks_and_yes_closes_the_running_tab() {
     let (_dir, mut h) = full_panel_with_busy_kiro(KiroEvict::Ask);
     open_new(&mut h);
-    let now = titles(&mut h);
-    assert!(now.contains(&"Kiro:busy".to_string()), "tabs: {now:?}");
+    let screen = h.screen_text();
     assert!(
-        !now.contains(&"Kiro:new".to_string()),
-        "the new tab waits for the answer: {now:?}"
+        screen.contains("Panel full: close Kiro:busy (still running)?"),
+        "screen:\n{screen}"
+    );
+    assert!(
+        !titles(&mut h).contains(&"Kiro:new".to_string()),
+        "waits for the answer"
+    );
+    h.inject_key(KeyCode::Char('y'), KeyMod::default());
+    h.run_cycles(6);
+    let now = titles(&mut h);
+    assert!(
+        now.contains(&"Kiro:new".to_string()) && !now.contains(&"Kiro:busy".to_string()),
+        "tabs: {now:?}"
+    );
+}
+
+#[test]
+fn ask_and_no_keeps_the_running_tab_and_says_so() {
+    let (_dir, mut h) = full_panel_with_busy_kiro(KiroEvict::Ask);
+    open_new(&mut h);
+    h.inject_key(KeyCode::Char('n'), KeyMod::default());
+    h.run_cycles(6);
+    let now = titles(&mut h);
+    assert!(
+        now.contains(&"Kiro:busy".to_string()) && !now.contains(&"Kiro:new".to_string()),
+        "tabs: {now:?}"
+    );
+    // Nothing stays queued: opening another tab later does not bring Kiro:new along.
+    h.state.settings_mut().set_max_tabs(0);
+    h.dispatch_command(CM_EXECUTE_COMMAND, Some(Box::new("kiro --name=later".to_string())));
+    h.run_cycles(4);
+    let later = titles(&mut h);
+    assert!(
+        later.contains(&"Kiro:later".to_string()) && !later.contains(&"Kiro:new".to_string()),
+        "tabs: {later:?}"
+    );
+    let ring: Vec<String> = h
+        .state
+        .messages()
+        .lock()
+        .map(|r| r.entries().iter().map(|m| m.text().to_string()).collect())
+        .unwrap_or_default();
+    assert!(
+        ring.iter().any(|m| m.contains("Kiro:new not opened")),
+        "ring: {ring:#?}"
     );
 }
 

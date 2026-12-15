@@ -1,5 +1,6 @@
 //! Handler logic for tab eviction — LRU close via ConfirmItem prompt.
 
+use txv_core::message::Message;
 use txv_core::prelude::*;
 
 use crate::app_state::AppState;
@@ -107,21 +108,41 @@ fn trigger_close_prompt(desktop: &mut TiledWorkspace, sink: &EventSink, slot: Sl
     let Some(panel) = desktop.panel_mut(slot as usize) else {
         return;
     };
-    if let Some(view) = panel.view_at_mut(idx) {
-        if let Some(any) = view.as_any_mut() {
-            if let Some(editor) = any.downcast_mut::<EditorView>() {
-                editor.request_close();
-                let path = editor.path().to_string_lossy().to_string();
-                sink.push_command(
-                    CM_SET_CONFIRM_CONTEXT,
-                    Some(Box::new(ConfirmContext::EditorClose(path))),
-                );
-                sink.push_command(
-                    CM_CONFIRM,
-                    Some(Box::new("Save changes? [y]es [n]o [Esc]cancel".to_string())),
-                );
-            }
+    let title = panel.tab_title(idx).unwrap_or_default().to_string();
+    let Some(view) = panel.view_at_mut(idx) else {
+        return;
+    };
+    match view.as_any_mut().and_then(|a| a.downcast_mut::<EditorView>()) {
+        Some(editor) => {
+            editor.request_close();
+            let path = editor.path().to_string_lossy().to_string();
+            ask(
+                sink,
+                ConfirmContext::EditorClose(path),
+                "Save changes? [y]es [n]o [Esc]cancel",
+            );
         }
+        // Anything else that refuses to close is still running (a terminal).
+        None => {
+            let question = format!("Panel full: close {title} (still running)? [y]es [n]o");
+            ask(sink, ConfirmContext::EvictTab(title), &question);
+        }
+    }
+}
+
+fn ask(sink: &EventSink, context: ConfirmContext, question: &str) {
+    sink.push_command(CM_SET_CONFIRM_CONTEXT, Some(Box::new(context)));
+    sink.push_command(CM_CONFIRM, Some(Box::new(question.to_string())));
+}
+
+/// The user declined closing the oldest tab: the queued tab is not opened.
+pub fn drop_pending_insert(state: &mut AppState, sink: &EventSink) {
+    if let Some(pending) = state.pending_mut().take_pending_tab() {
+        let text = format!("{} not opened: the panel is full (tabs.max)", pending.title);
+        sink.push_command(
+            txv_widgets::CM_STATUS_MESSAGE,
+            Some(Box::new(Message::warn("tabs", text))),
+        );
     }
 }
 

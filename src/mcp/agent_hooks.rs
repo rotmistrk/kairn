@@ -76,6 +76,14 @@ pub(super) fn install_hooks(agent: &mut Map<String, Value>, bin: &str) {
     }
 }
 
+/// True when the agent JSON runs exactly our hook command for `bin`.
+pub(super) fn has_current_hook(agent: &Value, bin: &str) -> bool {
+    let command = hook_command(bin);
+    agent
+        .get("hooks")
+        .is_some_and(|h| h.to_string().contains(&Value::String(command).to_string()))
+}
+
 /// True when the agent JSON already carries our hook.
 pub(super) fn has_hook(agent: &Value) -> bool {
     agent.get("hooks").is_some_and(|h| h.to_string().contains(COMMAND_MARK))

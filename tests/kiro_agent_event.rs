@@ -195,3 +195,36 @@ fn the_kairn_agent_file_carries_the_session_hook_once() {
     );
     assert!(command.contains("KAIRN_TAB"), "no-op outside kairn: {command}");
 }
+
+#[test]
+fn a_current_agent_file_that_kiro_upgraded_is_left_alone() {
+    let dir = temp_project(&[("a.txt", "")]);
+    let path = dir.path().join(".kiro/agents/kairn.json");
+    kairn::mcp::agent_file::write_agent_file(dir.path());
+    // Kiro rewrites the file on startup: it adds its own fields.
+    let text = std::fs::read_to_string(&path).unwrap_or_default();
+    let mut agent: Value = serde_json::from_str(&text).unwrap_or_default();
+    agent["kiroUpgrade"] = json!({"revision": 5});
+    agent["permissions"] = json!({"rules": []});
+    std::fs::write(&path, agent.to_string()).unwrap_or_else(|e| panic!("{e}"));
+    kairn::mcp::agent_file::write_agent_file(dir.path());
+    let again: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_default()).unwrap_or_default();
+    assert_eq!(
+        again["kiroUpgrade"]["revision"], 5,
+        "kept: kairn did not rewrite a current file"
+    );
+}
+
+#[test]
+fn an_outdated_agent_file_is_rewritten() {
+    let dir = temp_project(&[("a.txt", "")]);
+    let path = dir.path().join(".kiro/agents/kairn.json");
+    std::fs::create_dir_all(dir.path().join(".kiro/agents")).unwrap_or_else(|e| panic!("{e}"));
+    let old =
+        r#"{"name":"kairn","mcpServers":{"kairn":{"command":"/old/kairn","args":["--mcp-connect"]}},"kiroUpgrade":{}}"#;
+    std::fs::write(&path, old).unwrap_or_else(|e| panic!("{e}"));
+    kairn::mcp::agent_file::write_agent_file(dir.path());
+    let agent: Value = serde_json::from_str(&std::fs::read_to_string(&path).unwrap_or_default()).unwrap_or_default();
+    assert_ne!(agent["mcpServers"]["kairn"]["command"], "/old/kairn");
+    assert!(agent["hooks"].to_string().contains("--report-event"));
+}
