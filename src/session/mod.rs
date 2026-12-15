@@ -2,6 +2,7 @@
 
 mod editor_open;
 mod editor_tab_state;
+mod kiro_restore_argv;
 mod kiro_session_state;
 mod restore;
 mod restore_split;

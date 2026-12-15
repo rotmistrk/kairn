@@ -126,3 +126,28 @@ fn config_kiro_cmd_default_without_setting() {
     assert_eq!(s.kiro.resume_first, vec!["--resume"]);
     assert_eq!(s.kiro.resume_rest, vec!["--resume-picker"]);
 }
+
+#[test]
+fn config_kiro_restore_defaults_to_ids_and_accepts_the_three_words() {
+    let tmp = tempfile::tempdir().unwrap();
+    let default = load_config_from(&write_config(tmp.path(), "set editor.wrap off"));
+    assert_eq!(default.kiro.restore(), crate::settings::KiroRestore::Ids);
+    for (word, want) in [
+        ("first", crate::settings::KiroRestore::First),
+        ("none", crate::settings::KiroRestore::None),
+        ("ids", crate::settings::KiroRestore::Ids),
+    ] {
+        let path = write_config(tmp.path(), &format!("set kiro.restore {word}"));
+        assert_eq!(load_config_from(&path).kiro.restore(), want, "word {word}");
+    }
+}
+
+#[test]
+fn config_kiro_restore_ignores_an_unknown_word() {
+    let tmp = tempfile::tempdir().unwrap();
+    let path = write_config(tmp.path(), "set kiro.restore sometimes");
+    assert_eq!(
+        load_config_from(&path).kiro.restore(),
+        crate::settings::KiroRestore::Ids
+    );
+}

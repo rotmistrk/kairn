@@ -23,6 +23,7 @@ use kairn::mcp::permissions::new_permission_table;
 use kairn::mcp::socket_path::socket_path;
 use kairn::session;
 use kairn::startup;
+use kairn::{report_event, session_persist};
 
 #[derive(Parser)]
 #[command(name = "kairn", about = "TUI IDE")]
@@ -42,6 +43,10 @@ struct Cli {
     /// Run as MCP bridge (stdin↔socket proxy) and exit
     #[arg(long = "mcp-connect")]
     mcp_connect: bool,
+
+    /// Tell the running kairn about an agent hook event (stdin: hook JSON) and exit
+    #[arg(long = "report-event")]
+    report_event: bool,
 
     /// Write default user config to ~/.config/kairn/init.tcl
     #[arg(long = "init-home")]
@@ -99,6 +104,9 @@ fn handle_early_exit(cli: &Cli) -> Option<anyhow::Result<()>> {
     if cli.mcp_connect {
         return Some(run_mcp_bridge().map_err(|e| anyhow::anyhow!("MCP bridge failed: {e}")));
     }
+    if cli.report_event {
+        process::exit(report_event::run());
+    }
     if cli.init_home {
         return Some(init::init_home_config());
     }
@@ -135,20 +143,17 @@ fn run_app(
     });
 
     app_state.lsp_shutdown_all();
-    save_session_on_exit(program, app_state, root_dir);
+    save_session_on_exit(program, app_state);
     Ok(())
 }
 
-fn save_session_on_exit(program: &mut Program, app_state: &AppState, root_dir: &std::path::Path) {
+fn save_session_on_exit(program: &mut Program, app_state: &AppState) {
     if let Some(desktop) = program
         .desktop_mut()
         .as_any_mut()
         .and_then(|a| a.downcast_mut::<TiledWorkspace>())
     {
-        let roots = app_state.roots().paths();
-        if let Err(e) = session::save_session(desktop, root_dir, app_state.kiro_registry(), &roots) {
-            log::warn!("session save: {e}");
-        }
+        session_persist::save_now(desktop, app_state);
     }
 }
 

@@ -8,8 +8,10 @@ use git2::Repository;
 use txv_widgets::tiled_workspace::workspace_state::WorkspaceState;
 use txv_widgets::tiled_workspace::TiledWorkspace;
 
+use super::kiro_restore_argv::kiro_restore_argv;
 use crate::desktop::{close_tab_by_title, insert_tab, LayoutMode, SlotId};
 use crate::kiro_registry::KiroTabRegistry;
+use crate::kiro_session::new_tab_id;
 use crate::views::editor::{build as editor_build, EditorViewExt};
 use crate::views::terminal::new_kiro_terminal_argv;
 use crate::views::tree::FileTreeView;
@@ -145,20 +147,10 @@ pub fn restore_kiro_tabs(
     term_settings: &crate::term_settings::TermSettings,
 ) {
     for (i, session) in sessions.iter().enumerate() {
-        let mut argv: Vec<String> = kiro.cmd.clone();
-        // First session gets resume-first args, rest get resume-rest
-        let extra = if i == 0 {
-            &kiro.resume_first
-        } else {
-            &kiro.resume_rest
-        };
-        argv.extend(extra.iter().cloned());
-        // Ensure --agent is present (default to kairn)
-        if !argv.iter().any(|a| a.starts_with("--agent")) {
-            argv.push("--agent=kairn".to_string());
-        }
-        let term = new_kiro_terminal_argv(&argv, root_dir, term_settings);
-        insert_tab(desktop, SlotId::Tools, &session.name, term);
-        registry.register_with_id(&session.name, session.session_id.clone());
+        let argv = kiro_restore_argv(kiro, i, session);
+        let tab_id = session.tab_id().map_or_else(new_tab_id, str::to_string);
+        let term = new_kiro_terminal_argv(&argv, root_dir, term_settings, &tab_id);
+        insert_tab(desktop, SlotId::Tools, session.name(), term);
+        registry.register_restored(session.name(), session.session_id(), Some(&tab_id), session.agent());
     }
 }

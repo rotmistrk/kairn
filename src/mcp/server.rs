@@ -5,13 +5,14 @@ use std::sync::{Arc, Mutex};
 
 use serde_json::{json, Map, Value};
 
+use super::agent_event::agent_event_response;
 use super::commands::{McpAction, McpCommandQueue};
 use super::log::log as mcp_log;
 use super::permissions::{is_write_tool, Permission, PermissionHandle};
 use super::snapshot::McpSnapshot;
 use super::tools;
 
-fn jsonrpc_error(id: Option<&Value>, code: i64, message: &str) -> Value {
+pub(super) fn jsonrpc_error(id: Option<&Value>, code: i64, message: &str) -> Value {
     json!({
         "jsonrpc": "2.0",
         "id": id.cloned().unwrap_or(Value::Null),
@@ -19,7 +20,7 @@ fn jsonrpc_error(id: Option<&Value>, code: i64, message: &str) -> Value {
     })
 }
 
-fn jsonrpc_result(id: &Value, result: &Value) -> Value {
+pub(super) fn jsonrpc_result(id: &Value, result: &Value) -> Value {
     json!({
         "jsonrpc": "2.0",
         "id": id,
@@ -102,6 +103,7 @@ impl McpServer {
                 Some(jsonrpc_result(id, &result))
             }
             "tools/call" => Some(self.handle_tools_call(id, request)),
+            "kairn/agent_event" => Some(agent_event_response(id, request.get("params"), self.cmd_queue.as_ref())),
             _ => Some(jsonrpc_error(Some(id), -32601, &format!("Method not found: {method}"))),
         }
     }

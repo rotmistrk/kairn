@@ -58,8 +58,8 @@ pub fn new_shell_with_command(cmd: &str, cwd: &Path, settings: &TermSettings) ->
 
 /// Spawn a kiro terminal from a fully-built argv list.
 /// First element is the program, rest are arguments.
-/// KAIRN_MCP_SOCKET is always injected into the environment.
-pub fn new_kiro_terminal_argv(argv: &[String], cwd: &Path, settings: &TermSettings) -> Box<dyn View> {
+/// KAIRN_MCP_SOCKET and KAIRN_TAB (the stable tab id) are injected into the environment.
+pub fn new_kiro_terminal_argv(argv: &[String], cwd: &Path, settings: &TermSettings, tab_id: &str) -> Box<dyn View> {
     if env::var("KAIRN_TEST").is_ok() {
         return Box::new(FallbackTerminal::new("Kiro"));
     }
@@ -74,11 +74,13 @@ pub fn new_kiro_terminal_argv(argv: &[String], cwd: &Path, settings: &TermSettin
     };
     let arg_refs: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
     let socket_val = env::var("KAIRN_MCP_SOCKET").unwrap_or_default();
-    let envs: Vec<(&str, &str)> = if socket_val.is_empty() {
-        vec![]
-    } else {
-        vec![("KAIRN_MCP_SOCKET", &socket_val)]
-    };
+    let mut envs: Vec<(&str, &str)> = Vec::new();
+    if !socket_val.is_empty() {
+        envs.push(("KAIRN_MCP_SOCKET", &socket_val));
+    }
+    if !tab_id.is_empty() {
+        envs.push(("KAIRN_TAB", tab_id));
+    }
     match TerminalView::spawn_command_with_env(program, &arg_refs, cwd, 80, 24, &envs) {
         Ok(mut term) => {
             settings.apply(&mut term);

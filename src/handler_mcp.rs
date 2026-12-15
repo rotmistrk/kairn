@@ -1,5 +1,6 @@
 //! MCP command drain — dispatches MCP write requests to app state.
 
+use crate::handler_mcp_agent::mcp_agent_event;
 use std::path::PathBuf;
 
 use txv_core::program::CommandContext;
@@ -92,6 +93,7 @@ fn dispatch_mcp_action(
         McpAction::Undo { name } => mcp_undo_redo(desktop, name, History::Undo),
         McpAction::Redo { name } => mcp_undo_redo(desktop, name, History::Redo),
         McpAction::EvalTcl { script } => mcp_eval_tcl(state, script),
+        McpAction::AgentEvent { tab, session_id, event } => mcp_agent_event(desktop, state, tab, session_id, event),
         McpAction::ListRoots => mcp_list_roots(state),
         McpAction::AddRoot { path } => mcp_add_root(state, sink, path),
         McpAction::RemoveRoot { path } => mcp_remove_root(state, sink, path),

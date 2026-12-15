@@ -8,7 +8,7 @@ pub use crate::alt_screen_settings::AltScreenSettings;
 pub use crate::autosave_settings::AutosaveSettings;
 pub use crate::editor_settings::{CursorStyle, EditorSettings};
 pub use crate::git_log_pages::LogPages;
-pub use crate::kiro_settings::KiroLaunchSettings;
+pub use crate::kiro_settings::{KiroLaunchSettings, KiroRestore};
 pub use crate::mcp_search_settings::McpSearchSettings;
 
 /// Global application settings.

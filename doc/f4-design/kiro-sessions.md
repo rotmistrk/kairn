@@ -1,3 +1,6 @@
+> **Superseded** by `kiro-session-persistence.md` (R2): tabs are tied to Kiro session ids
+> (`--resume-id`, captured by a hook), not to per-session directories.
+
 # Kiro Session Integration Design
 
 ## Goal

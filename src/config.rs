@@ -10,7 +10,7 @@ use crate::config_markdown::extract_markdown_settings;
 use crate::config_terminal::extract_terminal_settings;
 use crate::keymap::{default_bindings, setting_names};
 use crate::scripting::ScriptEngine;
-use crate::settings::{AppSettings, CursorStyle};
+use crate::settings::{AppSettings, CursorStyle, KiroRestore};
 
 /// The user config (`$XDG_CONFIG_HOME/kairn/init.tcl`, or
 /// `~/.config/kairn/init.tcl`), evaluated in `engine` (the application's
@@ -184,6 +184,15 @@ fn extract_kiro_settings(interp: &Interpreter, settings: &mut AppSettings) {
             if !v.is_empty() {
                 settings.kiro.cmd = v;
             }
+        }
+    }
+    if let Some(val) = interp.get_var("kiro.restore") {
+        match KiroRestore::parse(&val.as_str()) {
+            Some(mode) => settings.kiro.restore = mode,
+            None => log::warn!(
+                "config: kiro.restore must be ids, first or none, not {:?}",
+                val.as_str()
+            ),
         }
     }
     if let Some(val) = interp.get_var("kiro.resume-first") {

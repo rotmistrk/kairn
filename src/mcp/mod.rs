@@ -1,6 +1,8 @@
 //! MCP server module — Unix socket server for kiro integration.
 
+pub mod agent_event;
 pub mod agent_file;
+mod agent_hooks;
 pub mod agent_patch;
 pub mod args;
 pub mod bridge;

@@ -35,6 +35,7 @@ use crate::handler_mcp_snapshot::run_periodic;
 use crate::handler_open::{handle_open_file, handle_shell_output, handle_show_results};
 use crate::handler_rename::drain_renames;
 use crate::handler_script::handle_script_command;
+use crate::handler_session_flush::flush_session;
 use crate::handler_set::handle_set_global;
 use crate::handler_split::{
     handle_split, handle_split_close, handle_split_focus, handle_split_h, handle_split_linked, handle_split_v,
@@ -89,6 +90,7 @@ fn run_background_tasks(ctx: &mut CommandContext, state: &mut AppState) {
     sync_task_badges(ctx);
     sync_tab_titles(ctx, state);
     sync_root_badges(ctx, state);
+    flush_session(ctx, state);
 }
 
 fn dispatch_command(ctx: &mut CommandContext, state: &mut AppState) {

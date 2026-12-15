@@ -173,7 +173,7 @@ pub static TABLE_PART1: &[ExecEntry] = &[
     },
     ExecEntry {
         names: &["kiro"],
-        description: "Start Kiro AI session",
+        description: "Start Kiro AI session (--agent=NAME, --name=NAME for the tab)",
         requires_arg: false,
         handler: crate::handler_kiro::cmd_kiro,
     },

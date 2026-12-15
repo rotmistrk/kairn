@@ -159,7 +159,7 @@ File operations via `Alt-f` (ƒ on macOS) prefix:
 | `save` | Save current file |
 | `close` | Close current tab |
 | `shell` | New shell tab |
-| `kiro [--agent=name]` | New Kiro AI session |
+| `kiro [--agent=name] [--name=tab]` | New Kiro AI session; `--name` titles the tab `Kiro:tab`. Tabs are saved as they change and resume their own session (`kiro.restore`) |
 | `build` / `run` / `test` | Build integration |
 | `test-file` / `test-at-cursor` | Targeted tests |
 | `next-error` / `prev-error` | Error navigation |

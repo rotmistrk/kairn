@@ -250,6 +250,12 @@ pub enum McpAction {
         tool_name: String,
         args_summary: String,
     },
+    /// A hook in an agent tab reported an event (session id of the tab).
+    AgentEvent {
+        tab: String,
+        session_id: String,
+        event: String,
+    },
 }
 
 pub use super::command_queue::McpCommandQueue;

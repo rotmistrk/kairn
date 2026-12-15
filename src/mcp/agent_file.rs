@@ -6,6 +6,8 @@ use std::path::Path;
 
 use serde_json::json;
 
+use super::agent_hooks::install_hooks;
+
 /// Steering doc template for kairn agent.
 const STEERING_TEMPLATE: &str = include_str!("../../doc/kairn-agent-sop.md");
 
@@ -27,7 +29,7 @@ fn write_agent_json(root: &Path) {
         .map(|p| p.to_string_lossy().into_owned())
         .unwrap_or_else(|_| "kairn".to_owned());
 
-    let config = json!({
+    let mut config = json!({
         "name": "kairn",
         "mcpServers": {
             "kairn": {
@@ -40,6 +42,10 @@ fn write_agent_json(root: &Path) {
         "tools": ["*"],
         "allowedTools": ["@kairn"]
     });
+
+    if let Some(agent) = config.as_object_mut() {
+        install_hooks(agent, &bin);
+    }
 
     let json = serde_json::to_string_pretty(&config).unwrap_or_default();
     if let Err(e) = fs::write(agents_dir.join("kairn.json"), &json) {

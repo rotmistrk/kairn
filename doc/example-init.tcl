@@ -86,6 +86,10 @@ set terminal.scrollback 2000
 # set kiro.cmd %[kiro-cli, chat]
 # set kiro.resume-first %[--resume]
 # set kiro.resume-rest %[--resume-picker]
+# How restored Kiro tabs find their conversation: "ids" (default) resumes each
+# tab's own session (kairn learns the id from a hook in the kairn agents),
+# "first" uses kiro.resume-first / kiro.resume-rest as above, "none" adds nothing.
+# set kiro.restore ids
 # PgUp/PgDn in a terminal outside scroll mode: "app" sends them to the
 # program (default), "scroll" scrolls kairn's history instead.
 # set terminal.pageup app

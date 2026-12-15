@@ -51,6 +51,7 @@
 | Ctrl-Shift-Right | Focus next slot | ✅ |
 | Ctrl-Shift-Down | Dropdown tab picker | ✅ |
 | Ctrl-Shift-Up | Terminal scroll mode toggle | ✅ |
+| (kiro tabs) | `M-x kiro --name=NAME` titles the tab `Kiro:NAME`; tabs have a stable id, are saved as they change and resume their own session (`kiro.restore`); a hook in the kairn agents reports the session id (doc/f4-design/kiro-session-persistence.md) | ✅ |
 | (terminal signals) | Terminal tab badges from OSC signals: kiro state, progress, failed command, unread; notifications to the message ring (doc/f4-design/terminal-signals.md) | ✅ |
 
 ### Features

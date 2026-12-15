@@ -1,4 +1,4 @@
-//! Kiro command completions: --agent=<name>, --resume, --tui.
+//! Kiro command completions: --agent=<name>, --name=, --resume, --tui.
 
 use std::env;
 use std::fs;
@@ -17,7 +17,7 @@ pub(crate) fn complete_kiro(
     if let Some(partial) = sub.strip_prefix("--agent=") {
         return complete_kiro_agents(partial, root, visitor);
     }
-    const KIRO_OPTS: &[&str] = &["--agent=", "--resume", "--tui"];
+    const KIRO_OPTS: &[&str] = &["--agent=", "--name=", "--resume", "--tui"];
     for o in KIRO_OPTS.iter().filter(|o| o.starts_with(sub)) {
         let e = Entry {
             text: format!("kiro {o}"),

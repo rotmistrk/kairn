@@ -11,6 +11,8 @@ use std::time::SystemTime;
 
 use serde_json::{Map, Value};
 
+use super::agent_hooks::{current_bin, has_hook, install_hooks};
+
 /// Ensure a patched agent file exists at `.kiro/agents/kairn-<name>.json`.
 /// Returns the patched agent name to pass to `--agent=`.
 /// For the "kairn" agent itself, returns "kairn" (written by agent_file.rs).
@@ -76,7 +78,7 @@ fn needs_patch(local: &Path, source: Option<&Path>) -> bool {
     if !local.is_file() {
         return source.is_some();
     }
-    if !local_has_kairn_mcp(local) {
+    if !local_has_kairn_mcp(local) || !local_has_hook(local) {
         return true;
     }
     let Some(source) = source else {
@@ -99,6 +101,13 @@ fn local_has_kairn_mcp(path: &Path) -> bool {
         return false;
     };
     val.get("mcpServers").and_then(|s| s.get("kairn")).is_some()
+}
+
+fn local_has_hook(path: &Path) -> bool {
+    let Ok(content) = fs::read_to_string(path) else {
+        return false;
+    };
+    serde_json::from_str::<Value>(&content).is_ok_and(|v| has_hook(&v))
 }
 
 fn mtime(path: &Path) -> Result<SystemTime, std::io::Error> {
@@ -144,13 +153,12 @@ fn patch_agent(mut val: Value, patched_name: &str) -> Result<Value, String> {
     }
 
     obj.insert("includeMcpJson".to_string(), Value::Bool(true));
+    install_hooks(obj, &current_bin());
     Ok(val)
 }
 
 fn kairn_mcp_server_def() -> Value {
-    let bin = env::current_exe()
-        .map(|p| p.to_string_lossy().into_owned())
-        .unwrap_or_else(|_| "kairn".to_owned());
+    let bin = current_bin();
     let socket = env::var("KAIRN_MCP_SOCKET").unwrap_or_default();
     serde_json::json!({
         "command": bin,
