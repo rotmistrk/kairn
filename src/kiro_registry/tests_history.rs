@@ -47,7 +47,7 @@ fn the_history_keeps_the_newest_closed_tabs() {
 }
 
 #[test]
-fn the_next_number_skips_open_and_closed_names() {
+fn the_next_number_skips_open_and_named_tabs() {
     let mut r = KiroTabRegistry::default();
     assert_eq!(r.next_number(), "0");
     r.register("Kiro:0");
@@ -60,23 +60,26 @@ fn the_next_number_skips_open_and_closed_names() {
 }
 
 #[test]
-fn closed_names_are_published_newest_first() {
+fn named_tabs_are_published_newest_first_open_and_closed() {
     let mut r = KiroTabRegistry::default();
     for name in ["old", "new"] {
         open_with_session(&mut r, name);
         r.close(&format!("Kiro:{name}"), 50);
     }
-    if let Some(e) = r.entries.get_mut("old") {
-        e.last_used = 1;
-    }
     open_with_session(&mut r, "still-open");
-    r.publish_closed();
-    let names: Vec<String> = r
-        .closed_names()
+    for (name, t) in [("old", 1), ("new", 3), ("still-open", 2)] {
+        if let Some(e) = r.entries.get_mut(name) {
+            e.last_used = t;
+        }
+    }
+    r.publish_names();
+    let tabs: Vec<(String, bool)> = r
+        .named_tabs()
         .lock()
-        .map(|l| l.iter().map(|c| c.name().to_string()).collect())
+        .map(|l| l.iter().map(|t| (t.name().to_string(), t.is_open())).collect())
         .unwrap_or_default();
-    assert_eq!(names, ["new", "old"]);
+    let want = [("new", false), ("still-open", true), ("old", false)];
+    assert_eq!(tabs, want.map(|(n, o)| (n.to_string(), o)));
 }
 
 #[test]

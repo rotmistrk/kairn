@@ -3,7 +3,7 @@
 use std::collections::BTreeMap;
 
 use super::{name_of, KiroTabRegistry};
-use crate::kiro_closed_name::ClosedName;
+use crate::kiro_named_tab::NamedTab;
 use crate::kiro_session::{now_secs, KiroSession};
 
 /// What a rename did.
@@ -118,23 +118,32 @@ impl KiroTabRegistry {
         }
     }
 
-    /// Refresh the closed-tab list the completer reads (newest first).
-    pub fn publish_closed(&self) {
-        let mut list: Vec<ClosedName> = self
+    /// Refresh the tab list the completer reads (newest first).
+    pub fn publish_names(&self) {
+        let mut list: Vec<NamedTab> = self
             .entries
             .iter()
-            .filter(|(_, e)| !e.open)
-            .map(|(n, e)| ClosedName {
+            .map(|(n, e)| NamedTab {
                 name: n.clone(),
                 agent: e.agent.clone(),
                 last_used: e.last_used,
+                open: e.open,
+                session_id: e.session_id.clone(),
             })
             .collect();
         list.sort_by(|a, b| b.last_used.cmp(&a.last_used).then_with(|| a.name.cmp(&b.name)));
-        match self.closed_names.lock() {
+        match self.named_tabs.lock() {
             Ok(mut guard) => *guard = list,
-            Err(e) => log::error!("kiro closed names: lock poisoned: {e}"),
+            Err(e) => log::error!("kiro named tabs: lock poisoned: {e}"),
         }
+    }
+
+    /// The name of the tab (open or closed) that has session `session_id`.
+    pub fn name_of_session(&self, session_id: &str) -> Option<&str> {
+        self.entries
+            .iter()
+            .find(|(_, e)| e.session_id.as_deref() == Some(session_id))
+            .map(|(n, _)| n.as_str())
     }
 
     pub(super) fn entries_mut(&mut self) -> &mut BTreeMap<String, KiroSession> {

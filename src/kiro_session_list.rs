@@ -2,7 +2,6 @@
 //! --list-sessions -f json` takes over a second), so a restored tab whose
 //! session was deleted starts fresh instead of failing.
 
-use std::collections::HashSet;
 use std::env;
 use std::io::Read;
 use std::path::Path;
@@ -11,6 +10,8 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 
 use serde_json::Value;
+
+use crate::kiro_session_info::KiroSessionInfo;
 
 /// What the list says about one session id.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -21,28 +22,28 @@ pub enum Known {
     Unknown,
 }
 
-/// `None` while the list is being read; then the ids, or why there are none.
-type Shared = Arc<Mutex<Option<Result<HashSet<String>, String>>>>;
+/// `None` until the list was read once; then the sessions, or why there are none.
+type Shared = Arc<Mutex<Option<Result<Vec<KiroSessionInfo>, String>>>>;
 
-/// The session ids Kiro has for the project directory.
+/// The sessions Kiro has for the project directory. Clones share the list.
 #[derive(Debug, Clone, Default)]
 pub struct KiroSessionList {
     shared: Shared,
 }
 
 impl KiroSessionList {
-    /// Start reading the list with `kiro_cmd` (e.g. `kiro-cli chat`) in `root`.
-    /// In tests (`KAIRN_TEST`) nothing is run and the list stays unknown.
-    pub fn start(kiro_cmd: &[String], root: &Path) -> Self {
-        let list = Self::default();
+    /// Read the list (again) with `kiro_cmd` (e.g. `kiro-cli chat`) in `root`,
+    /// in the background. The old list stays until the new one is in. In
+    /// tests (`KAIRN_TEST`) nothing is run.
+    pub fn refresh(&self, kiro_cmd: &[String], root: &Path) {
         if env::var("KAIRN_TEST").is_ok() || kiro_cmd.is_empty() {
-            return list;
+            return;
         }
-        let shared = Arc::clone(&list.shared);
+        let shared = Arc::clone(&self.shared);
         let cmd = kiro_cmd.to_vec();
         let root = root.to_path_buf();
         thread::spawn(move || {
-            let result = read_ids(&cmd, &root);
+            let result = read_sessions(&cmd, &root);
             if let Err(e) = &result {
                 log::warn!("kiro sessions: {e}");
             }
@@ -50,16 +51,20 @@ impl KiroSessionList {
                 *guard = Some(result);
             }
         });
-        list
     }
 
     /// A list that is already in (tests).
-    pub fn with_ids(ids: &[&str]) -> Self {
+    pub fn with_sessions(sessions: Vec<KiroSessionInfo>) -> Self {
         let list = Self::default();
         if let Ok(mut guard) = list.shared.lock() {
-            *guard = Some(Ok(ids.iter().map(|s| s.to_string()).collect()));
+            *guard = Some(Ok(sessions));
         }
         list
+    }
+
+    /// A list of these ids (tests).
+    pub fn with_ids(ids: &[&str]) -> Self {
+        Self::with_sessions(ids.iter().map(|id| KiroSessionInfo::new(id, "", "")).collect())
     }
 
     /// True once the list is in (read or failed).
@@ -67,16 +72,33 @@ impl KiroSessionList {
         self.shared.lock().is_ok_and(|g| g.is_some())
     }
 
+    /// Visit the sessions, newest first; stop when `visitor` returns false.
+    pub fn visit(&self, visitor: &mut dyn FnMut(&KiroSessionInfo) -> bool) {
+        let Ok(guard) = self.shared.lock() else {
+            return;
+        };
+        let Some(Ok(list)) = guard.as_ref() else {
+            return;
+        };
+        let mut newest: Vec<&KiroSessionInfo> = list.iter().collect();
+        newest.sort_by(|a, b| b.updated.cmp(&a.updated));
+        for s in newest {
+            if !visitor(s) {
+                return;
+            }
+        }
+    }
+
     pub fn knows(&self, session_id: &str) -> Known {
         match self.shared.lock().as_deref() {
-            Ok(Some(Ok(ids))) if ids.contains(session_id) => Known::Yes,
+            Ok(Some(Ok(list))) if list.iter().any(|s| s.id == session_id) => Known::Yes,
             Ok(Some(Ok(_))) => Known::No,
             _ => Known::Unknown,
         }
     }
 }
 
-fn read_ids(cmd: &[String], root: &Path) -> Result<HashSet<String>, String> {
+fn read_sessions(cmd: &[String], root: &Path) -> Result<Vec<KiroSessionInfo>, String> {
     let (program, args) = cmd.split_first().ok_or("empty kiro.cmd")?;
     let mut child = Command::new(program)
         .args(args)
@@ -97,21 +119,26 @@ fn read_ids(cmd: &[String], root: &Path) -> Result<HashSet<String>, String> {
     if !status.success() {
         return Err(format!("{program} --list-sessions: {status}"));
     }
-    parse_ids(&out)
+    parse_sessions(&out)
 }
 
-/// Session ids from the JSON `--list-sessions -f json` prints.
-pub fn parse_ids(json: &str) -> Result<HashSet<String>, String> {
+/// The sessions in the JSON `--list-sessions -f json` prints.
+pub fn parse_sessions(json: &str) -> Result<Vec<KiroSessionInfo>, String> {
     let value: Value = serde_json::from_str(json).map_err(|e| format!("session list: {e}"))?;
     let groups = value.as_array().ok_or("session list: not a list")?;
-    let ids = groups
+    let text = |s: &Value, key: &str| s.get(key).and_then(Value::as_str).unwrap_or("").to_string();
+    let sessions = groups
         .iter()
         .filter_map(|g| g.get("sessions").and_then(Value::as_array))
         .flatten()
-        .filter_map(|s| s.get("sessionId").and_then(Value::as_str))
-        .map(str::to_string)
+        .filter(|s| s.get("sessionId").and_then(Value::as_str).is_some())
+        .map(|s| KiroSessionInfo {
+            id: text(s, "sessionId"),
+            title: text(s, "title"),
+            updated: text(s, "updatedAt"),
+        })
         .collect();
-    Ok(ids)
+    Ok(sessions)
 }
 
 #[cfg(test)]
@@ -119,18 +146,34 @@ mod tests {
     use super::*;
 
     #[test]
-    fn ids_come_from_every_group() {
-        let json = r#"[{"cwd":"/p","sessions":[{"sessionId":"sess_a","title":"x"},{"sessionId":"b"}]},
-                      {"cwd":"/q","sessions":[{"sessionId":"c"}]}]"#;
-        let ids = parse_ids(json).unwrap_or_default();
-        assert_eq!(ids.len(), 3);
-        assert!(ids.contains("sess_a") && ids.contains("c"));
+    fn sessions_come_from_every_group_with_title_and_time() {
+        let json = concat!(
+            r#"[{"cwd":"/p","sessions":[{"sessionId":"sess_a","title":"x","updatedAt":"2026-12-15T02:00:00Z"},"#,
+            r#"{"sessionId":"b"}]},{"cwd":"/q","sessions":[{"sessionId":"c"},{"title":"no id"}]}]"#
+        );
+        let sessions = parse_sessions(json).unwrap_or_default();
+        assert_eq!(sessions.len(), 3);
+        assert_eq!(sessions[0], KiroSessionInfo::new("sess_a", "x", "2026-12-15T02:00:00Z"));
+    }
+
+    #[test]
+    fn visit_goes_newest_first_and_stops_when_asked() {
+        let list = KiroSessionList::with_sessions(vec![
+            KiroSessionInfo::new("old", "", "2026-01-01T00:00:00Z"),
+            KiroSessionInfo::new("new", "", "2026-12-01T00:00:00Z"),
+        ]);
+        let mut seen = Vec::new();
+        list.visit(&mut |s| {
+            seen.push(s.id().to_string());
+            false
+        });
+        assert_eq!(seen, ["new"]);
     }
 
     #[test]
     fn bad_json_is_an_error_not_an_empty_list() {
-        assert!(parse_ids("nope").is_err());
-        assert!(parse_ids("{}").is_err());
+        assert!(parse_sessions("nope").is_err());
+        assert!(parse_sessions("{}").is_err());
     }
 
     #[test]

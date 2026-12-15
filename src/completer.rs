@@ -6,14 +6,20 @@ mod path;
 #[path = "completer_sub.rs"]
 mod sub;
 
+#[path = "completer_roots.rs"]
+mod roots;
+
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
 use txv_core::complete::{Completer, CompletionVisitor};
 
-use crate::kiro_registry::ClosedNames;
+use crate::completer_kiro::KiroLists;
+use crate::kiro_registry::NamedTabs;
+use crate::kiro_session_list::KiroSessionList;
 
 pub(crate) use crate::completer_entry::Entry;
+use roots::complete_roots;
 use sub::{complete_help, complete_layout, complete_lsp, complete_set_options, complete_split, complete_theme};
 
 /// Built-in commands (always available).
@@ -47,7 +53,9 @@ pub struct AppCompleter {
     lsp_languages: LspLanguageList,
     roots: RootsList,
     /// Closed Kiro tabs, for `kiro --name=`.
-    kiro_names: ClosedNames,
+    kiro_names: NamedTabs,
+    /// Kiro's own sessions of the project, for `kiro --resume-id=`.
+    kiro_sessions: KiroSessionList,
 }
 
 impl AppCompleter {
@@ -57,7 +65,8 @@ impl AppCompleter {
             commands,
             lsp_languages: Arc::new(Mutex::new(Vec::new())),
             roots: Arc::new(Mutex::new(Vec::new())),
-            kiro_names: ClosedNames::default(),
+            kiro_names: NamedTabs::default(),
+            kiro_sessions: KiroSessionList::default(),
         }
     }
 
@@ -68,7 +77,8 @@ impl AppCompleter {
             commands: Arc::new(Mutex::new(Vec::new())),
             lsp_languages: Arc::new(Mutex::new(Vec::new())),
             roots: Arc::new(Mutex::new(Vec::new())),
-            kiro_names: ClosedNames::default(),
+            kiro_names: NamedTabs::default(),
+            kiro_sessions: KiroSessionList::default(),
         }
     }
 
@@ -80,28 +90,14 @@ impl AppCompleter {
         self.roots = roots;
     }
 
-    /// Share the closed-tab list of the Kiro registry.
-    pub fn set_kiro_names(&mut self, names: ClosedNames) {
+    /// Share the tab list of the Kiro registry.
+    pub fn set_kiro_names(&mut self, names: NamedTabs) {
         self.kiro_names = names;
     }
 
-    fn complete_roots(
-        &self,
-        partial: &str,
-        visitor: &mut CompletionVisitor<'_>,
-    ) -> Result<(), Box<dyn std::error::Error>> {
-        let roots = self.roots.lock().unwrap_or_else(|e| e.into_inner());
-        for r in roots.iter().filter(|r| r.contains(partial)) {
-            let e = Entry {
-                text: format!("remove-root {r}"),
-                display: r.clone(),
-                kind: "path",
-            };
-            if !visitor(&e)? {
-                break;
-            }
-        }
-        Ok(())
+    /// Share Kiro's session list.
+    pub fn set_kiro_sessions(&mut self, sessions: KiroSessionList) {
+        self.kiro_sessions = sessions;
     }
 }
 
@@ -121,12 +117,8 @@ impl AppCompleter {
             return Some(complete_lsp(sub, &self.lsp_languages, visitor));
         }
         if let Some(sub) = trimmed.strip_prefix("kiro ") {
-            return Some(crate::completer_kiro::complete_kiro(
-                sub,
-                &self.root,
-                &self.kiro_names,
-                visitor,
-            ));
+            let lists = KiroLists::new(&self.kiro_names, &self.kiro_sessions);
+            return Some(crate::completer_kiro::complete_kiro(sub, &self.root, &lists, visitor));
         }
         if let Some(sub) = trimmed.strip_prefix("split ") {
             return Some(complete_split(sub, &self.root, visitor));
@@ -182,7 +174,7 @@ impl Completer for AppCompleter {
     ) -> Result<(), Box<dyn std::error::Error>> {
         let trimmed = input.trim_start();
         if let Some(partial) = trimmed.strip_prefix("remove-root ") {
-            return self.complete_roots(partial, visitor);
+            return complete_roots(partial, &self.roots, visitor);
         }
         if let Some(result) = self.complete_subcommand(trimmed, visitor) {
             return result;

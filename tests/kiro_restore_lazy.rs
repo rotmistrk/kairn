@@ -126,7 +126,7 @@ fn a_session_kiro_no_longer_has_starts_fresh_and_says_so() {
 fn without_lazy_restore_every_tab_starts_at_once() {
     let (dir, mut h) = restored();
     h.state.settings_mut().kiro_mut().set_lazy_restore(false);
-    kairn::startup::start_kiro_restore(&mut h.state, dir.path());
+    kairn::startup::start_kiro_restore(&mut h.state);
     h.state
         .kiro_restore_mut()
         .set_list(KiroSessionList::with_ids(&["sess_r"]));

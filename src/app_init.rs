@@ -56,7 +56,11 @@ pub fn build_app_with_config(root_dir: &Path, config: LoadedConfig) -> (Program,
     let mut completer = AppCompleter::new(root_dir.to_path_buf(), app_state.scripting().command_list().clone());
     completer.set_lsp_languages(app_state.lsp_languages().clone());
     completer.set_roots(app_state.scripting().completer_roots().clone());
-    completer.set_kiro_names(app_state.kiro_registry().closed_names());
+    completer.set_kiro_names(app_state.kiro_registry().named_tabs());
+    // Restored tabs are checked against it and `kiro --resume-id=` completes from it.
+    let kiro_cmd = app_state.settings().kiro().cmd().to_vec();
+    app_state.kiro_restore().list().refresh(&kiro_cmd, root_dir);
+    completer.set_kiro_sessions(app_state.kiro_restore().list().clone());
     let status = build_status_bar(
         Box::new(completer),
         app_state.settings().clock_interval(),

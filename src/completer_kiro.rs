@@ -8,19 +8,33 @@ use txv_core::complete::CompletionVisitor;
 
 use crate::completer_entry::Entry;
 use crate::completer_kiro_names::{complete_kiro_names, fuzzy_matches};
-use crate::kiro_registry::ClosedNames;
+use crate::completer_kiro_sessions::complete_kiro_sessions;
+use crate::kiro_registry::NamedTabs;
+use crate::kiro_session_list::KiroSessionList;
+
+/// What `kiro` completion reads: kairn's named tabs and Kiro's sessions.
+pub(crate) struct KiroLists<'a> {
+    names: &'a NamedTabs,
+    sessions: &'a KiroSessionList,
+}
+
+impl<'a> KiroLists<'a> {
+    pub(crate) fn new(names: &'a NamedTabs, sessions: &'a KiroSessionList) -> Self {
+        Self { names, sessions }
+    }
+}
 
 /// Kiro sub-argument completions: --agent=<name>, --resume, --tui.
 pub(crate) fn complete_kiro(
     sub: &str,
     root: &Path,
-    names: &ClosedNames,
+    lists: &KiroLists<'_>,
     visitor: &mut CompletionVisitor<'_>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     // Only the last word is completed: `--agent=x --name=` completes the name.
     let (before, last) = sub.rsplit_once(' ').map_or(("", sub), |(b, l)| (b, l));
     if !before.is_empty() {
-        return complete_kiro(last, root, names, &mut |e| {
+        return complete_kiro(last, root, lists, &mut |e| {
             let prefixed = Entry {
                 text: e.text().replacen("kiro ", &format!("kiro {before} "), 1),
                 display: e.display().to_string(),
@@ -30,12 +44,15 @@ pub(crate) fn complete_kiro(
         });
     }
     if let Some(partial) = sub.strip_prefix("--name=") {
-        return complete_kiro_names(partial, names, visitor);
+        return complete_kiro_names(partial, lists.names, visitor);
+    }
+    if let Some(partial) = sub.strip_prefix("--resume-id=") {
+        return complete_kiro_sessions(partial, lists.sessions, lists.names, visitor);
     }
     if let Some(partial) = sub.strip_prefix("--agent=") {
         return complete_kiro_agents(partial, root, visitor);
     }
-    const KIRO_OPTS: &[&str] = &["--agent=", "--name=", "--new", "--resume", "--tui"];
+    const KIRO_OPTS: &[&str] = &["--agent=", "--name=", "--new", "--resume", "--resume-id=", "--tui"];
     for o in KIRO_OPTS.iter().filter(|o| o.starts_with(sub)) {
         let e = Entry {
             text: format!("kiro {o}"),

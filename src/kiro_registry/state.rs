@@ -43,7 +43,7 @@ impl KiroTabRegistry {
             }
         }
         self.dirty = false;
-        self.publish_closed();
+        self.publish_names();
     }
 
     fn insert_saved(&mut self, name: &str, saved: &KiroTabState, index: usize) {

@@ -26,7 +26,6 @@ use crate::handler::AppState;
 use crate::handler_exec_misc::refresh_completer_roots;
 use crate::handler_lsp_cmd::refresh_lsp_languages;
 use crate::kiro_registry::title_for;
-use crate::kiro_session_list::KiroSessionList;
 use crate::mcp::agent_file::write_agent_file;
 use crate::mcp::listener::{start_mcp_listener, SharedCommandQueue};
 use crate::mcp::snapshot::McpSnapshot;
@@ -160,25 +159,21 @@ pub fn restore_saved_session(
         .kiro_registry_mut()
         .load(sess.kiro_tabs(), sess.kiro_sessions());
     session::restore_kiro_tabs(desktop, app_state.kiro_registry());
-    start_kiro_restore(app_state, root_dir);
+    start_kiro_restore(app_state);
 }
 
 /// Ask Kiro for its sessions (in the background) and, without lazy restore,
 /// start every restored Kiro tab now.
-pub fn start_kiro_restore(app_state: &mut AppState, root_dir: &Path) {
+pub fn start_kiro_restore(app_state: &mut AppState) {
     let registry = app_state.kiro_registry();
-    if !registry.any_session() {
+    if !registry.any_session() || app_state.settings().kiro().lazy_restore() {
         return;
     }
     let mut titles = Vec::new();
     registry.visit_open(&mut |name, _| titles.push(title_for(name)));
-    let list = KiroSessionList::start(app_state.settings().kiro().cmd(), root_dir);
-    let lazy = app_state.settings().kiro().lazy_restore();
-    let restore = app_state.kiro_restore_mut();
-    restore.set_list(list);
     let now = Instant::now();
-    for title in titles.iter().filter(|_| !lazy) {
-        restore.request(title, now, now, 1);
+    for title in titles {
+        app_state.kiro_restore_mut().request(&title, now, now, 1);
     }
 }
 

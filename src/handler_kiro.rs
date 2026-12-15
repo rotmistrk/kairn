@@ -9,7 +9,7 @@ use crate::desktop::{focus_tab_by_title, SlotId};
 use crate::handler::{downcast_desktop, AppState};
 use crate::handler_evict::try_insert_tab;
 use crate::kiro_launch::LaunchArgs;
-use crate::kiro_launch_plan::LaunchPlan;
+use crate::kiro_launch_plan::{option_value, LaunchPlan};
 use crate::kiro_registry::title_for;
 use crate::kiro_session::new_tab_id;
 use crate::kiro_session_list::Known;
@@ -65,7 +65,7 @@ fn claim_name(
     }
     let name = match launch.name() {
         Some(n) => n.as_str().to_string(),
-        None => state.kiro_registry().next_number(),
+        None => name_for_session(state, launch).unwrap_or_else(|| state.kiro_registry().next_number()),
     };
     let title = title_for(&name);
     if state.kiro_registry().contains(&title) {
@@ -78,6 +78,12 @@ fn claim_name(
         state.kiro_registry_mut().close(&title, keep);
     }
     Some(name)
+}
+
+/// For `--resume-id X` without `--name`: the tab that has X keeps its name.
+fn name_for_session(state: &AppState, launch: &LaunchArgs) -> Option<String> {
+    let id = option_value(launch.rest(), "--resume-id")?;
+    state.kiro_registry().name_of_session(&id).map(str::to_string)
 }
 
 /// What to start for `name`; a saved session Kiro no longer has is dropped.

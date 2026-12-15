@@ -10,7 +10,7 @@ pub(crate) fn flush_session(ctx: &mut CommandContext, state: &mut AppState) {
     if !state.kiro_registry_mut().take_dirty() {
         return;
     }
-    state.kiro_registry().publish_closed();
+    state.kiro_registry().publish_names();
     if let Some(desktop) = downcast_desktop(ctx.desktop_mut()) {
         save_now(desktop, state);
     }

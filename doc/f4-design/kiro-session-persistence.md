@@ -91,6 +91,15 @@ alone). Other terminal tabs keep the glyph only.
 ones), fuzzy, newest first, shown with agent and age. `--agent=` completes
 agents, fuzzy. Only the last word of the line is completed.
 
+`kiro --resume-id=` completes Kiro's own sessions of the project (the list
+read in the background at startup, read again when a hook reports a session
+it does not have): fuzzy over title and id, newest first, at most 30, shown
+as `title  id…  time  [Kiro:NAME]` or `[NAME, closed]` for a session a tab
+has. This is the session picker: any session, including ones kairn never saw,
+can be opened in a tab. `kiro --resume-id=X` without `--name` uses the name of
+the tab that has X (focus if open, reopen if closed). Empty sessions are
+Kiro's to clean (`/sessions clean`).
+
 ### Capture (`kairn --report-event`)
 
 Run by Kiro's `UserPromptSubmit` hook. Reads the hook JSON from stdin and

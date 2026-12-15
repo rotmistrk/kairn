@@ -200,7 +200,7 @@ fn renaming_a_kiro_tab_cleans_up_the_name_and_refuses_an_open_one() {
 
 fn complete(names: &KiroTabRegistry, input: &str) -> Vec<(String, String)> {
     let mut c = AppCompleter::new(std::env::temp_dir(), new_command_list());
-    c.set_kiro_names(names.closed_names());
+    c.set_kiro_names(names.named_tabs());
     let mut out = Vec::new();
     let _ = c.complete(input, input.len(), &mut |e| {
         out.push((e.text().to_string(), e.display().to_string()));

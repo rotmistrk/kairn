@@ -10,14 +10,14 @@ use std::collections::BTreeMap;
 use std::mem;
 use std::sync::{Arc, Mutex};
 
-use crate::kiro_closed_name::ClosedName;
+use crate::kiro_named_tab::NamedTab;
 use crate::kiro_session::{new_tab_id, now_secs, KiroSession};
 
 /// Kiro tab titles are `Kiro:NAME`.
 pub const TITLE_PREFIX: &str = "Kiro:";
 
-/// Closed tabs for completion, newest first; shared with the completer.
-pub type ClosedNames = Arc<Mutex<Vec<ClosedName>>>;
+/// Named tabs (open and closed) for completion, newest first; shared with the completer.
+pub type NamedTabs = Arc<Mutex<Vec<NamedTab>>>;
 
 /// The name in a Kiro tab title, `None` for any other tab.
 pub fn name_of(title: &str) -> Option<&str> {
@@ -36,7 +36,7 @@ pub struct KiroTabRegistry {
     entries: BTreeMap<String, KiroSession>,
     /// Something changed that `.kairn.state` should hold.
     dirty: bool,
-    closed_names: ClosedNames,
+    named_tabs: NamedTabs,
 }
 
 impl KiroTabRegistry {
@@ -131,8 +131,8 @@ impl KiroTabRegistry {
     }
 
     /// The closed-tab list the completer reads.
-    pub fn closed_names(&self) -> ClosedNames {
-        Arc::clone(&self.closed_names)
+    pub fn named_tabs(&self) -> NamedTabs {
+        Arc::clone(&self.named_tabs)
     }
 }
 

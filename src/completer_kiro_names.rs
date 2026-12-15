@@ -4,14 +4,14 @@ use txv_core::complete::CompletionVisitor;
 use txv_widgets::fuzzy_match_positions;
 
 use crate::completer_entry::Entry;
-use crate::kiro_registry::ClosedNames;
+use crate::kiro_registry::NamedTabs;
 use crate::kiro_session::now_secs;
 
 /// Closed tabs whose name fuzzy-matches `partial`, newest first. Open tabs
 /// are left out: the tab dropdown lists those.
 pub(crate) fn complete_kiro_names(
     partial: &str,
-    names: &ClosedNames,
+    names: &NamedTabs,
     visitor: &mut CompletionVisitor<'_>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let needle = partial.to_lowercase();
@@ -20,7 +20,7 @@ pub(crate) fn complete_kiro_names(
         return Ok(());
     };
     let now = now_secs();
-    for closed in list.iter() {
+    for closed in list.iter().filter(|t| !t.is_open()) {
         if !fuzzy_matches(closed.name(), &needle) {
             continue;
         }
