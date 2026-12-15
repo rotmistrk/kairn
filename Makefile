@@ -8,7 +8,7 @@ LOCAL_PREFIX ?= $(HOME)/.local
 # ─────────────────────────────────────────────────────────
 
 .PHONY: all check lint clippy test test-fast fmt clean build release run \
-        install-local uninstall-local purge-cargo-bin \
+        install-local install-local-synced uninstall-local purge-cargo-bin \
         install-kairn \
 	verify setup check-hooks
 
@@ -97,7 +97,12 @@ lint: clippy
 
 # ── Install (all to ~/.local/bin) ───────────────────────
 
-install-local: sync-deps test-fast purge-cargo-bin install-kairn install-syntaxes install-rusticle-lsp 
+install-local: sync-deps
+	@$(MAKE) --no-print-directory install-local-synced
+
+# A second make run, so SOURCES is listed after sync-deps pulled txv: a
+# file the pull deleted is not a prerequisite, and one it added is.
+install-local-synced: test-fast purge-cargo-bin install-kairn install-syntaxes install-rusticle-lsp
 	@echo "✅ Installed rusticle, rusticle-lsp, kairn, and demos to $(LOCAL_PREFIX)"
 
 # Pull local dependency overrides (txv) if present, or update git dep
