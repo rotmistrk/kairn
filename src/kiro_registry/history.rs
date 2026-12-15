@@ -80,6 +80,27 @@ impl KiroTabRegistry {
         Ok(replaced)
     }
 
+    /// Drop the session of tab `tab_id` (it no longer exists in Kiro).
+    pub fn forget_session(&mut self, tab_id: &str) {
+        if let Some(e) = self.entries.values_mut().find(|e| e.tab_id == tab_id) {
+            e.session_id = None;
+            self.dirty = true;
+        }
+    }
+
+    /// Position of open tab `tab_id` among the open tabs (0 = first).
+    pub fn open_index(&self, tab_id: &str) -> usize {
+        let Some(order) = self.entries.values().find(|e| e.tab_id == tab_id).map(|e| e.order) else {
+            return 0;
+        };
+        self.entries.values().filter(|e| e.open && e.order < order).count()
+    }
+
+    /// True when any tab, open or closed, has a session.
+    pub fn any_session(&self) -> bool {
+        self.entries.values().any(|e| e.session_id.is_some())
+    }
+
     /// The smallest number not used as a name by an open or a closed tab.
     pub fn next_number(&self) -> String {
         (0..)

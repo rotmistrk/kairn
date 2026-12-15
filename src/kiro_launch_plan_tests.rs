@@ -61,3 +61,16 @@ fn option_value_reads_both_forms_and_not_the_next_option() {
     assert_eq!(option_value(&["--agent="], "--agent"), None);
     assert_eq!(option_value(&["--agents=a"], "--agent"), None);
 }
+
+#[test]
+fn a_saved_resume_can_be_dropped_but_an_explicit_one_cannot() {
+    let r = registry_with_closed("review", "sess_1", "kairn");
+    let mut saved = LaunchPlan::for_name(&r, "review", false, &[]);
+    assert_eq!(saved.saved_resume(), Some("sess_1"));
+    saved.drop_saved_resume();
+    assert_eq!(saved.resume(), None);
+    let mut explicit = LaunchPlan::for_name(&r, "review", false, &["--resume-id=sess_9"]);
+    assert_eq!(explicit.saved_resume(), None);
+    explicit.drop_saved_resume();
+    assert_eq!(explicit.resume(), Some("sess_9"));
+}

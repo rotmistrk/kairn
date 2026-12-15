@@ -213,9 +213,7 @@ fn after_a_restart_the_tabs_come_back_with_names_ids_sessions_and_agents() {
     let saved = session::load_session(dir.path()).unwrap_or_else(|| panic!("no saved state"));
     let mut fresh = TestHarness::new(dir.path());
     let registry = KiroTabRegistry::from_state(saved.kiro_tabs(), saved.kiro_sessions());
-    let settings = fresh.state.settings().clone();
-    let term = kairn::term_settings::TermSettings::kiro(&settings, fresh.state.bindings());
-    session::restore_kiro_tabs(desktop(&mut fresh), &registry, dir.path(), settings.kiro(), &term);
+    session::restore_kiro_tabs(desktop(&mut fresh), &registry);
     assert_eq!(tools_titles(&mut fresh), ["Kiro:review", "Kiro:notes"]);
     assert_eq!(registry.tab_id_of("Kiro:review").map(str::to_string), review);
     assert_eq!(registry.tab_id_of("Kiro:notes").map(str::to_string), notes);

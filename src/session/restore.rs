@@ -8,11 +8,10 @@ use git2::Repository;
 use txv_widgets::tiled_workspace::workspace_state::WorkspaceState;
 use txv_widgets::tiled_workspace::TiledWorkspace;
 
-use super::kiro_restore_argv::kiro_restore_argv;
 use crate::desktop::{close_tab_by_title, insert_tab, LayoutMode, SlotId};
 use crate::kiro_registry::{title_for, KiroTabRegistry};
 use crate::views::editor::{build as editor_build, EditorViewExt};
-use crate::views::terminal::new_kiro_terminal_argv;
+use crate::views::kiro_dormant::KiroDormantView;
 use crate::views::tree::FileTreeView;
 
 use super::editor_open::EditorOpen;
@@ -136,20 +135,12 @@ pub(super) fn discover_root_for(path: &Path, fallback: &Path) -> PathBuf {
         .unwrap_or_else(|| fallback.to_path_buf())
 }
 
-/// Start a tab for every open entry of the (already loaded) registry, in
-/// their order, each resuming its own conversation.
-pub fn restore_kiro_tabs(
-    desktop: &mut TiledWorkspace,
-    registry: &KiroTabRegistry,
-    root_dir: &Path,
-    kiro: &crate::settings::KiroLaunchSettings,
-    term_settings: &crate::term_settings::TermSettings,
-) {
-    let mut index = 0;
+/// A placeholder tab for every open entry of the (already loaded) registry,
+/// in their order. Kiro starts in it when the tab is used (CM_KIRO_WAKE).
+pub fn restore_kiro_tabs(desktop: &mut TiledWorkspace, registry: &KiroTabRegistry) {
     registry.visit_open(&mut |name, entry| {
-        let argv = kiro_restore_argv(kiro, index, entry.session_id.as_deref(), entry.agent.as_deref());
-        let term = new_kiro_terminal_argv(&argv, root_dir, term_settings, &entry.tab_id);
-        insert_tab(desktop, SlotId::Tools, title_for(name), term);
-        index += 1;
+        let title = title_for(name);
+        let view = KiroDormantView::new(&title, entry.session_id(), entry.agent());
+        insert_tab(desktop, SlotId::Tools, title, Box::new(view));
     });
 }

@@ -181,6 +181,8 @@ pub const CM_EVAL_TCL: CommandId = CM_APP_BASE + 198;
 pub const CM_FIND_FILE: CommandId = CM_APP_BASE + 199;
 /// Open the symbol finder (Ctrl-T).
 pub const CM_FIND_SYMBOL: CommandId = CM_APP_BASE + 200;
+/// A restored Kiro tab was used: start its terminal (data: tab title).
+pub const CM_KIRO_WAKE: CommandId = CM_APP_BASE + 201;
 
 mod registry;
 pub use registry::register_commands;

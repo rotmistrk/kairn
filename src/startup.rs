@@ -8,6 +8,7 @@ use std::path::{Path, PathBuf};
 use std::process::{self, Command};
 use std::sync::{Arc, Mutex, OnceLock};
 use std::thread;
+use std::time::Instant;
 
 use crossterm::terminal::disable_raw_mode;
 use env_logger::{Builder as LogBuilder, Target as LogTarget};
@@ -24,13 +25,14 @@ use crate::config_late::apply_late_settings;
 use crate::handler::AppState;
 use crate::handler_exec_misc::refresh_completer_roots;
 use crate::handler_lsp_cmd::refresh_lsp_languages;
+use crate::kiro_registry::title_for;
+use crate::kiro_session_list::KiroSessionList;
 use crate::mcp::agent_file::write_agent_file;
 use crate::mcp::listener::{start_mcp_listener, SharedCommandQueue};
 use crate::mcp::snapshot::McpSnapshot;
 use crate::message_ring::MessageRing;
 use crate::project_root::detect_project_root;
 use crate::session::{self, EditorOpen};
-use crate::term_settings::TermSettings;
 use crate::theme_state::ThemeState;
 
 /// Global message ring — allows panic hook to report to the user.
@@ -154,18 +156,30 @@ pub fn restore_saved_session(
     );
     session::restore_tabs(desktop, sess, &open, app_state.settings().max_tabs() as usize);
     patch_editor_clipboard(desktop, app_state);
-    let kiro_settings = app_state.settings().kiro().clone();
-    let term_settings = TermSettings::kiro(app_state.settings(), app_state.bindings());
     app_state
         .kiro_registry_mut()
         .load(sess.kiro_tabs(), sess.kiro_sessions());
-    session::restore_kiro_tabs(
-        desktop,
-        app_state.kiro_registry(),
-        root_dir,
-        &kiro_settings,
-        &term_settings,
-    );
+    session::restore_kiro_tabs(desktop, app_state.kiro_registry());
+    start_kiro_restore(app_state, root_dir);
+}
+
+/// Ask Kiro for its sessions (in the background) and, without lazy restore,
+/// start every restored Kiro tab now.
+pub fn start_kiro_restore(app_state: &mut AppState, root_dir: &Path) {
+    let registry = app_state.kiro_registry();
+    if !registry.any_session() {
+        return;
+    }
+    let mut titles = Vec::new();
+    registry.visit_open(&mut |name, _| titles.push(title_for(name)));
+    let list = KiroSessionList::start(app_state.settings().kiro().cmd(), root_dir);
+    let lazy = app_state.settings().kiro().lazy_restore();
+    let restore = app_state.kiro_restore_mut();
+    restore.set_list(list);
+    let now = Instant::now();
+    for title in titles.iter().filter(|_| !lazy) {
+        restore.request(title, now, now, 1);
+    }
 }
 
 /// Set clipboard + register handles on all editors restored from session.

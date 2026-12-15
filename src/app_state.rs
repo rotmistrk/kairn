@@ -9,6 +9,7 @@ use crate::editor_shared::EditorShared;
 use crate::eviction::PendingTab;
 use crate::help_topic_keys::help_entries;
 use crate::kiro_registry::KiroTabRegistry;
+use crate::kiro_restore_state::KiroRestoreState;
 use crate::lsp_subsystem::LspSubsystem;
 use crate::mcp::commands::McpCommandQueue;
 use crate::mcp::snapshot::McpSnapshot;
@@ -32,6 +33,8 @@ pub struct AppState {
     pub(crate) messages: Arc<Mutex<MessageRing>>,
     /// Registry of active kiro tabs for session persistence.
     pub(crate) kiro_registry: KiroTabRegistry,
+    /// Restored Kiro tabs waiting to start; resumed ones watched for a busy session.
+    pub(crate) kiro_restore: KiroRestoreState,
     /// MCP state (snapshot, command queue, tick counter).
     pub(crate) mcp: McpState,
     /// Pending async operations.
@@ -192,6 +195,12 @@ impl AppState {
     }
     pub fn kiro_registry_mut(&mut self) -> &mut KiroTabRegistry {
         &mut self.kiro_registry
+    }
+    pub fn kiro_restore(&self) -> &KiroRestoreState {
+        &self.kiro_restore
+    }
+    pub fn kiro_restore_mut(&mut self) -> &mut KiroRestoreState {
+        &mut self.kiro_restore
     }
     pub fn pending_tab(&self) -> &Option<PendingTab> {
         self.pending.pending_tab()

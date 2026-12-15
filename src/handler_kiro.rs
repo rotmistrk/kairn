@@ -12,6 +12,7 @@ use crate::kiro_launch::LaunchArgs;
 use crate::kiro_launch_plan::LaunchPlan;
 use crate::kiro_registry::title_for;
 use crate::kiro_session::new_tab_id;
+use crate::kiro_session_list::Known;
 use crate::mcp::agent_patch::ensure_agent_patched;
 use crate::term_settings::TermSettings;
 use crate::views::terminal::new_kiro_terminal_argv;
@@ -30,7 +31,7 @@ pub(crate) fn cmd_kiro(ctx: &mut CommandContext, state: &mut AppState, arg: &str
         return;
     };
     let title = title_for(&name);
-    let plan = LaunchPlan::for_name(state.kiro_registry(), &name, launch.fresh(), launch.rest());
+    let plan = plan_launch(state, &sink, &name, &launch);
     let patched_agent = match ensure_agent_patched(state.root_dir(), plan.agent()) {
         Ok(agent) => agent,
         Err(e) => return report(&sink, Message::error("kiro", e)),
@@ -77,6 +78,19 @@ fn claim_name(
         state.kiro_registry_mut().close(&title, keep);
     }
     Some(name)
+}
+
+/// What to start for `name`; a saved session Kiro no longer has is dropped.
+fn plan_launch(state: &AppState, sink: &EventSink, name: &str, launch: &LaunchArgs) -> LaunchPlan {
+    let mut plan = LaunchPlan::for_name(state.kiro_registry(), name, launch.fresh(), launch.rest());
+    if let Some(id) = plan.saved_resume() {
+        if state.kiro_restore().list().knows(id) == Known::No {
+            let text = format!("Kiro has no session {id} any more; starting a new conversation");
+            report(sink, Message::warn("kiro", text));
+            plan.drop_saved_resume();
+        }
+    }
+    plan
 }
 
 /// `M-x kiro --name X` for an open X: go to it (`--new` cannot restart it).

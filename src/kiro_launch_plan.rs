@@ -36,6 +36,18 @@ impl LaunchPlan {
         self.resume.as_deref()
     }
 
+    /// The saved session the plan resumes (not one given with `--resume-id`).
+    pub fn saved_resume(&self) -> Option<&str> {
+        self.resume.as_deref().filter(|_| !self.explicit_resume)
+    }
+
+    /// Start fresh after all (the saved session is gone).
+    pub fn drop_saved_resume(&mut self) {
+        if !self.explicit_resume {
+            self.resume = None;
+        }
+    }
+
     pub fn agent(&self) -> &str {
         &self.agent
     }

@@ -215,6 +215,13 @@ fn extract_kiro_history(interp: &Interpreter, settings: &mut AppSettings) {
             Err(_) => log::warn!("config: kiro.history must be a number, not {:?}", val.as_str()),
         }
     }
+    if let Some(val) = interp.get_var("kiro.lazy-restore") {
+        match val.as_str().as_ref() {
+            "on" | "true" | "1" => settings.kiro.lazy_restore = true,
+            "off" | "false" | "0" => settings.kiro.lazy_restore = false,
+            other => log::warn!("config: kiro.lazy-restore must be on or off, not {other:?}"),
+        }
+    }
     if let Some(val) = interp.get_var("kiro.evict") {
         match KiroEvict::parse(&val.as_str()) {
             Some(mode) => settings.kiro.evict = mode,

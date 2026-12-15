@@ -60,6 +60,8 @@ pub struct KiroLaunchSettings {
     pub(crate) history: usize,
     /// What a full tools panel does with its oldest Kiro tab.
     pub(crate) evict: KiroEvict,
+    /// Restored tabs start Kiro when first used (`kiro.lazy-restore`).
+    pub(crate) lazy_restore: bool,
 }
 
 impl KiroLaunchSettings {
@@ -87,6 +89,14 @@ impl KiroLaunchSettings {
         self.evict = evict;
     }
 
+    pub fn lazy_restore(&self) -> bool {
+        self.lazy_restore
+    }
+
+    pub fn set_lazy_restore(&mut self, lazy: bool) {
+        self.lazy_restore = lazy;
+    }
+
     /// Arguments that make restored tab number `index` (0-based) resume its conversation.
     pub fn restore_args(&self, index: usize, session_id: Option<&str>) -> Vec<String> {
         match (self.restore, session_id) {
@@ -107,6 +117,7 @@ impl Default for KiroLaunchSettings {
             restore: KiroRestore::default(),
             history: 50,
             evict: KiroEvict::default(),
+            lazy_restore: true,
         }
     }
 }

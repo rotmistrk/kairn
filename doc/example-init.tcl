@@ -92,6 +92,10 @@ set terminal.scrollback 2000
 # set kiro.restore ids
 # Closed Kiro tabs kept for reopening by name (M-x kiro --name NAME), newest first.
 # set kiro.history 50
+# Restored Kiro tabs start Kiro when you first use them (on, default); off
+# starts them all when kairn starts. Either way a session Kiro no longer has
+# starts a new conversation, and one still open in another process is retried.
+# set kiro.lazy-restore on
 # A full tools panel (tabs.max) closes its least recently used tab. For a running
 # Kiro tab: "ask" (default) asks first, like any terminal; "close" closes it at
 # once (it can be reopened by name).

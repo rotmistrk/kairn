@@ -21,6 +21,7 @@ use crate::kiro_registry::KiroTabRegistry;
 use schema::{SessionState, SESSION_VERSION};
 
 pub use editor_open::EditorOpen;
+pub use kiro_restore_argv::kiro_restore_argv;
 pub use restore::{restore_kiro_tabs, restore_session, restore_tabs};
 
 const STATE_FILE: &str = ".kairn.state";

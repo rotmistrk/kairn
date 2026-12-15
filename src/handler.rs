@@ -29,6 +29,7 @@ use crate::handler_git::{
     handle_git_commit, handle_git_commit_prompt, handle_git_stage, handle_git_unstage, handle_git_untrack,
 };
 use crate::handler_git_base::handle_git_set_base;
+use crate::handler_kiro_wake::{handle_kiro_wake, process_kiro_wakes};
 use crate::handler_log::open_git_log;
 use crate::handler_mcp::drain_mcp;
 use crate::handler_mcp_snapshot::run_periodic;
@@ -90,6 +91,7 @@ fn run_background_tasks(ctx: &mut CommandContext, state: &mut AppState) {
     sync_task_badges(ctx);
     sync_tab_titles(ctx, state);
     sync_root_badges(ctx, state);
+    process_kiro_wakes(ctx, state);
     flush_session(ctx, state);
 }
 
@@ -188,6 +190,7 @@ fn dispatch_extended_cmd(ctx: &mut CommandContext, state: &mut AppState) {
         CM_SET_SYNTAX_THEME => handle_set_syntax_theme(ctx, state),
         CM_SET_GLYPHS => handle_set_glyphs(ctx, state),
         CM_CURSOR_MOVED => handle_cursor_moved(ctx, state),
+        CM_KIRO_WAKE => handle_kiro_wake(ctx, state),
         CM_SET_CONFIRM_CONTEXT => handle_set_confirm_context(ctx, state),
         CM_CONFIRM_RESPONSE => handle_confirm_response(ctx, state),
         CM_EDITOR_REPLACE_SELECTION

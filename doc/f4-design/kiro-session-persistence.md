@@ -113,6 +113,21 @@ agent that already has hooks keeps them: array form, our entry (name
 session id, not only on exit. The registry keeps a dirty flag; a handler flushes
 it once per tick (a session id from a hook is saved at once).
 
+### Restore: placeholders, checked sessions, busy sessions
+
+- Restored Kiro tabs are placeholders (`KiroDormantView`) showing the name,
+  the session and the agent. Kiro starts in the tab (`TabPanel::replace_view`,
+  same title and position) when the tab gets focus or a key
+  (`kiro.lazy-restore on`, default); with `off` all start at once.
+- At startup kairn asks `kiro-cli chat --list-sessions -f json` once, in the
+  background (it takes over a second). A start waits for that list, at most
+  5 s. A session the list does not have starts a new conversation, with a
+  message; the session id is dropped. The same check applies when
+  `M-x kiro --name X` reopens a closed X.
+- A resumed tab whose Kiro exits within 20 s saying the session is open in
+  another process ("active in another process", "still running") goes back to
+  a placeholder with a note and is tried again after 3 s, at most 5 times.
+
 ### Restore (`kiro.restore`)
 
 - `ids` (default): a tab with a session id starts with `--resume-id <id>`; a
