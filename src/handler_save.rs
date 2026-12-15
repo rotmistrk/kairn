@@ -35,7 +35,8 @@ pub(crate) fn request_save_focused(ctx: &mut CommandContext) {
     let sink = ctx.sink().clone();
     let path = downcast_desktop(ctx.desktop_mut()).and_then(|d| {
         let slot = d.focused_panel();
-        d.panel_mut(slot)?.active_view_mut().and_then(view_file)
+        let panel = d.panel_mut(slot)?;
+        panel.active_view_mut().and_then(view_file)
     });
     match path {
         Some(path) => request_save(&sink, path),
@@ -80,7 +81,8 @@ pub(crate) fn handle_save_file(ctx: &mut CommandContext, state: &mut AppState) {
 }
 
 fn path_of(ctx: &CommandContext) -> Option<PathBuf> {
-    ctx.data().as_ref()?.downcast_ref::<PathBuf>().cloned()
+    let data = ctx.data().as_ref()?;
+    data.downcast_ref::<PathBuf>().cloned()
 }
 
 /// Write the view's document as its `:w` does; the message source names

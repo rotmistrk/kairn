@@ -23,12 +23,12 @@ pub(crate) fn apply_late_settings(state: &mut AppState) {
         .filter(|kv| !earlier.contains(kv))
         .cloned()
         .collect();
-    if fresh.clipboard_max != state.settings().clipboard_max {
-        let clip = new_clipboard(fresh.clipboard_max);
+    if fresh.clipboard_max() != state.settings().clipboard_max() {
+        let clip = new_clipboard(fresh.clipboard_max());
         state.script_mut().set_clipboard(clip.clone());
         *state.editor_mut().clipboard_mut() = clip;
     }
-    state.lsp_sub_mut().pending_mut().timeout_secs = fresh.lsp_timeout;
+    state.lsp_sub_mut().pending_mut().set_timeout_secs(fresh.lsp_timeout);
     *state.settings_mut() = fresh;
     apply_lsp_config(state.scripting.script().interpreter(), state.lsp.registry_mut());
     for (var, value) in late_keys {

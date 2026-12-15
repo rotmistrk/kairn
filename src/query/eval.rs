@@ -14,11 +14,14 @@ pub fn eval(expr: &Expr, ctx: &Ctx) -> QResult<Value> {
         Expr::Num(n) => Ok(Value::Num(*n)),
         Expr::Str(s) => Ok(Value::Str(s.clone())),
         Expr::Col(c) => Ok(ctx.cell(*c)),
-        Expr::Neg(e) => Ok(eval(e, ctx)?.num().map_or(Value::Empty, |n| Value::Num(-n))),
-        Expr::Not(e) => Ok(Value::from_bool(!eval(e, ctx)?.truthy())),
+        Expr::Neg(e) => {
+            let value = eval(e, ctx)?;
+            Ok(value.num().map_or(Value::Empty, |n| Value::Num(-n)))
+        }
+        Expr::Not(e) => Ok(Value::from_bool(!eval_truthy(e, ctx)?)),
         Expr::Bin(op, a, b) => binary(*op, a, b, ctx),
         Expr::Match { target, re, negate } => {
-            let text = eval(target, ctx)?.text();
+            let text = eval_text(target, ctx)?;
             Ok(Value::from_bool(re.is_match(&text) != *negate))
         }
         Expr::Replace { target, subst } => match eval(target, ctx)? {
@@ -35,10 +38,22 @@ pub fn eval(expr: &Expr, ctx: &Ctx) -> QResult<Value> {
     }
 }
 
+/// `expr` as a condition.
+pub fn eval_truthy(expr: &Expr, ctx: &Ctx) -> QResult<bool> {
+    let value = eval(expr, ctx)?;
+    Ok(value.truthy())
+}
+
+/// `expr` as text.
+pub fn eval_text(expr: &Expr, ctx: &Ctx) -> QResult<String> {
+    let value = eval(expr, ctx)?;
+    Ok(value.text())
+}
+
 fn binary(op: BinOp, a: &Expr, b: &Expr, ctx: &Ctx) -> QResult<Value> {
     match op {
-        BinOp::Or => Ok(Value::from_bool(eval(a, ctx)?.truthy() || eval(b, ctx)?.truthy())),
-        BinOp::And => Ok(Value::from_bool(eval(a, ctx)?.truthy() && eval(b, ctx)?.truthy())),
+        BinOp::Or => Ok(Value::from_bool(eval_truthy(a, ctx)? || eval_truthy(b, ctx)?)),
+        BinOp::And => Ok(Value::from_bool(eval_truthy(a, ctx)? && eval_truthy(b, ctx)?)),
         BinOp::Eq | BinOp::Ne | BinOp::Lt | BinOp::Le | BinOp::Gt | BinOp::Ge => {
             Ok(compare(op, &eval(a, ctx)?, &eval(b, ctx)?))
         }

@@ -138,6 +138,7 @@ impl BindingRegistry {
 
     /// The actions `class` offers.
     pub fn actions(&self, class: &str) -> Result<Vec<ActionMeta>, String> {
-        Ok(self.class(class)?.actions().actions())
+        let entry = self.class(class)?;
+        Ok(entry.actions().actions())
     }
 }

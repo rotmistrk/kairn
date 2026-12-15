@@ -41,7 +41,8 @@ fn before_cursor(editor: &Editor) -> Option<char> {
     if col == 0 {
         return (line > 0).then_some('\n');
     }
-    editor.buf().line(line)?.chars().nth(col - 1)
+    let text = editor.buf().line(line)?;
+    text.chars().nth(col - 1)
 }
 
 /// The character under the cursor ('\n' at a line end).

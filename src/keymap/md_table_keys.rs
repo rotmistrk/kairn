@@ -4,11 +4,10 @@
 
 use std::sync::LazyLock;
 
-use txv_core::keymap::{ActionMeta, Lookup};
+use txv_core::keymap::ActionMeta;
 use txv_core::prelude::KeyEvent;
 
 use super::action_source::ActionSource;
-use super::bind_target::BindTarget;
 use super::class_bindings::{ClassBindings, ClassWithKeys};
 use super::shared::SharedBindings;
 use crate::md_table::table_key::{table_default_keys, table_key_named, TableKey, TABLE_ACTIONS};
@@ -44,9 +43,9 @@ pub fn table_key(bindings: &SharedBindings, key: &KeyEvent, insert: bool) -> Opt
         MD_TABLE_NORMAL
     };
     bindings
-        .read(|reg| match reg.class(class).ok()?.table().lookup(&[*key]) {
-            Lookup::Action(BindTarget::Action { name, .. }) => table_key_named(name),
-            _ => None,
+        .read(|reg| {
+            let entry = reg.class(class).ok()?;
+            entry.action_on(key).and_then(table_key_named)
         })
         .flatten()
 }

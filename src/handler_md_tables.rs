@@ -17,7 +17,7 @@ pub(crate) fn cmd_md_tables(ctx: &mut CommandContext, _state: &mut AppState, arg
             return;
         }
         let rendered = match arg.trim() {
-            "" => !ed.delegate().md_tables.rendered(),
+            "" => !ed.delegate().md_tables().rendered(),
             "rendered" => true,
             "raw" => false,
             other => {
@@ -27,7 +27,7 @@ pub(crate) fn cmd_md_tables(ctx: &mut CommandContext, _state: &mut AppState, arg
                 return;
             }
         };
-        ed.delegate_mut().md_tables.set_rendered(rendered);
+        ed.delegate_mut().md_tables_mut().set_rendered(rendered);
         ed.ensure_cursor_visible();
         ed.mark_dirty();
         result = Some(Ok(rendered));

@@ -110,7 +110,7 @@ fn build(
 /// The editor's keymap reads the live bindings (`editor.*` classes). Last
 /// step of every constructor: replacing the editor replaces its keymap.
 fn attach_keys(view: &mut EditorView) {
-    let keys = BoundEditorKeys::new(view.delegate().bindings.clone());
+    let keys = BoundEditorKeys::new(view.delegate().bindings().clone());
     view.editor_mut().keymap_mut().set_source(Arc::new(keys));
 }
 

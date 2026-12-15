@@ -19,8 +19,8 @@ pub(crate) fn repo_for_file(path: &Path) -> Result<(Repository, PathBuf), String
     let repo = Repository::discover(dir).map_err(|e| format!("{} is not in a git repository: {e}", path.display()))?;
     let workdir = repo
         .workdir()
-        .ok_or_else(|| format!("{}: bare repository", path.display()))?
-        .to_path_buf();
+        .ok_or_else(|| format!("{}: bare repository", path.display()))?;
+    let workdir = workdir.to_path_buf();
     let rel =
         relative_to(&workdir, path).ok_or_else(|| format!("{} is outside {}", path.display(), workdir.display()))?;
     Ok((repo, rel))
@@ -33,7 +33,8 @@ fn relative_to(base: &Path, path: &Path) -> Option<PathBuf> {
         return Some(rel.to_path_buf());
     }
     let base = base.canonicalize().ok()?;
-    let parent = path.parent()?.canonicalize().ok()?;
+    let parent = path.parent()?;
+    let parent = parent.canonicalize().ok()?;
     let full = parent.join(path.file_name()?);
     full.strip_prefix(&base).ok().map(Path::to_path_buf)
 }
@@ -94,8 +95,8 @@ pub(crate) fn branch_at(path: &Path) -> Option<String> {
         // Also covers a new repository whose branch has no commit yet.
         return Some(target.strip_prefix("refs/heads/").unwrap_or(target).to_string());
     }
-    let id = head.target()?.to_string();
-    Some(id.chars().take(7).collect())
+    let id = head.target()?;
+    Some(id.to_string().chars().take(7).collect())
 }
 
 /// Repositories every workspace root covers, without duplicates.

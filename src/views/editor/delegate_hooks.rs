@@ -105,6 +105,7 @@ fn finished_word(editor: &Editor, c: char) -> Option<String> {
     };
     let before: Vec<char> = line.chars().take(end).collect();
     let start = before.iter().rposition(|ch| !is_word_char(*ch)).map_or(0, |i| i + 1);
-    let word: String = before.get(start..)?.iter().collect();
+    let word_chars = before.get(start..)?;
+    let word: String = word_chars.iter().collect();
     (!word.is_empty()).then_some(word)
 }

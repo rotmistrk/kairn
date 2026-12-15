@@ -82,7 +82,9 @@ fn center_subpanel_count(ws: &mut TiledWorkspace) -> usize {
 /// Run `f` on center subpanel `sub` (the center may be split).
 fn with_center_panel<R>(ws: &mut TiledWorkspace, sub: usize, f: impl FnOnce(&mut TabPanel) -> R) -> Option<R> {
     if let Some(sp) = ws.split_panel_mut(SlotId::Center as usize) {
-        let panel = sp.child_mut(sub)?.as_any_mut()?.downcast_mut::<TabPanel>()?;
+        let child = sp.child_mut(sub)?;
+        let any = child.as_any_mut()?;
+        let panel = any.downcast_mut::<TabPanel>()?;
         return Some(f(panel));
     }
     if sub == 0 {
@@ -145,7 +147,6 @@ pub fn open_file_paths(ws: &mut TiledWorkspace) -> Vec<PathBuf> {
 
 /// The file in the active tab of the focused center subpanel.
 pub fn active_file(ws: &mut TiledWorkspace) -> Option<PathBuf> {
-    ws.panel_mut(SlotId::Center as usize)?
-        .active_view_mut()
-        .and_then(view_file)
+    let panel = ws.panel_mut(SlotId::Center as usize)?;
+    panel.active_view_mut().and_then(view_file)
 }

@@ -74,6 +74,17 @@ impl KairnDelegate {
     pub(crate) fn settings(&self) -> &EditorSettings {
         &self.settings
     }
+    /// This tab's rendered Markdown tables.
+    pub(crate) fn md_tables(&self) -> &MdTables {
+        &self.md_tables
+    }
+    pub(crate) fn md_tables_mut(&mut self) -> &mut MdTables {
+        &mut self.md_tables
+    }
+    /// The live key bindings.
+    pub(crate) fn bindings(&self) -> &SharedBindings {
+        &self.bindings
+    }
     pub(crate) fn settings_mut(&mut self) -> &mut EditorSettings {
         &mut self.settings
     }

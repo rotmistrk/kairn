@@ -1,6 +1,7 @@
 //! One binding class: its actions and its live table.
 
-use txv_core::keymap::{KeyBindings, KeySeq};
+use txv_core::keymap::{KeyBindings, KeySeq, Lookup};
+use txv_core::prelude::KeyEvent;
 
 use super::action_source::ActionSource;
 use super::bind_target::BindTarget;
@@ -108,6 +109,14 @@ impl ClassBindings {
     /// The first key sequence bound to action `name` (for labels and help).
     pub fn key_for(&self, name: &str) -> Option<&KeySeq> {
         self.table.keys_for(|t| t.is_action(name)).into_iter().next()
+    }
+
+    /// The action the single key `key` runs, if it is bound to an action.
+    pub fn action_on(&self, key: &KeyEvent) -> Option<&str> {
+        match self.table.lookup(&[*key]) {
+            Lookup::Action(BindTarget::Action { name, .. }) => Some(name),
+            _ => None,
+        }
     }
 
     /// (keys, target, description) of every binding, for help and `keymap list`.

@@ -5,7 +5,7 @@ use std::collections::HashMap;
 use super::ast::Expr;
 use super::ctx::{Ctx, Row};
 use super::error::{QResult, QueryError};
-use super::eval::eval;
+use super::eval::{eval, eval_text, eval_truthy};
 use super::notes::Notes;
 use super::order_key::{OrderBy, OrderKey};
 use super::out_row::OutRow;
@@ -41,7 +41,7 @@ fn filter<'a>(query: &Query, rows: &'a [Row], notes: &Notes) -> QResult<Vec<&'a 
     };
     let mut kept = Vec::new();
     for row in rows {
-        if eval(test, &Ctx::of_row(row, notes))?.truthy() {
+        if eval_truthy(test, &Ctx::of_row(row, notes))? {
             kept.push(row);
         }
     }
@@ -81,7 +81,7 @@ fn grouped(query: &Query, rows: Vec<&Row>, notes: &Notes) -> QResult<Vec<OutRow>
     for row in rows {
         let mut key = Vec::new();
         for expr in &key_exprs {
-            key.push(eval(expr, &Ctx::of_row(row, notes))?.text());
+            key.push(eval_text(expr, &Ctx::of_row(row, notes))?);
         }
         let slot = *index.entry(key).or_insert_with(|| {
             groups.push(Vec::new());

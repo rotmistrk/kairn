@@ -46,8 +46,9 @@ pub fn search_project(
 }
 
 fn start(send: &dyn Fn(McpAction) -> Result<Value, String>, args: &Map<String, Value>) -> Result<u64, String> {
+    let pattern = require_str(args, "pattern")?;
     let reply = send(McpAction::SearchProject {
-        pattern: require_str(args, "pattern")?.to_string(),
+        pattern: pattern.to_string(),
         all_roots: opt_bool(args, "all_roots", false),
     })?;
     reply["task_id"]

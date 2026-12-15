@@ -34,6 +34,7 @@ pub fn vertical_move(
         return Some((idx, layout.col_at(idx, row - 1, x), x));
     }
     let prev = row_above(idx)?;
-    let last = lines.get(prev)?.height() - 1;
+    let prev_line = lines.get(prev)?;
+    let last = prev_line.height() - 1;
     Some((prev, layout.col_at(prev, last, x), x))
 }

@@ -58,7 +58,8 @@ fn opened(reg: &BindingRegistry, layout: &StatusLayout, class: &str, typed: &[Ke
 fn listed_prefix_id(reg: &BindingRegistry, layout: &StatusLayout, class: &str, typed: &[KeyEvent]) -> Option<String> {
     let seq = KeySeq::from_keys(typed);
     let entry = reg.class(class).ok()?;
-    let id = entry.prefixes().iter().find(|p| *p.seq() == seq)?.id()?;
+    let prefix = entry.prefixes().iter().find(|p| *p.seq() == seq)?;
+    let id = prefix.id()?;
     layout.entries().iter().any(|e| e.name() == id).then(|| id.to_string())
 }
 

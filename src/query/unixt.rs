@@ -49,7 +49,8 @@ fn compact_datetime(text: &str) -> Option<i64> {
 }
 
 fn main(text: &str) -> Option<i64> {
-    let caps = main_shape()?.captures(text)?;
+    let shape = main_shape()?;
+    let caps = shape.captures(text)?;
     let num = |i: usize| caps.get(i).and_then(|m| m.as_str().parse::<u32>().ok());
     let (y, m, d) = match caps.get(1) {
         Some(_) => (num(1)?, num(2)?, num(3)?),

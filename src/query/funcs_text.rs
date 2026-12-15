@@ -3,7 +3,7 @@
 use super::ast::Expr;
 use super::ctx::Ctx;
 use super::error::{QResult, QueryError};
-use super::eval::eval;
+use super::eval::{eval, eval_text};
 use super::subst::Subst;
 use super::value::Value;
 
@@ -40,9 +40,12 @@ pub fn sub(args: &[Expr], ctx: &Ctx) -> QResult<Value> {
     let Expr::Regex(re) = &args[1] else {
         return Err(QueryError::new(0, "sub() needs a /regex/ as its second argument"));
     };
-    let repl = eval(&args[2], ctx)?.text();
+    let repl = eval_text(&args[2], ctx)?;
     let global = match args.get(3) {
-        Some(flag) => eval(flag, ctx)?.text().contains('g'),
+        Some(flag) => {
+            let flags = eval_text(flag, ctx)?;
+            flags.contains('g')
+        }
         None => false,
     };
     let subst = Subst::from_parts(re.regex().clone(), &repl, global, 0)?;

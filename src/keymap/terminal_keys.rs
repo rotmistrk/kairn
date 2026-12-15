@@ -4,11 +4,10 @@
 //! live `terminal` bindings decide (txv `ScrollKeys`), and keys they do not
 //! bind go to the program.
 
-use txv_core::keymap::{ActionMeta, Lookup};
+use txv_core::keymap::ActionMeta;
 use txv_core::prelude::KeyEvent;
 use txv_widgets::{ScrollAction, ScrollKeys};
 
-use super::bind_target::BindTarget;
 use super::shared::SharedBindings;
 
 /// The class name.
@@ -65,9 +64,9 @@ impl ScrollKeys for BoundScrollKeys {
     fn action(&self, key: &KeyEvent) -> Option<ScrollAction> {
         let name = self
             .bindings
-            .read(|reg| match reg.class(TERMINAL).ok()?.table().lookup(&[*key]) {
-                Lookup::Action(BindTarget::Action { name, .. }) => Some(name.clone()),
-                _ => None,
+            .read(|reg| {
+                let entry = reg.class(TERMINAL).ok()?;
+                entry.action_on(key).map(str::to_string)
             })
             .flatten()?;
         ACTIONS.iter().find(|(n, _, _)| *n == name).map(|(_, _, a)| *a)

@@ -13,7 +13,8 @@ use super::table::MdTable;
 /// cell. None on the delimiter row or past the row's last cell.
 pub fn split_cell(table: &MdTable, pos: CellPos) -> Option<(MdTable, CellPos)> {
     let (line, k) = (pos.line(), pos.cell());
-    let (left, right) = split_text(table.cells(line)?.get(k)?, pos.offset());
+    let cells = table.cells(line)?;
+    let (left, right) = split_text(cells.get(k)?, pos.offset());
     let mut header = table.header().to_vec();
     let mut rows = table.rows().to_vec();
     each_row(&mut header, &mut rows, |l, cells| {
