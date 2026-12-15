@@ -75,7 +75,7 @@ impl Default for AppSettings {
             lsp_timeout: 10,
             key_settings: Vec::new(),
             terminal_idle_timeout: 3,
-            terminal_auto_close: true,
+            terminal_auto_close: false,
             close_tab_on_delete: true,
             layout_wide_threshold: 300,
             layout_tall_threshold: 200,
@@ -175,6 +175,9 @@ impl AppSettings {
     }
     pub fn terminal_auto_close(&self) -> bool {
         self.terminal_auto_close
+    }
+    pub fn set_terminal_auto_close(&mut self, on: bool) {
+        self.terminal_auto_close = on;
     }
     pub fn close_tab_on_delete(&self) -> bool {
         self.close_tab_on_delete

@@ -11,8 +11,10 @@ use txv_core::program::CommandContext;
 use txv_widgets::tab_panel::TabPanel;
 
 use crate::commands::CM_OPEN_FILES_CHANGED;
-use crate::desktop::{close_tab_by_title, SlotId};
+use crate::desktop::SlotId;
 use crate::handler::{downcast_desktop, AppState};
+use crate::handler_badges_pty::pty_exited;
+use crate::handler_close::{closed_tab_at, on_tab_removed};
 use crate::open_files::{has_unsaved_changes, view_file};
 use crate::views::diff_view::DiffView;
 use crate::views::editor::EditorView;
@@ -47,23 +49,15 @@ pub fn auto_close_exited_terminals(ctx: &mut CommandContext, state: &mut AppStat
     let Some(desktop) = downcast_desktop(ctx.desktop_mut()) else {
         return;
     };
-    for slot in [SlotId::Tools] {
-        let Some(panel) = desktop.panel(slot as usize) else {
-            continue;
-        };
-        let titles: Vec<String> = (0..panel.tab_count())
-            .filter_map(|i| {
-                let panel_ref = desktop.panel(slot as usize)?;
-                let t = panel_ref.tab_title(i)?;
-                if t.contains("[exited]") {
-                    Some(t.to_string())
-                } else {
-                    None
-                }
-            })
-            .collect();
-        for title in titles {
-            close_tab_by_title(desktop, slot, &title);
+    let Some(panel) = desktop.panel_mut(SlotId::Tools as usize) else {
+        return;
+    };
+    // From the end, so removing a tab does not shift the ones still to check.
+    for i in (0..panel.tab_count()).rev() {
+        if pty_exited(panel, i) {
+            let closed = closed_tab_at(panel, i);
+            panel.remove_tab(i);
+            on_tab_removed(state, &closed);
         }
     }
 }

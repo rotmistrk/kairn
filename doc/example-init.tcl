@@ -72,8 +72,9 @@ set terminal.scrollback 2000
 # set terminal.cursor-area 3
 # Seconds before terminal is considered idle (default: 3)
 # set terminal.idle-timeout 3
-# Auto-close shell tabs when the shell process exits (default: true)
-# set terminal.auto-close-on-exit true
+# Close a terminal tab when its program exits (default: false). Off, the tab
+# stays and its badge shows ● (Kiro tabs: ● exited).
+# set terminal.auto-close-on-exit false
 # Full-screen programs (vim, less, htop) get their own screen; the shell's
 # screen comes back when they exit and their lines stay out of the scroll
 # history. Each kind of terminal tab has its own switch (default: on):

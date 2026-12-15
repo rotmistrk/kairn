@@ -62,6 +62,15 @@ fn update_pty_output_timestamp(panel: &mut TabPanel, state: &mut AppState, i: us
     }
 }
 
+/// True once the program of terminal tab `i` has terminated.
+pub(crate) fn pty_exited(panel: &mut TabPanel, i: usize) -> bool {
+    panel
+        .view_at_mut(i)
+        .and_then(|v| v.as_any_mut())
+        .and_then(|a| a.downcast_mut::<PtyTerminal>())
+        .is_some_and(|pty| pty.is_exited())
+}
+
 /// Kiro tabs write their state out (`kiro.tab-status word`, the default).
 fn status_words(state: &AppState, title: &str) -> bool {
     title.starts_with(TITLE_PREFIX) && state.settings().kiro().tab_status_words()
@@ -90,10 +99,15 @@ fn apply_pty_badge(panel: &mut TabPanel, state: &AppState, i: usize, now: Instan
         return;
     }
     let title = panel.tab_title(i).unwrap_or_default().to_string();
-    if title.contains("[exited]") {
+    if pty_exited(panel, i) {
+        let text = if status_words(state, &title) {
+            " ● exited"
+        } else {
+            " ●"
+        };
         panel
             .bar_mut()
-            .set_badge_styled(i, Some(" ●".to_string()), Some(palette.badge().exited()));
+            .set_badge_styled(i, Some(text.to_string()), Some(palette.badge().exited()));
     } else if let Some((text, style)) = signal_badge(panel, i, spinner, status_words(state, &title)) {
         panel.bar_mut().set_badge_styled(i, Some(text), Some(style));
     } else {
