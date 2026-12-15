@@ -4,6 +4,7 @@ use serde_json::{json, Value};
 use txv_widgets::tiled_workspace::TiledWorkspace;
 
 use crate::handler::AppState;
+use crate::kiro_context::prompt_context;
 use crate::kiro_session_list::Known;
 use crate::session_persist::save_now;
 
@@ -22,7 +23,13 @@ pub(crate) fn mcp_agent_event(
         save_now(desktop, state);
     }
     log::debug!("agent event {event}: tab {tab} known={known} changed={changed}");
-    Ok(json!({"ok": true, "known": known, "changed": changed}))
+    let mut reply = json!({"ok": true, "known": known, "changed": changed});
+    if known && event == "UserPromptSubmit" && state.settings().kiro().context() {
+        if let Some(text) = prompt_context(desktop, state) {
+            reply["context"] = json!(text);
+        }
+    }
+    Ok(reply)
 }
 
 /// A session Kiro's list does not have yet (a new conversation): read the list

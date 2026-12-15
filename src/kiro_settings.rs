@@ -64,6 +64,8 @@ pub struct KiroLaunchSettings {
     pub(crate) lazy_restore: bool,
     /// Kiro tabs show their state as a word after the badge (`kiro.tab-status word`).
     pub(crate) tab_status_words: bool,
+    /// Tell Kiro, with each prompt, which file and line the user is at (`kiro.context`).
+    pub(crate) context: bool,
 }
 
 impl KiroLaunchSettings {
@@ -107,6 +109,14 @@ impl KiroLaunchSettings {
         self.tab_status_words = words;
     }
 
+    pub fn context(&self) -> bool {
+        self.context
+    }
+
+    pub fn set_context(&mut self, on: bool) {
+        self.context = on;
+    }
+
     /// Arguments that make restored tab number `index` (0-based) resume its conversation.
     pub fn restore_args(&self, index: usize, session_id: Option<&str>) -> Vec<String> {
         match (self.restore, session_id) {
@@ -129,6 +139,7 @@ impl Default for KiroLaunchSettings {
             evict: KiroEvict::default(),
             lazy_restore: true,
             tab_status_words: true,
+            context: false,
         }
     }
 }

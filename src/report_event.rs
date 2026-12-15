@@ -1,6 +1,7 @@
 //! `kairn --report-event`: run by an agent's hook, tells the running kairn what
-//! happened. It must never disturb the agent: it always exits 0 and prints
-//! nothing (a non-zero exit blocks the prompt; stdout goes to the model).
+//! happened. It must never disturb the agent: it always exits 0 (a non-zero exit
+//! blocks the prompt) and prints only the context kairn sends back with
+//! `kiro.context on` (stdout goes to the model).
 
 use std::env;
 use std::io::{stdin, BufRead, BufReader, Read, Write};
@@ -49,6 +50,13 @@ pub fn send(socket: &Path, line: &str) -> std::io::Result<String> {
     Ok(answer)
 }
 
+/// The context text in kairn's answer, if any.
+pub fn context_of(answer: &str) -> Option<String> {
+    let reply: Value = serde_json::from_str(answer).ok()?;
+    let text = reply["result"]["context"].as_str()?;
+    Some(text.to_string()).filter(|t| !t.trim().is_empty())
+}
+
 /// Entry point of `--report-event`. Returns the exit code: always 0.
 pub fn run() -> i32 {
     let tab = env::var("KAIRN_TAB").unwrap_or_default();
@@ -65,8 +73,14 @@ pub fn run() -> i32 {
         log("report-event", "no session id in the hook input");
         return 0;
     };
-    if let Err(e) = send(Path::new(&socket), &line) {
-        log("report-event", &format!("sending to {socket}: {e}"));
+    match send(Path::new(&socket), &line) {
+        // Kiro adds what a hook prints to the prompt: the context, if kairn sent one.
+        Ok(answer) => {
+            if let Some(text) = context_of(&answer) {
+                println!("{text}");
+            }
+        }
+        Err(e) => log("report-event", &format!("sending to {socket}: {e}")),
     }
     0
 }

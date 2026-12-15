@@ -99,6 +99,9 @@ set terminal.scrollback 2000
 # Kiro tabs write their state after the badge: "word" (default) shows
 # Kiro:review ◐ working; "glyph" shows only the badge, as other terminal tabs.
 # set kiro.tab-status word
+# With each prompt, tell Kiro which file and line you are at (the active
+# editor, its cursor and selection, the git branch). Off by default.
+# set kiro.context off
 # A full tools panel (tabs.max) closes its least recently used tab. For a running
 # Kiro tab: "ask" (default) asks first, like any terminal; "close" closes it at
 # once (it can be reopened by name).

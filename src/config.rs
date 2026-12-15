@@ -222,6 +222,13 @@ fn extract_kiro_history(interp: &Interpreter, settings: &mut AppSettings) {
             other => log::warn!("config: kiro.lazy-restore must be on or off, not {other:?}"),
         }
     }
+    if let Some(val) = interp.get_var("kiro.context") {
+        match val.as_str().as_ref() {
+            "on" | "true" | "1" => settings.kiro.context = true,
+            "off" | "false" | "0" => settings.kiro.context = false,
+            other => log::warn!("config: kiro.context must be on or off, not {other:?}"),
+        }
+    }
     if let Some(val) = interp.get_var("kiro.tab-status") {
         match val.as_str().as_ref() {
             "word" => settings.kiro.tab_status_words = true,

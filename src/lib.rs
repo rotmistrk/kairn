@@ -153,6 +153,7 @@ pub mod hook_watch;
 pub mod init;
 pub(crate) mod interval;
 pub mod keymap;
+mod kiro_context;
 mod kiro_launch;
 mod kiro_launch_plan;
 mod kiro_name;

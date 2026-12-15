@@ -78,6 +78,14 @@ A full tools panel (`tabs.max`, default 10) closes its least recently used tab;
 a running terminal asks first. `kiro.evict close` closes a running Kiro tab
 without asking, since it can be reopened by name (`ask` is the default).
 
+### Context with each prompt (`kiro.context`, off by default)
+
+On `UserPromptSubmit` kairn answers the hook with one line about the active
+editor of the center panel: `[kairn] The user has src/main.rs open (line 12,
+col 4; lines 10-14 selected); git branch main.` (relative to the root, at most
+600 characters). `kairn --report-event` prints it; Kiro adds a hook's output
+to the prompt. Off, or no editor active, or another event: it prints nothing.
+
 ### Status in the title
 
 The tab title stays `Kiro:NAME` (the registry looks tabs up by it). The state
