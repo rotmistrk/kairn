@@ -12,11 +12,26 @@ notifications.
 - Never seen: BEL, `OSC 0/2` title, `OSC 133`, `OSC 7`, `OSC 1337`.
 - Kiro asks `OSC 11;?` (background colour) and enables focus reporting (`CSI ?1004h`).
 
+## Waiting for approval (verified, kiro-cli 3.10.3)
+
+When Kiro shows its tool-approval prompt it sends `state=blocked:kind=permission`;
+when answered, `working` again, then `done`. Before blocking it sends
+`state=working:msg=<base64>` with what it is about to do ("Running Create the
+made-by-kiro file"). No hook is needed for this. A blocked agent shows the
+`NeedsInput` badge; when the tab is not focused, one notification per wait goes
+to the message ring: `<tab>: waiting for approval: <activity>` (`waiting for
+you` for other kinds). The activity is kept until the turn ends (`done`/`idle`).
+
+Kiro's `PermissionRequest` hook also fires (with the exact command) and could
+answer allow/deny; kairn does not use it.
+
 ## Sequences parsed
 
 | Sequence | Signal |
 |---|---|
 | `OSC 7501;state=idle\|working\|done[:app=NAME]` | `AgentState(Idle\|Working\|Done)` |
+| `OSC 7501;state=blocked[:kind=permission]` | `AgentState(Blocked(Permission\|Other))` |
+| `msg=BASE64` in an `OSC 7501` | `AgentActivity(text)`, sent before the state |
 | `OSC 9;4;ST[;PR]` (ST 0 clear, 1 percent, 2 error, 3 indeterminate, 4 paused) | `Progress(..)` |
 | `OSC 9;TEXT` (TEXT not starting with `4;`) | `Notify{title: None, body}` |
 | `OSC 777;notify;TITLE;BODY` | `Notify{title, body}` |
@@ -42,7 +57,7 @@ counter and a queue of notifications not yet shown.
 Badge precedence (highest first), `SignalBadge`:
 
 1. `Error` (progress error, or the last command failed)
-2. `NeedsInput` (progress paused)
+2. `NeedsInput` (progress paused, or the agent is blocked)
 3. `Working` (agent working, progress indeterminate, or percent)
 4. `Unread` (unseen done, or unread notifications)
 5. `Idle` (an explicit idle/done was seen and nothing is pending)

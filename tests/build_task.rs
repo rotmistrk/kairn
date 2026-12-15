@@ -183,6 +183,12 @@ fn next_error_starts_at_the_first_error_and_mcp_lists_them() {
     let (_dir, _root, mut h) = project(FAILING_BUILD);
     mx(&mut h, "build");
     wait_until(&mut h, "build finished", |h| h.contains("Exit 101"));
+    // The exit status shows from the task's progress; the parsed lines reach
+    // the results view on its next tick. Wait for what is checked.
+    wait_until(&mut h, "both locations listed", |h| {
+        let errors = exec_mcp(h, McpAction::GetBuildErrors);
+        errors["errors"].as_array().is_some_and(|a| a.len() >= 2)
+    });
     let errors = exec_mcp(&mut h, McpAction::GetBuildErrors);
     let lines: Vec<u64> = errors["errors"]
         .as_array()

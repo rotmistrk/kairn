@@ -146,3 +146,33 @@ fn finished_work_in_a_tab_nobody_looks_at_is_unread() {
     wait_for(&mut h, "◆");
     assert!(tab_line(&h).contains('◆'), "tab: {:?}", tab_line(&h));
 }
+
+#[test]
+fn an_agent_waiting_for_approval_marks_the_tab_and_says_what_waits() {
+    // Kiro's own sequences: what it is about to do, then blocked on approval.
+    let (dir, mut h) = harness();
+    let script = "read go; sleep 1; \
+        printf '\\033]7501;state=working:msg=UnVubmluZyBDcmVhdGUgdGhlIG1hZGUtYnkta2lybyBmaWxl:app=kiro-cli\\007'; \
+        printf '\\033]7501;state=blocked:kind=permission:app=kiro-cli\\007'; printf 'READY'; exec cat";
+    let term = TermSettings::shell(&AppSettings::default(), &kairn::keymap::default_bindings());
+    open_terminal_with(&mut h, dir.path(), script, &term, "");
+    settle(&mut h);
+    press(&mut h, KeyCode::Enter);
+    // Look elsewhere while the agent works.
+    h.inject_key(KeyCode::F(5), KeyMod::default());
+    h.run_cycles(2);
+    h.inject_key(KeyCode::F(3), KeyMod::default());
+    h.run_cycles(2);
+    wait_for(&mut h, "⏸");
+    let ring = messages(&h);
+    assert!(
+        ring.iter()
+            .any(|t| t.contains("Build: waiting for approval: Running Create the made-by-kiro file")),
+        "ring: {ring:#?}"
+    );
+    assert_eq!(
+        ring.iter().filter(|t| t.contains("waiting for approval")).count(),
+        1,
+        "once per wait"
+    );
+}

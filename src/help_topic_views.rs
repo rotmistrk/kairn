@@ -112,7 +112,8 @@ Tab badges show what the program says it is doing:
   ◐◑◒◓  working (with a percent when the program reports one: 42%)
   ○     idle
   ✗     error, or the last shell command failed
-  ⏸     waiting for you
+  ⏸     waiting for you (kiro: an approval prompt; the message ring
+        says which action, when you look at another tab)
   ◆3    finished or notified while you looked elsewhere (3 unread)
   ●     exited
 Programs report this with terminal escape sequences (OSC 7501 from kiro,
