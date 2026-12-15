@@ -1,0 +1,87 @@
+// Marker for mcp-lint: #[cfg(test)]
+//! A Kiro tab's title shows its state as a word: `Kiro:review ◐ working`.
+
+mod fixtures;
+mod helpers;
+
+use std::path::Path;
+use std::time::{Duration, Instant};
+
+use fixtures::tabs::desktop;
+use helpers::{temp_project, TestHarness};
+use kairn::slots::{insert_tab, SlotId};
+use txv_core::event::{KeyCode, KeyMod};
+use txv_widgets::PtyTerminal;
+
+fn harness() -> (tempfile::TempDir, TestHarness) {
+    let dir = temp_project(&[("README.md", "")]);
+    let mut h = TestHarness::with_size(dir.path(), 140, 40);
+    h.run_cycles(2);
+    (dir, h)
+}
+
+/// A tab titled `title` whose program reports Kiro state `kiro_state` and stays.
+fn tab_reporting(h: &mut TestHarness, dir: &Path, title: &str, kiro_state: &str) {
+    let script = format!("printf '\\033]7501;state={kiro_state}:app=kiro-cli\\007'; exec cat");
+    let term = PtyTerminal::spawn_command("sh", &["-c", &script], dir, 80, 24).unwrap_or_else(|e| panic!("spawn: {e}"));
+    insert_tab(desktop(h), SlotId::Tools, title, Box::new(term));
+    h.inject_key(KeyCode::F(4), KeyMod::default());
+    h.run_cycles(2);
+}
+
+fn wait_for_line(h: &mut TestHarness, title: &str, text: &str) -> String {
+    wait_until_line(h, title, |line| line.contains(text))
+}
+
+/// The screen line with `title`, once `done` holds for it (or after 10 s).
+fn wait_until_line(h: &mut TestHarness, title: &str, done: impl Fn(&str) -> bool) -> String {
+    let start = Instant::now();
+    loop {
+        h.run_cycles(1);
+        let line = h
+            .screen_text()
+            .lines()
+            .find(|l| l.contains(title))
+            .unwrap_or_default()
+            .to_string();
+        if done(&line) || start.elapsed() > Duration::from_secs(10) {
+            return line;
+        }
+        std::thread::sleep(Duration::from_millis(20));
+    }
+}
+
+#[test]
+fn a_working_kiro_tab_says_working() {
+    let (dir, mut h) = harness();
+    tab_reporting(&mut h, dir.path(), "Kiro:review", "working");
+    let line = wait_for_line(&mut h, "Kiro:review", "working");
+    assert!(line.contains("working"), "tab line: {line:?}");
+}
+
+#[test]
+fn a_waiting_kiro_tab_says_waiting() {
+    let (dir, mut h) = harness();
+    tab_reporting(&mut h, dir.path(), "Kiro:review", "blocked:kind=permission");
+    let line = wait_for_line(&mut h, "Kiro:review", "waiting");
+    assert!(line.contains('⏸') && line.contains("waiting"), "tab line: {line:?}");
+}
+
+#[test]
+fn glyph_mode_and_other_tabs_show_no_word() {
+    let (dir, mut h) = harness();
+    h.state.settings_mut().kiro_mut().set_tab_status_words(false);
+    tab_reporting(&mut h, dir.path(), "Kiro:quiet", "working");
+    tab_reporting(&mut h, dir.path(), "Build", "working");
+    let spinning = |line: &str| "◐◑◒◓".chars().any(|c| line.contains(c));
+    let kiro = wait_until_line(&mut h, "Kiro:quiet", spinning);
+    let build = wait_until_line(&mut h, "Build", spinning);
+    assert!(
+        spinning(&kiro) && spinning(&build),
+        "both work: kiro {kiro:?} build {build:?}"
+    );
+    assert!(
+        !kiro.contains("working") && !build.contains("working"),
+        "kiro: {kiro:?} build: {build:?}"
+    );
+}

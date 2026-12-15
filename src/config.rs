@@ -222,6 +222,13 @@ fn extract_kiro_history(interp: &Interpreter, settings: &mut AppSettings) {
             other => log::warn!("config: kiro.lazy-restore must be on or off, not {other:?}"),
         }
     }
+    if let Some(val) = interp.get_var("kiro.tab-status") {
+        match val.as_str().as_ref() {
+            "word" => settings.kiro.tab_status_words = true,
+            "glyph" => settings.kiro.tab_status_words = false,
+            other => log::warn!("config: kiro.tab-status must be word or glyph, not {other:?}"),
+        }
+    }
     if let Some(val) = interp.get_var("kiro.evict") {
         match KiroEvict::parse(&val.as_str()) {
             Some(mode) => settings.kiro.evict = mode,

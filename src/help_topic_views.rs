@@ -116,6 +116,8 @@ Tab badges show what the program says it is doing:
         says which action, when you look at another tab)
   ◆3    finished or notified while you looked elsewhere (3 unread)
   ●     exited
+Kiro tabs add the state as a word (working, waiting, done, idle, error);
+set kiro.tab-status glyph for the badge alone.
 Programs report this with terminal escape sequences (OSC 7501 from kiro,
 OSC 9;4 progress, OSC 133 shell prompts). Notifications (OSC 9, 777, 1337)
 go to the message ring. A program that sends none gets the spinner for

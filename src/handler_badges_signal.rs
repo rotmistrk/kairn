@@ -17,11 +17,27 @@ fn pty_at(panel: &mut TabPanel, i: usize) -> Option<&mut PtyTerminal> {
 }
 
 /// Badge text and style for tab `i` when its program sent signals; `None`
-/// leaves the decision to the tty-activity fallback.
-pub(crate) fn signal_badge(panel: &mut TabPanel, i: usize, spinner: char) -> Option<(String, Style)> {
+/// leaves the decision to the tty-activity fallback. With `words` the state
+/// is also written out (`◐ working`): the third part of a Kiro tab's title.
+pub(crate) fn signal_badge(panel: &mut TabPanel, i: usize, spinner: char, words: bool) -> Option<(String, Style)> {
     let pty = pty_at(panel, i)?;
     let badge = pty.signal_badge()?;
-    Some(badge_look(badge, spinner, pty.unread_signals()))
+    let (text, style) = badge_look(badge, spinner, pty.unread_signals());
+    if !words {
+        return Some((text, style));
+    }
+    Some((format!("{text} {}", state_word(badge)), style))
+}
+
+/// The state in one word, for Kiro tabs.
+pub(crate) fn state_word(badge: SignalBadge) -> &'static str {
+    match badge {
+        SignalBadge::Error => "error",
+        SignalBadge::NeedsInput => "waiting",
+        SignalBadge::Working(_) => "working",
+        SignalBadge::Unread => "done",
+        SignalBadge::Idle => "idle",
+    }
 }
 
 fn badge_look(badge: SignalBadge, spinner: char, unread: usize) -> (String, Style) {

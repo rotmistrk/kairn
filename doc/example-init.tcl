@@ -96,6 +96,9 @@ set terminal.scrollback 2000
 # starts them all when kairn starts. Either way a session Kiro no longer has
 # starts a new conversation, and one still open in another process is retried.
 # set kiro.lazy-restore on
+# Kiro tabs write their state after the badge: "word" (default) shows
+# Kiro:review ◐ working; "glyph" shows only the badge, as other terminal tabs.
+# set kiro.tab-status word
 # A full tools panel (tabs.max) closes its least recently used tab. For a running
 # Kiro tab: "ask" (default) asks first, like any terminal; "close" closes it at
 # once (it can be reopened by name).

@@ -11,6 +11,7 @@ use crate::desktop::SlotId;
 use crate::glyphs::glyphs;
 use crate::handler::{downcast_desktop, AppState};
 use crate::handler_badges_signal::{forward_notifications, signal_badge};
+use crate::kiro_registry::TITLE_PREFIX;
 use crate::spinner::spinner_frame;
 
 /// Sync PTY activity badges on terminal tabs in the tools panel.
@@ -61,6 +62,11 @@ fn update_pty_output_timestamp(panel: &mut TabPanel, state: &mut AppState, i: us
     }
 }
 
+/// Kiro tabs write their state out (`kiro.tab-status word`, the default).
+fn status_words(state: &AppState, title: &str) -> bool {
+    title.starts_with(TITLE_PREFIX) && state.settings().kiro().tab_status_words()
+}
+
 /// The scroll badge of tab `i`, if its terminal is in scroll mode.
 fn scroll_badge(panel: &mut TabPanel, i: usize) -> Option<&'static str> {
     let pty = panel
@@ -88,7 +94,7 @@ fn apply_pty_badge(panel: &mut TabPanel, state: &AppState, i: usize, now: Instan
         panel
             .bar_mut()
             .set_badge_styled(i, Some(" ●".to_string()), Some(palette.badge().exited()));
-    } else if let Some((text, style)) = signal_badge(panel, i, spinner) {
+    } else if let Some((text, style)) = signal_badge(panel, i, spinner, status_words(state, &title)) {
         panel.bar_mut().set_badge_styled(i, Some(text), Some(style));
     } else {
         let is_busy = state

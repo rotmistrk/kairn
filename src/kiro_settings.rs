@@ -62,6 +62,8 @@ pub struct KiroLaunchSettings {
     pub(crate) evict: KiroEvict,
     /// Restored tabs start Kiro when first used (`kiro.lazy-restore`).
     pub(crate) lazy_restore: bool,
+    /// Kiro tabs show their state as a word after the badge (`kiro.tab-status word`).
+    pub(crate) tab_status_words: bool,
 }
 
 impl KiroLaunchSettings {
@@ -97,6 +99,14 @@ impl KiroLaunchSettings {
         self.lazy_restore = lazy;
     }
 
+    pub fn tab_status_words(&self) -> bool {
+        self.tab_status_words
+    }
+
+    pub fn set_tab_status_words(&mut self, words: bool) {
+        self.tab_status_words = words;
+    }
+
     /// Arguments that make restored tab number `index` (0-based) resume its conversation.
     pub fn restore_args(&self, index: usize, session_id: Option<&str>) -> Vec<String> {
         match (self.restore, session_id) {
@@ -118,6 +128,7 @@ impl Default for KiroLaunchSettings {
             history: 50,
             evict: KiroEvict::default(),
             lazy_restore: true,
+            tab_status_words: true,
         }
     }
 }

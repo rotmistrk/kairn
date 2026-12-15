@@ -78,6 +78,13 @@ A full tools panel (`tabs.max`, default 10) closes its least recently used tab;
 a running terminal asks first. `kiro.evict close` closes a running Kiro tab
 without asking, since it can be reopened by name (`ask` is the default).
 
+### Status in the title
+
+The tab title stays `Kiro:NAME` (the registry looks tabs up by it). The state
+follows in the badge as a word: `Kiro:review ◐ working`, `⏸ waiting`, `◆ done`,
+`○ idle`, `✗ error` (`kiro.tab-status word`, default; `glyph` for the badge
+alone). Other terminal tabs keep the glyph only.
+
 ### Completion
 
 `kiro --name=` completes closed names only (the tab dropdown has the open
