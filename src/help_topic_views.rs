@@ -108,6 +108,18 @@ Full-screen programs (vim, less) get their own screen: terminal.alt-screen,
 kiro.alt-screen, run.alt-screen (on by default).
 M-x peek shows the terminal under kairn (keys.peek; no default key).
 
+Tab badges show what the program says it is doing:
+  ◐◑◒◓  working (with a percent when the program reports one: 42%)
+  ○     idle
+  ✗     error, or the last shell command failed
+  ⏸     waiting for you
+  ◆3    finished or notified while you looked elsewhere (3 unread)
+  ●     exited
+Programs report this with terminal escape sequences (OSC 7501 from kiro,
+OSC 9;4 progress, OSC 133 shell prompts). Notifications (OSC 9, 777, 1337)
+go to the message ring. A program that sends none gets the spinner for
+recent output instead.
+
 ";
     class_page(entries, "terminal", "Terminal Tab — Scroll Mode", notes)
 }

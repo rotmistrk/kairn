@@ -10,6 +10,7 @@ use crate::app_palette::app_palette;
 use crate::desktop::SlotId;
 use crate::glyphs::glyphs;
 use crate::handler::{downcast_desktop, AppState};
+use crate::handler_badges_signal::{forward_notifications, signal_badge};
 use crate::spinner::spinner_frame;
 
 /// Sync PTY activity badges on terminal tabs in the tools panel.
@@ -19,6 +20,7 @@ pub fn sync_pty_badges(ctx: &mut CommandContext, state: &mut AppState) {
     let now = Instant::now();
     let idle_dur = Duration::from_secs(idle_secs);
     let spinner = spinner_frame();
+    let sink = ctx.sink().clone();
 
     let Some(desktop) = downcast_desktop(ctx.desktop_mut()) else {
         return;
@@ -31,6 +33,7 @@ pub fn sync_pty_badges(ctx: &mut CommandContext, state: &mut AppState) {
             continue;
         }
         update_pty_output_timestamp(panel, state, i, now);
+        forward_notifications(panel, i, &sink);
         apply_pty_badge(panel, state, i, now, idle_dur, spinner);
     }
 }
@@ -85,6 +88,8 @@ fn apply_pty_badge(panel: &mut TabPanel, state: &AppState, i: usize, now: Instan
         panel
             .bar_mut()
             .set_badge_styled(i, Some(" ●".to_string()), Some(palette.badge().exited()));
+    } else if let Some((text, style)) = signal_badge(panel, i, spinner) {
+        panel.bar_mut().set_badge_styled(i, Some(text), Some(style));
     } else {
         let is_busy = state
             .ui()

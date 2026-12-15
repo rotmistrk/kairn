@@ -15,6 +15,12 @@ pub struct Glyphs {
     pub(crate) scroll: &'static str,
     /// The same, when new output arrived meanwhile.
     pub(crate) scroll_new: &'static str,
+    /// Tab badge: the program reported an error or a failed command.
+    pub(crate) signal_error: &'static str,
+    /// Tab badge: the program waits for the user.
+    pub(crate) signal_input: &'static str,
+    /// Tab badge: finished or notified while not looking.
+    pub(crate) signal_unread: &'static str,
 }
 
 /// Nerd Font / Powerline glyphs (default).
@@ -29,6 +35,9 @@ pub const NERD: Glyphs = Glyphs {
     branch: "\u{E0A0}",
     scroll: "⇅",
     scroll_new: "⇅•",
+    signal_error: "✗",
+    signal_input: "⏸",
+    signal_unread: "◆",
 };
 
 /// ASCII-safe fallback.
@@ -43,6 +52,9 @@ pub const ASCII: Glyphs = Glyphs {
     branch: "git:",
     scroll: "^v",
     scroll_new: "^v*",
+    signal_error: "x",
+    signal_input: "?",
+    signal_unread: "*",
 };
 
 /// Active glyph set. TODO: make configurable via .kairnrc.

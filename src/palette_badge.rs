@@ -9,15 +9,25 @@ pub struct BadgePalette {
     exited: Style,
     /// A terminal in scroll mode.
     scroll: Style,
+    /// A program reported an error or a failed command.
+    error: Style,
+    /// A program waits for the user.
+    attention: Style,
+    /// Finished or notified while not looking.
+    unread: Style,
 }
 
 impl BadgePalette {
-    pub fn new(busy: Style, idle: Style, exited: Style, scroll: Style) -> Self {
+    pub fn new(busy: Style, idle: Style, exited: Style, scroll: Style, signals: [Style; 3]) -> Self {
+        let [error, attention, unread] = signals;
         Self {
             busy,
             idle,
             exited,
             scroll,
+            error,
+            attention,
+            unread,
         }
     }
 
@@ -32,5 +42,14 @@ impl BadgePalette {
     }
     pub fn scroll(&self) -> Style {
         self.scroll
+    }
+    pub fn error(&self) -> Style {
+        self.error
+    }
+    pub fn attention(&self) -> Style {
+        self.attention
+    }
+    pub fn unread(&self) -> Style {
+        self.unread
     }
 }

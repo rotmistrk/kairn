@@ -71,6 +71,7 @@ pub mod gutter_signs;
 pub mod handler;
 pub mod handler_badges;
 pub mod handler_badges_pty;
+mod handler_badges_signal;
 pub mod handler_badges_task;
 pub mod handler_build;
 pub mod handler_build_errors;

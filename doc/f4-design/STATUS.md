@@ -51,6 +51,7 @@
 | Ctrl-Shift-Right | Focus next slot | ✅ |
 | Ctrl-Shift-Down | Dropdown tab picker | ✅ |
 | Ctrl-Shift-Up | Terminal scroll mode toggle | ✅ |
+| (terminal signals) | Terminal tab badges from OSC signals: kiro state, progress, failed command, unread; notifications to the message ring (doc/f4-design/terminal-signals.md) | ✅ |
 
 ### Features
 
