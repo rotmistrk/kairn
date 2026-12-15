@@ -4,8 +4,13 @@
 use super::*;
 use crate::kiro_settings::KiroRestore;
 
-fn state(session: Option<&str>, agent: Option<&str>) -> KiroSessionState {
-    KiroSessionState::new("Kiro:x", session, Some("t1"), agent)
+/// (session, agent) of a saved tab.
+fn state<'a>(session: Option<&'a str>, agent: Option<&'a str>) -> (Option<&'a str>, Option<&'a str>) {
+    (session, agent)
+}
+
+fn kiro_restore_argv(kiro: &KiroLaunchSettings, index: usize, saved: &(Option<&str>, Option<&str>)) -> Vec<String> {
+    super::kiro_restore_argv(kiro, index, saved.0, saved.1)
 }
 
 #[test]

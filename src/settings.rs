@@ -8,7 +8,7 @@ pub use crate::alt_screen_settings::AltScreenSettings;
 pub use crate::autosave_settings::AutosaveSettings;
 pub use crate::editor_settings::{CursorStyle, EditorSettings};
 pub use crate::git_log_pages::LogPages;
-pub use crate::kiro_settings::{KiroLaunchSettings, KiroRestore};
+pub use crate::kiro_settings::{KiroEvict, KiroLaunchSettings, KiroRestore};
 pub use crate::mcp_search_settings::McpSearchSettings;
 
 /// Global application settings.
@@ -137,6 +137,9 @@ impl AppSettings {
     }
     pub fn kiro(&self) -> &KiroLaunchSettings {
         &self.kiro
+    }
+    pub fn kiro_mut(&mut self) -> &mut KiroLaunchSettings {
+        &mut self.kiro
     }
     /// Undo history budget of one table/tree view, in bytes.
     pub fn undo_memory_bytes(&self) -> usize {

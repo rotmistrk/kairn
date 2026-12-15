@@ -51,6 +51,12 @@ fn state_file(dir: &std::path::Path) -> String {
     std::fs::read_to_string(dir.join(".kairn.state")).unwrap_or_default()
 }
 
+/// The saved Kiro tabs: name -> entry.
+fn saved_tabs(dir: &std::path::Path) -> serde_json::Value {
+    let v: serde_json::Value = serde_json::from_str(&state_file(dir)).unwrap_or_default();
+    v["kiro_tabs"].clone()
+}
+
 #[test]
 fn a_named_tab_is_titled_kiro_colon_name_and_has_an_id() {
     let (_dir, mut h) = harness();
@@ -67,29 +73,52 @@ fn the_name_is_not_passed_on_and_the_spaced_form_works() {
 }
 
 #[test]
-fn a_name_in_use_is_refused() {
+fn an_open_name_is_focused_not_opened_twice() {
     let (_dir, mut h) = harness();
     run(&mut h, "kiro --name=review");
+    run(&mut h, "kiro --name=other");
     run(&mut h, "kiro --name=review");
+    assert_eq!(tools_titles(&mut h), ["Kiro:review", "Kiro:other"]);
+    let active = desktop(&mut h)
+        .panel(SlotId::Tools as usize)
+        .and_then(|p| p.active_title().map(str::to_string));
+    assert_eq!(active.as_deref(), Some("Kiro:review"));
+    assert!(messages(&h).iter().any(|m| m.contains("Kiro:review is already open")));
+}
+
+#[test]
+fn new_on_an_open_name_is_refused() {
+    let (_dir, mut h) = harness();
+    run(&mut h, "kiro --name=review");
+    run(&mut h, "kiro --name=review --new");
     assert_eq!(tools_titles(&mut h), ["Kiro:review"]);
+    assert!(messages(&h).iter().any(|m| m.contains("close it to start it fresh")));
+}
+
+#[test]
+fn a_name_is_cleaned_up_and_the_result_is_shown() {
+    let (_dir, mut h) = harness();
+    run(&mut h, "kiro --name=a:b");
+    assert_eq!(tools_titles(&mut h), ["Kiro:a-b"]);
     assert!(
-        messages(&h)
-            .iter()
-            .any(|m| m.contains("Kiro:review") && m.contains("already open")),
+        messages(&h).iter().any(|m| m.contains("tab name: a-b")),
         "ring: {:#?}",
         messages(&h)
     );
 }
 
 #[test]
-fn a_bad_name_opens_nothing_and_says_why() {
+fn an_unusable_name_opens_nothing_and_says_why() {
     let (_dir, mut h) = harness();
-    run(&mut h, "kiro --name=a:b");
     run(&mut h, "kiro --name");
+    run(&mut h, "kiro --name=!!!");
     assert!(tools_titles(&mut h).is_empty());
     let ring = messages(&h);
-    assert!(ring.iter().any(|m| m.contains("no spaces or ':'")), "ring: {ring:#?}");
     assert!(ring.iter().any(|m| m.contains("needs a value")), "ring: {ring:#?}");
+    assert!(
+        ring.iter().any(|m| m.contains("not a usable tab name")),
+        "ring: {ring:#?}"
+    );
 }
 
 #[test]
@@ -104,10 +133,10 @@ fn unnamed_tabs_keep_their_numbered_titles() {
 fn opening_a_tab_saves_it_without_waiting_for_exit() {
     let (dir, mut h) = harness();
     run(&mut h, "kiro --name=review");
-    let saved = state_file(dir.path());
-    assert!(saved.contains("Kiro:review"), "state file:\n{saved}");
-    assert!(saved.contains("\"tab_id\""), "state file:\n{saved}");
-    assert!(saved.contains("\"agent\": \"kairn\""), "state file:\n{saved}");
+    let tabs = saved_tabs(dir.path());
+    assert_eq!(tabs["review"]["state"], "open", "saved: {tabs}");
+    assert!(tabs["review"]["tab_id"].is_string(), "saved: {tabs}");
+    assert_eq!(tabs["review"]["agent"], "kairn", "saved: {tabs}");
 }
 
 #[test]
@@ -120,10 +149,10 @@ fn a_rename_keeps_the_tab_and_is_saved() {
     run(&mut h, "tab-rename audit");
     assert_eq!(tools_titles(&mut h), ["Kiro:audit"]);
     assert_eq!(h.state.kiro_registry().tab_id_of("Kiro:audit").map(str::to_string), id);
-    let saved = state_file(dir.path());
+    let tabs = saved_tabs(dir.path());
     assert!(
-        saved.contains("Kiro:audit") && !saved.contains("Kiro:review"),
-        "state file:\n{saved}"
+        tabs.get("audit").is_some() && tabs.get("review").is_none(),
+        "saved: {tabs}"
     );
 }
 
@@ -160,11 +189,9 @@ fn closing_a_kiro_tab_forgets_it_and_saves() {
     h.run_cycles(4);
     assert_eq!(tools_titles(&mut h), ["Kiro:review"]);
     assert!(!h.state.kiro_registry().contains("Kiro:other"));
-    let saved = state_file(dir.path());
-    assert!(
-        saved.contains("Kiro:review") && !saved.contains("Kiro:other"),
-        "state file:\n{saved}"
-    );
+    let tabs = saved_tabs(dir.path());
+    assert!(tabs.get("review").is_some(), "saved: {tabs}");
+    assert!(tabs.get("other").is_none(), "no session, nothing to reopen: {tabs}");
 }
 
 #[test]
@@ -185,17 +212,10 @@ fn after_a_restart_the_tabs_come_back_with_names_ids_sessions_and_agents() {
 
     let saved = session::load_session(dir.path()).unwrap_or_else(|| panic!("no saved state"));
     let mut fresh = TestHarness::new(dir.path());
-    let mut registry = KiroTabRegistry::default();
+    let registry = KiroTabRegistry::from_state(saved.kiro_tabs(), saved.kiro_sessions());
     let settings = fresh.state.settings().clone();
     let term = kairn::term_settings::TermSettings::kiro(&settings, fresh.state.bindings());
-    session::restore_kiro_tabs(
-        desktop(&mut fresh),
-        saved.kiro_sessions(),
-        dir.path(),
-        &mut registry,
-        settings.kiro(),
-        &term,
-    );
+    session::restore_kiro_tabs(desktop(&mut fresh), &registry, dir.path(), settings.kiro(), &term);
     assert_eq!(tools_titles(&mut fresh), ["Kiro:review", "Kiro:notes"]);
     assert_eq!(registry.tab_id_of("Kiro:review").map(str::to_string), review);
     assert_eq!(registry.tab_id_of("Kiro:notes").map(str::to_string), notes);

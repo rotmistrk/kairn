@@ -90,6 +90,12 @@ set terminal.scrollback 2000
 # tab's own session (kairn learns the id from a hook in the kairn agents),
 # "first" uses kiro.resume-first / kiro.resume-rest as above, "none" adds nothing.
 # set kiro.restore ids
+# Closed Kiro tabs kept for reopening by name (M-x kiro --name NAME), newest first.
+# set kiro.history 50
+# A full tools panel (tabs.max) closes its least recently used tab. For a running
+# Kiro tab: "ask" (default) asks first, like any terminal; "close" closes it at
+# once (it can be reopened by name).
+# set kiro.evict ask
 # PgUp/PgDn in a terminal outside scroll mode: "app" sends them to the
 # program (default), "scroll" scrolls kairn's history instead.
 # set terminal.pageup app

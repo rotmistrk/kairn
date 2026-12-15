@@ -1,4 +1,4 @@
-//! Kiro command completions: --agent=<name>, --name=, --resume, --tui.
+//! Kiro command completions: --agent=<agent> (fuzzy), --name=<closed tab> (fuzzy), options.
 
 use std::env;
 use std::fs;
@@ -7,17 +7,35 @@ use std::path::{Path, PathBuf};
 use txv_core::complete::CompletionVisitor;
 
 use crate::completer_entry::Entry;
+use crate::completer_kiro_names::{complete_kiro_names, fuzzy_matches};
+use crate::kiro_registry::ClosedNames;
 
 /// Kiro sub-argument completions: --agent=<name>, --resume, --tui.
 pub(crate) fn complete_kiro(
     sub: &str,
     root: &Path,
+    names: &ClosedNames,
     visitor: &mut CompletionVisitor<'_>,
 ) -> Result<(), Box<dyn std::error::Error>> {
+    // Only the last word is completed: `--agent=x --name=` completes the name.
+    let (before, last) = sub.rsplit_once(' ').map_or(("", sub), |(b, l)| (b, l));
+    if !before.is_empty() {
+        return complete_kiro(last, root, names, &mut |e| {
+            let prefixed = Entry {
+                text: e.text().replacen("kiro ", &format!("kiro {before} "), 1),
+                display: e.display().to_string(),
+                kind: "option",
+            };
+            visitor(&prefixed)
+        });
+    }
+    if let Some(partial) = sub.strip_prefix("--name=") {
+        return complete_kiro_names(partial, names, visitor);
+    }
     if let Some(partial) = sub.strip_prefix("--agent=") {
         return complete_kiro_agents(partial, root, visitor);
     }
-    const KIRO_OPTS: &[&str] = &["--agent=", "--name=", "--resume", "--tui"];
+    const KIRO_OPTS: &[&str] = &["--agent=", "--name=", "--new", "--resume", "--tui"];
     for o in KIRO_OPTS.iter().filter(|o| o.starts_with(sub)) {
         let e = Entry {
             text: format!("kiro {o}"),
@@ -39,7 +57,8 @@ fn complete_kiro_agents(
 ) -> Result<(), Box<dyn std::error::Error>> {
     let mut names = collect_agent_names(root);
     names.sort();
-    for name in names.iter().filter(|n| n.starts_with(partial)) {
+    let needle = partial.to_lowercase();
+    for name in names.iter().filter(|n| fuzzy_matches(n, &needle)) {
         let e = Entry {
             text: format!("kiro --agent={name}"),
             display: name.clone(),

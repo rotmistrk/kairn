@@ -11,6 +11,8 @@ use std::sync::{Arc, Mutex};
 
 use txv_core::complete::{Completer, CompletionVisitor};
 
+use crate::kiro_registry::ClosedNames;
+
 pub(crate) use crate::completer_entry::Entry;
 use sub::{complete_help, complete_layout, complete_lsp, complete_set_options, complete_split, complete_theme};
 
@@ -44,6 +46,8 @@ pub struct AppCompleter {
     commands: CommandList,
     lsp_languages: LspLanguageList,
     roots: RootsList,
+    /// Closed Kiro tabs, for `kiro --name=`.
+    kiro_names: ClosedNames,
 }
 
 impl AppCompleter {
@@ -53,6 +57,7 @@ impl AppCompleter {
             commands,
             lsp_languages: Arc::new(Mutex::new(Vec::new())),
             roots: Arc::new(Mutex::new(Vec::new())),
+            kiro_names: ClosedNames::default(),
         }
     }
 
@@ -63,6 +68,7 @@ impl AppCompleter {
             commands: Arc::new(Mutex::new(Vec::new())),
             lsp_languages: Arc::new(Mutex::new(Vec::new())),
             roots: Arc::new(Mutex::new(Vec::new())),
+            kiro_names: ClosedNames::default(),
         }
     }
 
@@ -72,6 +78,11 @@ impl AppCompleter {
 
     pub fn set_roots(&mut self, roots: RootsList) {
         self.roots = roots;
+    }
+
+    /// Share the closed-tab list of the Kiro registry.
+    pub fn set_kiro_names(&mut self, names: ClosedNames) {
+        self.kiro_names = names;
     }
 
     fn complete_roots(
@@ -110,7 +121,12 @@ impl AppCompleter {
             return Some(complete_lsp(sub, &self.lsp_languages, visitor));
         }
         if let Some(sub) = trimmed.strip_prefix("kiro ") {
-            return Some(crate::completer_kiro::complete_kiro(sub, &self.root, visitor));
+            return Some(crate::completer_kiro::complete_kiro(
+                sub,
+                &self.root,
+                &self.kiro_names,
+                visitor,
+            ));
         }
         if let Some(sub) = trimmed.strip_prefix("split ") {
             return Some(complete_split(sub, &self.root, visitor));

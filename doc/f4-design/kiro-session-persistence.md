@@ -1,4 +1,4 @@
-# Kiro session persistence (R2, first slice)
+# Kiro session persistence (R2)
 
 Goal: Kiro tabs survive exit, kill and reboot. Each tab reopens its own
 conversation. A tab has a stable id; its label is the part of the title after
@@ -18,23 +18,71 @@ conversation. A tab has a stable id; its label is the part of the title after
 
 ## Pieces
 
-### Tab record (`KiroTabRegistry`)
+### Tabs by name (`KiroTabRegistry`)
 
-One record per Kiro tab, in tab order: `{tab_id, title, session_id, agent}`. `tab_id`
-is generated once (`t<time><counter>`) and never changes; the title changes on
-rename. Lookup by title is kept for rename/close. `.kairn.state` stores
-`{name (the title), session_id, tab_id, agent}`; old files without `tab_id` load
-and get a fresh id, without `agent` they restart as the `kairn` agent. The
-agent is the `--agent=` the tab was started with (`kairn-<name>` for patched
-agents), so a restored tab runs the same agent.
+A map from name to entry. The name is the part of the title after `Kiro:`; it
+is the user's reference to a conversation.
+
+```json
+"kiro_tabs": {
+  "review": {"state": "open",   "session_id": "sess_…", "agent": "kairn", "tab_id": "t…", "order": 0, "last_used": 1797307824},
+  "audit":  {"state": "closed", "session_id": "sess_…", "agent": "kairn-reviewer", "last_used": 1797200000}
+}
+```
+
+- Open entries have a tab; `order` keeps the tab order (a map has none).
+- Closing a tab with a session keeps it as `closed` (the history); without a
+  session there is nothing to reopen and the entry goes. At most
+  `kiro.history` (default 50) closed entries are kept, oldest (`last_used`)
+  dropped first. Open entries are never dropped.
+- `tab_id` is generated once and never changes; the child gets it as
+  `KAIRN_TAB`, so a hook report finds its tab after renames.
+- `agent` is the `--agent=` the tab runs (`kairn-<name>` for patched agents).
+
+Old files: `kiro_tabs` missing but the old `kiro_sessions` list present ->
+each element becomes an open entry (name = title without `Kiro:`, list
+position = order; missing `tab_id`/`agent` get defaults). Only `kiro_tabs` is
+written. Entries with missing fields load (state defaults to open); names that
+are not valid any more are cleaned up, unusable ones dropped with a warning.
+
+### Names
+
+Letters, digits, `.`, `_`, `-`, at most 40: they never need quoting (M-x
+arguments, Tcl, JSON, the hook's shell command, titles). Anything else is
+replaced (`my review!` -> `my-review`) and the result is shown; nothing usable
+left is an error. Unnamed tabs take the smallest number no open **or closed**
+entry uses, so plain `M-x kiro` never lands on a saved conversation. Shell tabs
+take the smallest number no open shell tab uses.
 
 ### Launch (`M-x kiro`)
 
-- `--name NAME` / `--name=NAME`: kairn consumes it (never passed to Kiro). The
-  tab is titled `Kiro:NAME`. A name must be non-empty, without whitespace or
-  `:`; a name already used by an open Kiro tab is an error.
-- Without `--name`: `Kiro:<n>` as before.
-- The child gets `KAIRN_TAB=<tab_id>` next to `KAIRN_MCP_SOCKET`.
+kairn consumes `--name NAME` / `--name=NAME` and `--new`; the rest goes to Kiro.
+
+| `NAME` is | without `--new` | with `--new` |
+|---|---|---|
+| open | focus that tab | error: close it first |
+| closed with a session | reopen with `--resume-id`, its own agent | fresh tab, entry replaced |
+| unknown, or closed without a session | fresh tab | fresh tab |
+
+An explicit `--agent=` or `--resume-id` in the arguments wins (the explicit
+session id is recorded for the tab).
+
+### Rename (`tab-rename`)
+
+A Kiro tab's new name is cleaned up like `--name`. A name an open tab has is
+refused; a closed entry of that name is replaced, with a message.
+
+### Eviction (`kiro.evict`)
+
+A full tools panel (`tabs.max`, default 10) closes its least recently used tab;
+a running terminal asks first. `kiro.evict close` closes a running Kiro tab
+without asking, since it can be reopened by name (`ask` is the default).
+
+### Completion
+
+`kiro --name=` completes closed names only (the tab dropdown has the open
+ones), fuzzy, newest first, shown with agent and age. `--agent=` completes
+agents, fuzzy. Only the last word of the line is completed.
 
 ### Capture (`kairn --report-event`)
 
@@ -76,6 +124,6 @@ it once per tick (a session id from a hook is saved at once).
 
 ## Not in this slice
 
-Dormant tabs, the `kiro-sessions` picker, `--resume-id=` completion, name as a
-handle for saved sessions, validating ids against `--list-sessions`, the
-approval dialog and context injection (later R2 items).
+Dormant tabs, the `kiro-sessions` picker, `--resume-id=` completion (sessions
+kairn never saw), validating ids against `--list-sessions`, the approval dialog
+and context injection (later R2 items).

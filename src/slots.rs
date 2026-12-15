@@ -82,9 +82,18 @@ pub fn active_tab_title(ws: &TiledWorkspace, slot: SlotId) -> Option<&str> {
     panel.active_title()
 }
 
+/// `PREFIX:N` with the smallest N no tab of the panel uses.
 pub fn next_tab_name(ws: &TiledWorkspace, slot: SlotId, prefix: &str) -> String {
-    ws.panel(slot as usize)
-        .map_or_else(|| format!("{prefix} 1"), |p| p.next_tab_name(prefix))
+    let lead = format!("{prefix}:");
+    let used: Vec<usize> = ws.panel(slot as usize).map_or_else(Vec::new, |p| {
+        (0..p.tab_count())
+            .filter_map(|i| p.tab_title(i))
+            .filter_map(|t| t.strip_prefix(lead.as_str()))
+            .filter_map(|n| n.parse().ok())
+            .collect()
+    });
+    let free = (0..).find(|n| !used.contains(n)).unwrap_or_default();
+    format!("{lead}{free}")
 }
 
 /// Focus a center-panel tab whose EditorView has the given absolute path.

@@ -1,9 +1,12 @@
 //! Session state schema — serialized to `.kairn.state`.
 
+use std::collections::BTreeMap;
+
 use serde::{Deserialize, Serialize};
 
 pub use super::editor_tab_state::EditorTabState;
 pub use super::kiro_session_state::KiroSessionState;
+pub use super::kiro_tab_state::{KiroTabState, KiroTabStatus};
 pub use super::session_state_builder::SessionStateBuilder;
 pub use super::split_state::SplitState;
 
@@ -24,8 +27,12 @@ pub struct SessionState {
     pub(crate) active_tab: usize,
     pub(crate) editor_tabs: Vec<EditorTabState>,
     pub(crate) unfolded_dirs: Vec<String>,
-    #[serde(default)]
+    /// Old format (open tabs only): read, never written.
+    #[serde(default, skip_serializing)]
     pub(crate) kiro_sessions: Vec<KiroSessionState>,
+    /// Kiro tabs by name, open and closed.
+    #[serde(default)]
+    pub(crate) kiro_tabs: BTreeMap<String, KiroTabState>,
     #[serde(default)]
     pub(crate) split: Option<SplitState>,
     /// Additional workspace root directories (absolute paths).
@@ -37,8 +44,12 @@ impl SessionState {
     pub fn editor_tabs(&self) -> &[EditorTabState] {
         &self.editor_tabs
     }
+    /// The old list of open tabs (files written before `kiro_tabs`).
     pub fn kiro_sessions(&self) -> &[KiroSessionState] {
         &self.kiro_sessions
+    }
+    pub fn kiro_tabs(&self) -> &BTreeMap<String, KiroTabState> {
+        &self.kiro_tabs
     }
     pub fn layout(&self) -> &str {
         &self.layout
@@ -86,6 +97,7 @@ impl Default for SessionState {
             editor_tabs: Vec::new(),
             unfolded_dirs: Vec::new(),
             kiro_sessions: Vec::new(),
+            kiro_tabs: BTreeMap::new(),
             split: None,
             roots: Vec::new(),
         }

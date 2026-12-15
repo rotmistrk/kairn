@@ -7,6 +7,7 @@ use crate::commands::{ConfirmContext, CM_CONFIRM, CM_SET_CONFIRM_CONTEXT};
 use crate::desktop::SlotId;
 use crate::eviction::PendingTab;
 use crate::handler_close::{closed_tab_at, on_tab_removed};
+use crate::settings::KiroEvict;
 use crate::views::editor::{EditorView, EditorViewExt};
 use txv_widgets::tiled_workspace::TiledWorkspace;
 
@@ -56,10 +57,18 @@ pub fn try_insert_tab(
     false
 }
 
-fn can_evict_lru(desktop: &mut TiledWorkspace, _state: &AppState, slot: SlotId, lru_idx: usize) -> bool {
-    desktop
-        .panel(slot as usize)
-        .is_some_and(|p| p.can_close_tab(lru_idx) == CloseResult::Ok)
+fn can_evict_lru(desktop: &mut TiledWorkspace, state: &AppState, slot: SlotId, lru_idx: usize) -> bool {
+    let Some(panel) = desktop.panel(slot as usize) else {
+        return false;
+    };
+    if panel.can_close_tab(lru_idx) == CloseResult::Ok {
+        return true;
+    }
+    // A Kiro tab can be reopened by name, so `kiro.evict close` closes it without asking.
+    state.settings().kiro().evict() == KiroEvict::Close
+        && panel
+            .tab_title(lru_idx)
+            .is_some_and(|t| state.kiro_registry().contains(t))
 }
 
 fn evict_and_insert(

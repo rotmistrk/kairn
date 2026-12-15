@@ -1,5 +1,10 @@
 //! Navigation/layout handler functions for M-x dispatch.
 
+use txv_core::message::Message;
+use txv_core::prelude::EventSink;
+
+use crate::kiro_name::sanitize_name;
+use crate::kiro_registry::{title_for, Renamed};
 use txv_core::program::CommandContext;
 use txv_widgets::tiled_workspace::commands::{
     CM_TW_CYCLE_SUBPANEL, CM_TW_FOCUS_DOWN, CM_TW_FOCUS_LEFT, CM_TW_FOCUS_RIGHT, CM_TW_FOCUS_UP, CM_TW_GROW_H,
@@ -106,24 +111,56 @@ pub(crate) fn cmd_zoom(ctx: &mut CommandContext, _state: &mut AppState, _arg: &s
 }
 
 pub(crate) fn cmd_tab_rename(ctx: &mut CommandContext, state: &mut AppState, arg: &str) {
+    let sink = ctx.sink().clone();
     let Some(desktop) = downcast_desktop(ctx.desktop_mut()) else {
         return;
     };
     let slot = desktop.focused_panel();
     let old_title = desktop.panel(slot).and_then(|p| p.active_title().map(String::from));
-    if let Some(panel) = desktop.panel_mut(slot) {
-        panel.rename_user_part(arg);
-    }
-    let Some(old) = old_title else {
-        return;
+    let is_kiro = old_title.as_deref().is_some_and(|t| state.kiro_registry().contains(t));
+    let new_part = if is_kiro {
+        match rename_kiro(state, &sink, old_title.as_deref().unwrap_or(""), arg) {
+            Some(name) => name,
+            None => return,
+        }
+    } else {
+        arg.to_string()
     };
-    if !state.kiro_registry.contains(&old) {
-        return;
+    if let Some(panel) = desktop.panel_mut(slot) {
+        panel.rename_user_part(&new_part);
     }
-    let new_title = desktop.panel(slot).and_then(|p| p.active_title().map(String::from));
-    if let Some(new) = new_title {
-        state.kiro_registry.rename(&old, &new);
+}
+
+/// Rename a Kiro tab's entry first: the name is cleaned up and must not be
+/// open already. Returns the name to put in the title, `None` to stop.
+fn rename_kiro(state: &mut AppState, sink: &EventSink, old_title: &str, arg: &str) -> Option<String> {
+    let name = match sanitize_name(arg) {
+        Ok(name) => name,
+        Err(e) => {
+            push_status(sink, Message::error("rename", e));
+            return None;
+        }
+    };
+    let new_title = title_for(name.as_str());
+    match state.kiro_registry_mut().rename(old_title, &new_title) {
+        Err(e) => {
+            push_status(sink, Message::error("rename", e));
+            return None;
+        }
+        Ok(Renamed::ReplacedClosed) => {
+            push_status(
+                sink,
+                Message::info("rename", format!("{new_title} replaces a closed tab of that name")),
+            );
+        }
+        Ok(_) if name.changed() => push_status(sink, Message::info("rename", format!("tab name: {}", name.as_str()))),
+        Ok(_) => {}
     }
+    Some(name.into_name())
+}
+
+fn push_status(sink: &EventSink, message: Message) {
+    sink.push_command(txv_widgets::CM_STATUS_MESSAGE, Some(Box::new(message)));
 }
 
 /// Handle Ctrl+P / Ctrl+T submit — parse "path" or "path:line text" and open.

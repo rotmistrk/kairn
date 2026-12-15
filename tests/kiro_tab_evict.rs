@@ -1,0 +1,96 @@
+// Marker for mcp-lint: #[cfg(test)]
+//! A full tools panel and its oldest tab, a running Kiro tab: `kiro.evict ask`
+//! (default) asks first, `kiro.evict close` closes it at once, because it can
+//! be reopened by name.
+
+mod fixtures;
+mod helpers;
+
+use fixtures::tabs::desktop;
+use helpers::{temp_project, TestHarness};
+use kairn::commands::CM_EXECUTE_COMMAND;
+use kairn::settings::KiroEvict;
+use kairn::slots::{focus_tab_by_title, insert_tab, SlotId};
+use txv_widgets::PtyTerminal;
+
+/// A harness whose tools panel is full and whose least recently used tab is
+/// `Kiro:busy`, a real running process with a session.
+fn full_panel_with_busy_kiro(evict: KiroEvict) -> (tempfile::TempDir, TestHarness) {
+    let dir = temp_project(&[("README.md", "")]);
+    let mut h = TestHarness::new(dir.path());
+    h.run_cycles(2);
+    let term = PtyTerminal::spawn_command("sh", &["-c", "exec cat"], dir.path(), 80, 24)
+        .unwrap_or_else(|e| panic!("spawn: {e}"));
+    insert_tab(desktop(&mut h), SlotId::Tools, "Kiro:busy", Box::new(term));
+    h.state
+        .kiro_registry_mut()
+        .open("busy", Some("sess_busy"), None, Some("kairn"));
+    let others: Vec<String> = titles(&mut h).into_iter().filter(|t| t != "Kiro:busy").collect();
+    for t in &others {
+        focus_tab_by_title(desktop(&mut h), SlotId::Tools, t);
+        h.run_cycles(1);
+    }
+    let count = titles(&mut h).len();
+    h.state.settings_mut().set_max_tabs(count as u16);
+    h.state.settings_mut().kiro_mut().set_evict(evict);
+    (dir, h)
+}
+
+fn titles(h: &mut TestHarness) -> Vec<String> {
+    let Some(panel) = desktop(h).panel(SlotId::Tools as usize) else {
+        return Vec::new();
+    };
+    (0..panel.tab_count())
+        .filter_map(|i| panel.tab_title(i).map(str::to_string))
+        .collect()
+}
+
+fn open_new(h: &mut TestHarness) {
+    h.dispatch_command(CM_EXECUTE_COMMAND, Some(Box::new("kiro --name=new".to_string())));
+    h.run_cycles(4);
+}
+
+#[test]
+fn close_evicts_the_oldest_kiro_tab_and_keeps_it_reopenable() {
+    let (_dir, mut h) = full_panel_with_busy_kiro(KiroEvict::Close);
+    open_new(&mut h);
+    let now = titles(&mut h);
+    assert!(now.contains(&"Kiro:new".to_string()), "tabs: {now:?}");
+    assert!(!now.contains(&"Kiro:busy".to_string()), "tabs: {now:?}");
+    let busy = h
+        .state
+        .kiro_registry()
+        .entry("busy")
+        .map(|e| (e.is_open(), e.session_id().map(str::to_string)));
+    assert_eq!(
+        busy,
+        Some((false, Some("sess_busy".to_string()))),
+        "kept in the history"
+    );
+}
+
+#[test]
+fn ask_keeps_the_running_tab_until_answered() {
+    let (_dir, mut h) = full_panel_with_busy_kiro(KiroEvict::Ask);
+    open_new(&mut h);
+    let now = titles(&mut h);
+    assert!(now.contains(&"Kiro:busy".to_string()), "tabs: {now:?}");
+    assert!(
+        !now.contains(&"Kiro:new".to_string()),
+        "the new tab waits for the answer: {now:?}"
+    );
+}
+
+#[test]
+fn a_cancelled_eviction_does_not_leave_the_name_stuck_open() {
+    let (_dir, mut h) = full_panel_with_busy_kiro(KiroEvict::Ask);
+    open_new(&mut h);
+    // The prompt is not answered; the panel gets room another way.
+    h.state.settings_mut().set_max_tabs(0);
+    open_new(&mut h);
+    let now = titles(&mut h);
+    assert!(
+        now.contains(&"Kiro:new".to_string()),
+        "opened, not 'already open': {now:?}"
+    );
+}

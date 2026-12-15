@@ -24,6 +24,27 @@ impl KiroRestore {
     }
 }
 
+/// What a full tools panel does with its oldest Kiro tab (`kiro.evict`).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum KiroEvict {
+    /// Ask before closing it, like any running terminal.
+    #[default]
+    Ask,
+    /// Close it without asking: it can be reopened by name.
+    Close,
+}
+
+impl KiroEvict {
+    /// Parse the value of `set kiro.evict`.
+    pub fn parse(s: &str) -> Option<Self> {
+        match s {
+            "ask" => Some(Self::Ask),
+            "close" => Some(Self::Close),
+            _ => None,
+        }
+    }
+}
+
 /// Settings for launching kiro-cli sessions.
 #[derive(Debug, Clone)]
 pub struct KiroLaunchSettings {
@@ -35,6 +56,10 @@ pub struct KiroLaunchSettings {
     pub(crate) resume_rest: Vec<String>,
     /// How a restored tab finds its conversation.
     pub(crate) restore: KiroRestore,
+    /// Closed tabs kept for reopening by name (`kiro.history`).
+    pub(crate) history: usize,
+    /// What a full tools panel does with its oldest Kiro tab.
+    pub(crate) evict: KiroEvict,
 }
 
 impl KiroLaunchSettings {
@@ -44,6 +69,22 @@ impl KiroLaunchSettings {
 
     pub fn restore(&self) -> KiroRestore {
         self.restore
+    }
+
+    pub fn history(&self) -> usize {
+        self.history
+    }
+
+    pub fn set_history(&mut self, keep: usize) {
+        self.history = keep;
+    }
+
+    pub fn evict(&self) -> KiroEvict {
+        self.evict
+    }
+
+    pub fn set_evict(&mut self, evict: KiroEvict) {
+        self.evict = evict;
     }
 
     /// Arguments that make restored tab number `index` (0-based) resume its conversation.
@@ -64,6 +105,8 @@ impl Default for KiroLaunchSettings {
             resume_first: vec!["--resume".into()],
             resume_rest: vec!["--resume-picker".into()],
             restore: KiroRestore::default(),
+            history: 50,
+            evict: KiroEvict::default(),
         }
     }
 }

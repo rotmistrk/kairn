@@ -10,14 +10,13 @@ use txv_widgets::tiled_workspace::TiledWorkspace;
 
 use super::kiro_restore_argv::kiro_restore_argv;
 use crate::desktop::{close_tab_by_title, insert_tab, LayoutMode, SlotId};
-use crate::kiro_registry::KiroTabRegistry;
-use crate::kiro_session::new_tab_id;
+use crate::kiro_registry::{title_for, KiroTabRegistry};
 use crate::views::editor::{build as editor_build, EditorViewExt};
 use crate::views::terminal::new_kiro_terminal_argv;
 use crate::views::tree::FileTreeView;
 
 use super::editor_open::EditorOpen;
-use super::schema::{KiroSessionState, SessionState};
+use super::schema::SessionState;
 
 /// Apply restored layout mode and panel proportions to the desktop.
 pub fn restore_session(desktop: &mut TiledWorkspace, state: &SessionState) {
@@ -137,20 +136,20 @@ pub(super) fn discover_root_for(path: &Path, fallback: &Path) -> PathBuf {
         .unwrap_or_else(|| fallback.to_path_buf())
 }
 
-/// Restore kiro tabs from saved session state.
+/// Start a tab for every open entry of the (already loaded) registry, in
+/// their order, each resuming its own conversation.
 pub fn restore_kiro_tabs(
     desktop: &mut TiledWorkspace,
-    sessions: &[KiroSessionState],
+    registry: &KiroTabRegistry,
     root_dir: &Path,
-    registry: &mut KiroTabRegistry,
     kiro: &crate::settings::KiroLaunchSettings,
     term_settings: &crate::term_settings::TermSettings,
 ) {
-    for (i, session) in sessions.iter().enumerate() {
-        let argv = kiro_restore_argv(kiro, i, session);
-        let tab_id = session.tab_id().map_or_else(new_tab_id, str::to_string);
-        let term = new_kiro_terminal_argv(&argv, root_dir, term_settings, &tab_id);
-        insert_tab(desktop, SlotId::Tools, session.name(), term);
-        registry.register_restored(session.name(), session.session_id(), Some(&tab_id), session.agent());
-    }
+    let mut index = 0;
+    registry.visit_open(&mut |name, entry| {
+        let argv = kiro_restore_argv(kiro, index, entry.session_id.as_deref(), entry.agent.as_deref());
+        let term = new_kiro_terminal_argv(&argv, root_dir, term_settings, &entry.tab_id);
+        insert_tab(desktop, SlotId::Tools, title_for(name), term);
+        index += 1;
+    });
 }

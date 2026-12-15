@@ -18,8 +18,6 @@ pub(crate) fn mcp_agent_event(
     let changed = state.kiro_registry_mut().bind_session(tab, session_id);
     if changed {
         save_now(desktop, state);
-        // Saved just now: the per-tick flush has nothing left to do.
-        state.kiro_registry_mut().take_dirty();
     }
     log::debug!("agent event {event}: tab {tab} known={known} changed={changed}");
     Ok(json!({"ok": true, "known": known, "changed": changed}))

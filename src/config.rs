@@ -10,7 +10,7 @@ use crate::config_markdown::extract_markdown_settings;
 use crate::config_terminal::extract_terminal_settings;
 use crate::keymap::{default_bindings, setting_names};
 use crate::scripting::ScriptEngine;
-use crate::settings::{AppSettings, CursorStyle, KiroRestore};
+use crate::settings::{AppSettings, CursorStyle, KiroEvict, KiroRestore};
 
 /// The user config (`$XDG_CONFIG_HOME/kairn/init.tcl`, or
 /// `~/.config/kairn/init.tcl`), evaluated in `engine` (the application's
@@ -195,6 +195,7 @@ fn extract_kiro_settings(interp: &Interpreter, settings: &mut AppSettings) {
             ),
         }
     }
+    extract_kiro_history(interp, settings);
     if let Some(val) = interp.get_var("kiro.resume-first") {
         if let Ok(items) = val.as_list() {
             settings.kiro.resume_first = items.iter().map(|i| i.as_str().to_string()).collect();
@@ -203,6 +204,21 @@ fn extract_kiro_settings(interp: &Interpreter, settings: &mut AppSettings) {
     if let Some(val) = interp.get_var("kiro.resume-rest") {
         if let Ok(items) = val.as_list() {
             settings.kiro.resume_rest = items.iter().map(|i| i.as_str().to_string()).collect();
+        }
+    }
+}
+
+fn extract_kiro_history(interp: &Interpreter, settings: &mut AppSettings) {
+    if let Some(val) = interp.get_var("kiro.history") {
+        match val.as_str().parse::<usize>() {
+            Ok(n) => settings.kiro.history = n,
+            Err(_) => log::warn!("config: kiro.history must be a number, not {:?}", val.as_str()),
+        }
+    }
+    if let Some(val) = interp.get_var("kiro.evict") {
+        match KiroEvict::parse(&val.as_str()) {
+            Some(mode) => settings.kiro.evict = mode,
+            None => log::warn!("config: kiro.evict must be ask or close, not {:?}", val.as_str()),
         }
     }
 }

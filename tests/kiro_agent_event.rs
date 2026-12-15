@@ -153,8 +153,9 @@ fn the_session_id_reaches_the_tab_and_the_state_file() {
     assert_eq!(reply["changed"], true);
     assert_eq!(h.state.kiro_registry().session_of(&tab), Some("sess_1"));
     let saved = std::fs::read_to_string(dir.path().join(".kairn.state")).unwrap_or_default();
-    assert!(
-        saved.contains("sess_1") && saved.contains("Kiro:review"),
+    let state: Value = serde_json::from_str(&saved).unwrap_or_default();
+    assert_eq!(
+        state["kiro_tabs"]["review"]["session_id"], "sess_1",
         "state file:\n{saved}"
     );
     let again = h.exec_mcp(action("sess_1")).unwrap_or_else(|e| panic!("{e}"));

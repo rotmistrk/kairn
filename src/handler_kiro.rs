@@ -3,11 +3,14 @@
 use txv_core::message::Message;
 use txv_core::prelude::EventSink;
 use txv_core::program::CommandContext;
+use txv_widgets::tiled_workspace::TiledWorkspace;
 
-use crate::desktop::{next_tab_name, SlotId};
+use crate::desktop::{focus_tab_by_title, SlotId};
 use crate::handler::{downcast_desktop, AppState};
 use crate::handler_evict::try_insert_tab;
-use crate::kiro_launch::{split_name, title_for};
+use crate::kiro_launch::LaunchArgs;
+use crate::kiro_launch_plan::LaunchPlan;
+use crate::kiro_registry::title_for;
 use crate::kiro_session::new_tab_id;
 use crate::mcp::agent_patch::ensure_agent_patched;
 use crate::term_settings::TermSettings;
@@ -19,41 +22,81 @@ pub(crate) fn cmd_kiro(ctx: &mut CommandContext, state: &mut AppState, arg: &str
         return;
     };
     let words = shell_words(arg);
-    let (name, extra_args) = match split_name(&words) {
+    let launch = match LaunchArgs::parse(&words) {
         Ok(parsed) => parsed,
-        Err(e) => return report_error(&sink, e),
+        Err(e) => return report(&sink, Message::error("kiro", e)),
     };
-    let agent_name = extract_agent_name(&extra_args).unwrap_or("kairn");
-    let patched_agent = match ensure_agent_patched(state.root_dir(), agent_name) {
-        Ok(name) => name,
-        Err(e) => return report_error(&sink, e),
+    let Some(name) = claim_name(desktop, state, &sink, &launch) else {
+        return;
     };
-    let title = match name {
-        Some(n) => title_for(&n),
-        None => next_tab_name(desktop, SlotId::Tools, "Kiro"),
+    let title = title_for(&name);
+    let plan = LaunchPlan::for_name(state.kiro_registry(), &name, launch.fresh(), launch.rest());
+    let patched_agent = match ensure_agent_patched(state.root_dir(), plan.agent()) {
+        Ok(agent) => agent,
+        Err(e) => return report(&sink, Message::error("kiro", e)),
     };
-    if state.kiro_registry().contains(&title) {
-        return report_error(&sink, format!("a Kiro tab named {title} is already open"));
-    }
-    let argv = build_kiro_argv(state.settings().kiro().cmd(), &patched_agent, &extra_args);
+    let mut argv = build_kiro_argv(state.settings().kiro().cmd(), &patched_agent, launch.rest());
+    argv.extend(plan.resume_args());
     let tab_id = new_tab_id();
     let term_settings = TermSettings::kiro(state.settings(), state.bindings());
     let term = new_kiro_terminal_argv(&argv, state.root_dir(), &term_settings, &tab_id);
     try_insert_tab(desktop, state, &sink, SlotId::Tools, title.clone(), term);
-    state
-        .kiro_registry
-        .register_restored(&title, None, Some(&tab_id), Some(&patched_agent));
-    sink.push_command(
-        txv_widgets::CM_STATUS_MESSAGE,
-        Some(Box::new(Message::info("kiro", format!("Started: {title}")))),
-    );
+    let registry = state.kiro_registry_mut();
+    registry.open(&name, plan.resume(), Some(&tab_id), Some(&patched_agent));
+    let verb = if plan.resume().is_some() {
+        "Resumed"
+    } else {
+        "Started"
+    };
+    report(&sink, Message::info("kiro", format!("{verb}: {title}")));
 }
 
-fn report_error(sink: &EventSink, message: String) {
-    sink.push_command(
-        txv_widgets::CM_STATUS_MESSAGE,
-        Some(Box::new(Message::error("kiro", message))),
-    );
+/// The tab name to start: the one given (cleaned up) or the smallest free
+/// number. `None` when that tab is open: it was focused instead.
+fn claim_name(
+    desktop: &mut TiledWorkspace,
+    state: &mut AppState,
+    sink: &EventSink,
+    launch: &LaunchArgs,
+) -> Option<String> {
+    if let Some(n) = launch.name().filter(|n| n.changed()) {
+        report(sink, Message::info("kiro", format!("tab name: {}", n.as_str())));
+    }
+    let name = match launch.name() {
+        Some(n) => n.as_str().to_string(),
+        None => state.kiro_registry().next_number(),
+    };
+    let title = title_for(&name);
+    if state.kiro_registry().contains(&title) {
+        if tab_exists(desktop, &title) {
+            focus_open(desktop, sink, &title, launch.fresh());
+            return None;
+        }
+        // Open in the registry, no tab: its insert was cancelled (eviction prompt).
+        let keep = state.settings().kiro().history();
+        state.kiro_registry_mut().close(&title, keep);
+    }
+    Some(name)
+}
+
+/// `M-x kiro --name X` for an open X: go to it (`--new` cannot restart it).
+fn focus_open(desktop: &mut TiledWorkspace, sink: &EventSink, title: &str, fresh: bool) {
+    if fresh {
+        let text = format!("{title} is open: close it to start it fresh");
+        return report(sink, Message::error("kiro", text));
+    }
+    focus_tab_by_title(desktop, SlotId::Tools, title);
+    report(sink, Message::info("kiro", format!("{title} is already open")));
+}
+
+fn tab_exists(desktop: &TiledWorkspace, title: &str) -> bool {
+    desktop
+        .panel(SlotId::Tools as usize)
+        .is_some_and(|p| (0..p.tab_count()).any(|i| p.tab_title(i) == Some(title)))
+}
+
+fn report(sink: &EventSink, message: Message) {
+    sink.push_command(txv_widgets::CM_STATUS_MESSAGE, Some(Box::new(message)));
 }
 
 fn build_kiro_argv(base_cmd: &[String], agent: &str, extra_args: &[&str]) -> Vec<String> {
@@ -70,19 +113,6 @@ fn build_kiro_argv(base_cmd: &[String], agent: &str, extra_args: &[&str]) -> Vec
     argv
 }
 
-/// Extract agent name from args like ["--agent=foo"] or ["--agent", "foo"].
-fn extract_agent_name<'a>(args: &'a [&str]) -> Option<&'a str> {
-    for (i, arg) in args.iter().enumerate() {
-        if let Some(name) = arg.strip_prefix("--agent=") {
-            return Some(name);
-        }
-        if *arg == "--agent" {
-            return args.get(i + 1).copied();
-        }
-    }
-    None
-}
-
 /// Simple word splitting on whitespace.
 fn shell_words(s: &str) -> Vec<&str> {
     s.split_whitespace().collect()
@@ -91,30 +121,6 @@ fn shell_words(s: &str) -> Vec<&str> {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn extract_agent_name_equals_form() {
-        let args = vec!["--agent=foo"];
-        assert_eq!(extract_agent_name(&args), Some("foo"));
-    }
-
-    #[test]
-    fn extract_agent_name_separate_form() {
-        let args = vec!["--agent", "bar"];
-        assert_eq!(extract_agent_name(&args), Some("bar"));
-    }
-
-    #[test]
-    fn extract_agent_name_none_when_absent() {
-        let args = vec!["--resume", "--tui"];
-        assert_eq!(extract_agent_name(&args), None);
-    }
-
-    #[test]
-    fn extract_agent_name_separate_form_missing_value() {
-        let args = vec!["--agent"];
-        assert_eq!(extract_agent_name(&args), None);
-    }
 
     #[test]
     fn shell_words_splits_on_whitespace() {

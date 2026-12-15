@@ -4,6 +4,7 @@ mod editor_open;
 mod editor_tab_state;
 mod kiro_restore_argv;
 mod kiro_session_state;
+mod kiro_tab_state;
 mod restore;
 mod restore_split;
 mod save;
@@ -33,7 +34,7 @@ pub fn save_session(
     roots: &[&Path],
 ) -> Result<(), String> {
     let state = save::collect_state(desktop, root_dir, kiro_registry, roots);
-    if state.editor_tabs.is_empty() && state.unfolded_dirs.is_empty() && state.kiro_sessions.is_empty() {
+    if state.editor_tabs.is_empty() && state.unfolded_dirs.is_empty() && state.kiro_tabs.is_empty() {
         return Ok(());
     }
     let path = root_dir.join(STATE_FILE);

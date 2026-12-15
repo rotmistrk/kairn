@@ -56,6 +56,7 @@ pub fn build_app_with_config(root_dir: &Path, config: LoadedConfig) -> (Program,
     let mut completer = AppCompleter::new(root_dir.to_path_buf(), app_state.scripting().command_list().clone());
     completer.set_lsp_languages(app_state.lsp_languages().clone());
     completer.set_roots(app_state.scripting().completer_roots().clone());
+    completer.set_kiro_names(app_state.kiro_registry().closed_names());
     let status = build_status_bar(
         Box::new(completer),
         app_state.settings().clock_interval(),

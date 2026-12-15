@@ -139,7 +139,8 @@ pub(crate) fn closed_tab_at(panel: &mut TabPanel, idx: usize) -> ClosedTab {
 /// Bookkeeping for a removed tab. Every code path that removes a tab calls
 /// this exactly once (directly, or via CM_FILE_CLOSED).
 pub(crate) fn on_tab_removed(state: &mut AppState, closed: &ClosedTab) {
-    state.kiro_registry.remove(closed.title());
+    let keep = state.settings().kiro().history();
+    state.kiro_registry.close(closed.title(), keep);
     state.ui_mut().set_tab_titles_dirty(true);
     if let Some(id) = closed.buffer() {
         state.workspace_mut().buffers_mut().release(id);
