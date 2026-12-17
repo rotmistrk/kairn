@@ -11,7 +11,7 @@ use crate::desktop::SlotId;
 use crate::glyphs::glyphs;
 use crate::handler::{downcast_desktop, AppState};
 use crate::handler_badges_signal::{forward_notifications, signal_badge};
-use crate::kiro_registry::TITLE_PREFIX;
+use crate::kiro_registry::is_agent_title;
 use crate::spinner::spinner_frame;
 
 /// Sync PTY activity badges on terminal tabs in the tools panel.
@@ -73,7 +73,7 @@ pub(crate) fn pty_exited(panel: &mut TabPanel, i: usize) -> bool {
 
 /// Kiro tabs write their state out (`kiro.tab-status word`, the default).
 fn status_words(state: &AppState, title: &str) -> bool {
-    title.starts_with(TITLE_PREFIX) && state.settings().kiro().tab_status_words()
+    is_agent_title(title) && state.settings().kiro().tab_status_words()
 }
 
 /// The scroll badge of tab `i`, if its terminal is in scroll mode.

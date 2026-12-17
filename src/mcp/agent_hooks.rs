@@ -18,7 +18,7 @@ const COMMAND_MARK: &str = "--report-event";
 const HOOK_TIMEOUT: u64 = 5;
 
 /// Path of the running kairn, for agent files.
-pub(super) fn current_bin() -> String {
+pub fn current_bin() -> String {
     env::current_exe()
         .map(|p| p.to_string_lossy().into_owned())
         .unwrap_or_else(|_| "kairn".to_owned())
@@ -30,7 +30,7 @@ fn shell_quote(s: &str) -> String {
 }
 
 /// The shell command of the hook.
-pub(super) fn hook_command(bin: &str) -> String {
+pub fn hook_command(bin: &str) -> String {
     format!("[ -z \"$KAIRN_TAB\" ] || {} {COMMAND_MARK}; exit 0", shell_quote(bin))
 }
 

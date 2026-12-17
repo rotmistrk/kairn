@@ -8,10 +8,11 @@ use crate::kiro_registry::NamedTabs;
 use crate::kiro_session::now_secs;
 
 /// Closed tabs whose name fuzzy-matches `partial`, newest first. Open tabs
-/// are left out: the tab dropdown lists those.
+/// are left out: the tab dropdown lists those. `command` is `kiro` or `claude`.
 pub(crate) fn complete_kiro_names(
     partial: &str,
     names: &NamedTabs,
+    command: &str,
     visitor: &mut CompletionVisitor<'_>,
 ) -> Result<(), Box<dyn std::error::Error>> {
     let needle = partial.to_lowercase();
@@ -24,14 +25,14 @@ pub(crate) fn complete_kiro_names(
         if !fuzzy_matches(closed.name(), &needle) {
             continue;
         }
-        let agent = closed.agent().unwrap_or("kairn");
+        let when = age(now.saturating_sub(closed.last_used()));
+        let detail = match command {
+            "kiro" => format!("{}, {when}", closed.agent().unwrap_or("kairn")),
+            _ => when,
+        };
         let e = Entry {
-            text: format!("kiro --name={}", closed.name()),
-            display: format!(
-                "{}  ({agent}, {})",
-                closed.name(),
-                age(now.saturating_sub(closed.last_used()))
-            ),
+            text: format!("{command} --name={}", closed.name()),
+            display: format!("{}  ({detail})", closed.name()),
             kind: "session",
         };
         if !visitor(&e)? {

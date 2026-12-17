@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use super::{name_of, KiroTabRegistry};
+use super::KiroTabRegistry;
 use crate::kiro_name::sanitize_name;
 use crate::kiro_session::{new_tab_id, KiroSession};
 use crate::session::schema::{KiroSessionState, KiroTabState, KiroTabStatus};
@@ -64,7 +64,7 @@ impl KiroTabRegistry {
 
     fn load_legacy(&mut self, legacy: &[KiroSessionState]) {
         for (i, old) in legacy.iter().enumerate() {
-            let raw = name_of(old.name()).unwrap_or(old.name());
+            let raw = self.name_in(old.name()).unwrap_or(old.name());
             let saved = KiroTabState {
                 state: KiroTabStatus::Open,
                 session_id: old.session_id().map(str::to_string),

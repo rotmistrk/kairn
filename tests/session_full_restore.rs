@@ -35,7 +35,14 @@ fn session_save_restore_preserves_cursor_positions() {
 
     // Save session
     let registry = KiroTabRegistry::default();
-    session::save_session(&mut desktop, &root, &registry, &[]).unwrap();
+    session::save_session(
+        &mut desktop,
+        &root,
+        &registry,
+        &KiroTabRegistry::with_prefix("Claude:"),
+        &[],
+    )
+    .unwrap();
 
     // Load session
     let loaded = session::load_session(&root).unwrap();

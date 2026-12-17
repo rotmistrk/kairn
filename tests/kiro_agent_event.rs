@@ -148,6 +148,7 @@ fn the_session_id_reaches_the_tab_and_the_state_file() {
         tab: tab.clone(),
         session_id: session.to_string(),
         event: "UserPromptSubmit".to_string(),
+        detail: String::new(),
     };
     let reply = h.exec_mcp(action("sess_1")).unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(reply["changed"], true);
@@ -172,6 +173,7 @@ fn an_unknown_tab_is_answered_not_fatal() {
             tab: "gone".into(),
             session_id: "sess_x".into(),
             event: "UserPromptSubmit".into(),
+            detail: String::new(),
         })
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(reply["known"], false);

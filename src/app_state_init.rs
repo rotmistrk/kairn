@@ -27,7 +27,7 @@ use crate::build_state::BuildState;
 use crate::handler_context::open_tty_for_title;
 use crate::hook_watch::HookWatch;
 use crate::iterm_out::ItermOut;
-use crate::kiro_registry::KiroTabRegistry;
+use crate::kiro_registry::{KiroTabRegistry, CLAUDE_PREFIX};
 use crate::kiro_restore_state::KiroRestoreState;
 use crate::table_autosave::TableAutosave;
 use crate::ui_chrome::UiChrome;
@@ -116,6 +116,7 @@ impl AppState {
             cursor_pos: (0, 0),
             messages: Arc::new(Mutex::new(MessageRing::new())),
             kiro_registry: KiroTabRegistry::default(),
+            claude_registry: KiroTabRegistry::with_prefix(CLAUDE_PREFIX),
             kiro_restore: KiroRestoreState::default(),
             iterm: ItermOut::default(),
             mcp: McpState::default(),

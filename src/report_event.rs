@@ -11,6 +11,7 @@ use std::time::Duration;
 
 use serde_json::{json, Value};
 
+use crate::agent_detail::tool_detail;
 use crate::mcp::log::log;
 
 /// Longest hook JSON read from stdin, in bytes.
@@ -32,7 +33,7 @@ pub fn build_request(tab: &str, hook_json: &str) -> Option<String> {
         "jsonrpc": "2.0",
         "id": 1,
         "method": "kairn/agent_event",
-        "params": {"tab": tab, "session_id": session_id, "event": name},
+        "params": {"tab": tab, "session_id": session_id, "event": name, "detail": tool_detail(&event)},
     });
     Some(request.to_string())
 }

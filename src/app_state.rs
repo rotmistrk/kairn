@@ -4,6 +4,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 
+use crate::agent_kind::AgentKind;
 use crate::build_state::BuildState;
 use crate::editor_shared::EditorShared;
 use crate::eviction::PendingTab;
@@ -34,6 +35,8 @@ pub struct AppState {
     pub(crate) messages: Arc<Mutex<MessageRing>>,
     /// Registry of active kiro tabs for session persistence.
     pub(crate) kiro_registry: KiroTabRegistry,
+    /// Claude Code tabs (same bookkeeping as Kiro's, `Claude:` titles).
+    pub(crate) claude_registry: KiroTabRegistry,
     /// Restored Kiro tabs waiting to start; resumed ones watched for a busy session.
     pub(crate) kiro_restore: KiroRestoreState,
     /// kairn's state for iTerm2 (`terminal.iterm2`).
@@ -195,6 +198,25 @@ impl AppState {
     }
     pub fn kiro_registry(&self) -> &KiroTabRegistry {
         &self.kiro_registry
+    }
+    /// The registry of `kind`'s tabs.
+    pub fn registry(&self, kind: AgentKind) -> &KiroTabRegistry {
+        match kind {
+            AgentKind::Kiro => &self.kiro_registry,
+            AgentKind::Claude => &self.claude_registry,
+        }
+    }
+    pub fn registry_mut(&mut self, kind: AgentKind) -> &mut KiroTabRegistry {
+        match kind {
+            AgentKind::Kiro => &mut self.kiro_registry,
+            AgentKind::Claude => &mut self.claude_registry,
+        }
+    }
+    pub fn claude_registry(&self) -> &KiroTabRegistry {
+        &self.claude_registry
+    }
+    pub fn claude_registry_mut(&mut self) -> &mut KiroTabRegistry {
+        &mut self.claude_registry
     }
     pub fn kiro_registry_mut(&mut self) -> &mut KiroTabRegistry {
         &mut self.kiro_registry

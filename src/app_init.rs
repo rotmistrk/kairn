@@ -59,6 +59,7 @@ pub fn build_app_with_config(root_dir: &Path, config: LoadedConfig) -> (Program,
     completer.set_lsp_languages(app_state.lsp_languages().clone());
     completer.set_roots(app_state.scripting().completer_roots().clone());
     completer.set_kiro_names(app_state.kiro_registry().named_tabs());
+    completer.set_claude_names(app_state.claude_registry().named_tabs());
     // Restored tabs are checked against it and `kiro --resume-id=` completes from it.
     let kiro_cmd = app_state.settings().kiro().cmd().to_vec();
     app_state.kiro_restore().list().refresh(&kiro_cmd, root_dir);

@@ -171,6 +171,7 @@ fn a_session_id_from_the_hook_is_saved_with_the_tab() {
             tab,
             session_id: "sess_42".into(),
             event: "UserPromptSubmit".into(),
+            detail: String::new(),
         })
         .unwrap_or_else(|e| panic!("{e}"));
     assert_eq!(reply["changed"], true);
@@ -206,6 +207,7 @@ fn after_a_restart_the_tabs_come_back_with_names_ids_sessions_and_agents() {
         tab,
         session_id: "sess_7".into(),
         event: "UserPromptSubmit".into(),
+        detail: String::new(),
     })
     .unwrap_or_else(|e| panic!("{e}"));
     drop(h);

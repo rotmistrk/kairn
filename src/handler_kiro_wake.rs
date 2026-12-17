@@ -8,7 +8,9 @@ use txv_core::program::CommandContext;
 use txv_widgets::pty_terminal::PtyTerminal;
 use txv_widgets::tiled_workspace::TiledWorkspace;
 
+use crate::agent_kind::AgentKind;
 use crate::handler::{downcast_desktop, AppState};
+use crate::handler_claude::wake_claude_tab;
 use crate::kiro_session_list::Known;
 use crate::session::kiro_restore_argv;
 use crate::slots::SlotId;
@@ -60,6 +62,9 @@ fn start_tab(desktop: &mut TiledWorkspace, state: &mut AppState, sink: &EventSin
     let Some(idx) = dormant_index(desktop, title) else {
         return;
     };
+    if AgentKind::of_title(title) == Some(AgentKind::Claude) {
+        return wake_claude_tab(desktop, state, sink, idx, title);
+    }
     let Some(tab_id) = state.kiro_registry().tab_id_of(title).map(str::to_string) else {
         return;
     };
@@ -73,7 +78,7 @@ fn start_tab(desktop: &mut TiledWorkspace, state: &mut AppState, sink: &EventSin
         agent.as_deref(),
     );
     let term_settings = TermSettings::kiro(state.settings(), state.bindings());
-    let term = new_kiro_terminal_argv(&argv, state.root_dir(), &term_settings, &tab_id);
+    let term = new_kiro_terminal_argv(&argv, state.root_dir(), &term_settings, &tab_id, AgentKind::Kiro);
     if let Some(panel) = desktop.panel_mut(SlotId::Tools as usize) {
         panel.replace_view(idx, term);
     }

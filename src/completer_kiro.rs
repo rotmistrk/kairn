@@ -44,7 +44,7 @@ pub(crate) fn complete_kiro(
         });
     }
     if let Some(partial) = sub.strip_prefix("--name=") {
-        return complete_kiro_names(partial, lists.names, visitor);
+        return complete_kiro_names(partial, lists.names, "kiro", visitor);
     }
     if let Some(partial) = sub.strip_prefix("--resume-id=") {
         return complete_kiro_sessions(partial, lists.sessions, lists.names, visitor);
@@ -56,6 +56,28 @@ pub(crate) fn complete_kiro(
     for o in KIRO_OPTS.iter().filter(|o| o.starts_with(sub)) {
         let e = Entry {
             text: format!("kiro {o}"),
+            display: o.to_string(),
+            kind: "option",
+        };
+        if !visitor(&e)? {
+            break;
+        }
+    }
+    Ok(())
+}
+
+/// `claude` completions: `--name=<closed tab>` and the options kairn takes itself.
+pub(crate) fn complete_claude(
+    sub: &str,
+    names: &NamedTabs,
+    visitor: &mut CompletionVisitor<'_>,
+) -> Result<(), Box<dyn std::error::Error>> {
+    if let Some(partial) = sub.strip_prefix("--name=") {
+        return complete_kiro_names(partial, names, "claude", visitor);
+    }
+    for o in ["--name=", "--new"].iter().filter(|o| o.starts_with(sub)) {
+        let e = Entry {
+            text: format!("claude {o}"),
             display: o.to_string(),
             kind: "option",
         };

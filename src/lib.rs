@@ -2,6 +2,8 @@
 
 #![allow(dead_code)]
 
+pub mod agent_detail;
+pub mod agent_kind;
 pub mod alt_screen_settings;
 pub mod app_init;
 pub mod app_palette;
@@ -22,6 +24,12 @@ pub mod build_parse;
 pub(crate) mod build_signal;
 pub mod build_state;
 mod cairn_logo;
+pub mod claude_events;
+pub mod claude_files;
+pub mod claude_launch;
+pub mod claude_session_id;
+pub mod claude_settings;
+pub mod claude_status;
 pub mod clipboard;
 pub mod command_store;
 pub mod commands;
@@ -34,6 +42,7 @@ mod completer_kiro_sessions;
 pub mod completer_symbol;
 pub mod config;
 mod config_autosave;
+mod config_claude;
 pub mod config_colors;
 mod config_late;
 mod config_limits;
@@ -71,12 +80,14 @@ pub mod grep;
 pub(crate) mod grep_worker;
 pub mod gutter_signs;
 pub mod handler;
+pub mod handler_agent_name;
 pub mod handler_badges;
 pub mod handler_badges_pty;
 mod handler_badges_signal;
 pub mod handler_badges_task;
 pub mod handler_build;
 pub mod handler_build_errors;
+pub mod handler_claude;
 pub mod handler_clipboard;
 pub mod handler_close;
 pub mod handler_confirm;

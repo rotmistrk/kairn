@@ -141,6 +141,7 @@ pub(crate) fn closed_tab_at(panel: &mut TabPanel, idx: usize) -> ClosedTab {
 pub(crate) fn on_tab_removed(state: &mut AppState, closed: &ClosedTab) {
     let keep = state.settings().kiro().history();
     state.kiro_registry.close(closed.title(), keep);
+    state.claude_registry.close(closed.title(), keep);
     state.ui_mut().set_tab_titles_dirty(true);
     if let Some(id) = closed.buffer() {
         state.workspace_mut().buffers_mut().release(id);

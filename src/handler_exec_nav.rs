@@ -3,8 +3,9 @@
 use txv_core::message::Message;
 use txv_core::prelude::EventSink;
 
+use crate::agent_kind::AgentKind;
 use crate::kiro_name::sanitize_name;
-use crate::kiro_registry::{title_for, Renamed};
+use crate::kiro_registry::Renamed;
 use txv_core::program::CommandContext;
 use txv_widgets::tiled_workspace::commands::{
     CM_TW_CYCLE_SUBPANEL, CM_TW_FOCUS_DOWN, CM_TW_FOCUS_LEFT, CM_TW_FOCUS_RIGHT, CM_TW_FOCUS_UP, CM_TW_GROW_H,
@@ -117,9 +118,12 @@ pub(crate) fn cmd_tab_rename(ctx: &mut CommandContext, state: &mut AppState, arg
     };
     let slot = desktop.focused_panel();
     let old_title = desktop.panel(slot).and_then(|p| p.active_title().map(String::from));
-    let is_kiro = old_title.as_deref().is_some_and(|t| state.kiro_registry().contains(t));
-    let new_part = if is_kiro {
-        match rename_kiro(state, &sink, old_title.as_deref().unwrap_or(""), arg) {
+    let kind = old_title
+        .as_deref()
+        .and_then(AgentKind::of_title)
+        .filter(|k| state.registry(*k).contains(old_title.as_deref().unwrap_or("")));
+    let new_part = if let Some(kind) = kind {
+        match rename_agent(state, &sink, kind, old_title.as_deref().unwrap_or(""), arg) {
             Some(name) => name,
             None => return,
         }
@@ -131,9 +135,9 @@ pub(crate) fn cmd_tab_rename(ctx: &mut CommandContext, state: &mut AppState, arg
     }
 }
 
-/// Rename a Kiro tab's entry first: the name is cleaned up and must not be
+/// Rename an agent tab's entry first: the name is cleaned up and must not be
 /// open already. Returns the name to put in the title, `None` to stop.
-fn rename_kiro(state: &mut AppState, sink: &EventSink, old_title: &str, arg: &str) -> Option<String> {
+fn rename_agent(state: &mut AppState, sink: &EventSink, kind: AgentKind, old_title: &str, arg: &str) -> Option<String> {
     let name = match sanitize_name(arg) {
         Ok(name) => name,
         Err(e) => {
@@ -141,8 +145,8 @@ fn rename_kiro(state: &mut AppState, sink: &EventSink, old_title: &str, arg: &st
             return None;
         }
     };
-    let new_title = title_for(name.as_str());
-    match state.kiro_registry_mut().rename(old_title, &new_title) {
+    let new_title = state.registry(kind).title_of_name(name.as_str());
+    match state.registry_mut(kind).rename(old_title, &new_title) {
         Err(e) => {
             push_status(sink, Message::error("rename", e));
             return None;

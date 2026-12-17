@@ -32,10 +32,12 @@ pub fn save_session(
     desktop: &mut TiledWorkspace,
     root_dir: &Path,
     kiro_registry: &KiroTabRegistry,
+    claude_registry: &KiroTabRegistry,
     roots: &[&Path],
 ) -> Result<(), String> {
-    let state = save::collect_state(desktop, root_dir, kiro_registry, roots);
-    if state.editor_tabs.is_empty() && state.unfolded_dirs.is_empty() && state.kiro_tabs.is_empty() {
+    let state = save::collect_state(desktop, root_dir, kiro_registry, claude_registry, roots);
+    let no_agents = state.kiro_tabs.is_empty() && state.claude_tabs.is_empty();
+    if state.editor_tabs.is_empty() && state.unfolded_dirs.is_empty() && no_agents {
         return Ok(());
     }
     let path = root_dir.join(STATE_FILE);

@@ -5,6 +5,7 @@ use std::path::Path;
 use rusticle::interpreter::Interpreter;
 
 use crate::config_autosave::extract_autosave_settings;
+use crate::config_claude::extract_claude_settings;
 use crate::config_limits::extract_limit_settings;
 use crate::config_markdown::extract_markdown_settings;
 use crate::config_terminal::extract_terminal_settings;
@@ -66,6 +67,7 @@ pub(crate) fn extract_settings(interp: &Interpreter) -> AppSettings {
     extract_limit_settings(interp, &mut settings);
     extract_autosave_settings(interp, &mut settings);
     extract_markdown_settings(interp, &mut settings);
+    extract_claude_settings(interp, &mut settings);
     if let Some(val) = interp.get_var("clipboard.max_entries") {
         if let Ok(n) = val.as_int() {
             settings.clipboard_max = n as usize;

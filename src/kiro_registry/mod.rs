@@ -16,6 +16,14 @@ use crate::kiro_session::{new_tab_id, now_secs, KiroSession};
 /// Kiro tab titles are `Kiro:NAME`.
 pub const TITLE_PREFIX: &str = "Kiro:";
 
+/// Claude Code tab titles are `Claude:NAME`.
+pub const CLAUDE_PREFIX: &str = "Claude:";
+
+/// True for the title of any agent tab (Kiro or Claude Code).
+pub fn is_agent_title(title: &str) -> bool {
+    title.starts_with(TITLE_PREFIX) || title.starts_with(CLAUDE_PREFIX)
+}
+
 /// Named tabs (open and closed) for completion, newest first; shared with the completer.
 pub type NamedTabs = Arc<Mutex<Vec<NamedTab>>>;
 
@@ -31,22 +39,55 @@ pub fn title_for(name: &str) -> String {
 
 /// Registry of Kiro tabs keyed by name. Open entries have a tab in the tools
 /// panel; closed entries keep their session so the name can resume it.
-#[derive(Debug, Default)]
+#[derive(Debug)]
 pub struct KiroTabRegistry {
+    /// The part of a tab title before the name (`Kiro:`, `Claude:`).
+    prefix: &'static str,
     entries: BTreeMap<String, KiroSession>,
     /// Something changed that `.kairn.state` should hold.
     dirty: bool,
     named_tabs: NamedTabs,
 }
 
+impl Default for KiroTabRegistry {
+    fn default() -> Self {
+        Self::with_prefix(TITLE_PREFIX)
+    }
+}
+
 impl KiroTabRegistry {
+    /// An empty registry whose tab titles start with `prefix`.
+    pub fn with_prefix(prefix: &'static str) -> Self {
+        Self {
+            prefix,
+            entries: BTreeMap::new(),
+            dirty: false,
+            named_tabs: NamedTabs::default(),
+        }
+    }
+
+    /// The name in `title`, `None` for a title of another kind of tab.
+    pub fn name_in<'a>(&self, title: &'a str) -> Option<&'a str> {
+        title.strip_prefix(self.prefix)
+    }
+
+    /// The tab title for `name`.
+    pub fn title_of_name(&self, name: &str) -> String {
+        format!("{}{name}", self.prefix)
+    }
+
+    /// True when `title` belongs to this registry's kind of tab.
+    pub fn owns_title(&self, title: &str) -> bool {
+        title.starts_with(self.prefix)
+    }
+
     /// Any entry, open or closed.
     pub fn entry(&self, name: &str) -> Option<&KiroSession> {
         self.entries.get(name)
     }
 
     fn open_entry(&self, title: &str) -> Option<&KiroSession> {
-        name_of(title).and_then(|n| self.entries.get(n)).filter(|e| e.open)
+        self.name_in(title).and_then(|n| self.entries.get(n)).filter(|e| e.open)
     }
 
     fn by_tab(&self, tab_id: &str) -> Option<(&String, &KiroSession)> {
@@ -73,7 +114,7 @@ impl KiroTabRegistry {
 
     /// Open a fresh entry for the tab titled `title`; returns its tab id.
     pub fn register(&mut self, title: &str) -> String {
-        let name = name_of(title).unwrap_or(title).to_string();
+        let name = self.name_in(title).unwrap_or(title).to_string();
         self.open(&name, None, None, None)
     }
 
@@ -99,7 +140,9 @@ impl KiroTabRegistry {
 
     /// The current title of open tab `tab_id`.
     pub fn title_of(&self, tab_id: &str) -> Option<String> {
-        self.by_tab(tab_id).filter(|(_, e)| e.open).map(|(n, _)| title_for(n))
+        self.by_tab(tab_id)
+            .filter(|(_, e)| e.open)
+            .map(|(n, _)| self.title_of_name(n))
     }
 
     pub fn session_of(&self, tab_id: &str) -> Option<&str> {

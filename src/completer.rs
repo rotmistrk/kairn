@@ -54,6 +54,8 @@ pub struct AppCompleter {
     roots: RootsList,
     /// Closed Kiro tabs, for `kiro --name=`.
     kiro_names: NamedTabs,
+    /// Closed Claude tabs, for `claude --name=`.
+    claude_names: NamedTabs,
     /// Kiro's own sessions of the project, for `kiro --resume-id=`.
     kiro_sessions: KiroSessionList,
 }
@@ -66,6 +68,7 @@ impl AppCompleter {
             lsp_languages: Arc::new(Mutex::new(Vec::new())),
             roots: Arc::new(Mutex::new(Vec::new())),
             kiro_names: NamedTabs::default(),
+            claude_names: NamedTabs::default(),
             kiro_sessions: KiroSessionList::default(),
         }
     }
@@ -78,6 +81,7 @@ impl AppCompleter {
             lsp_languages: Arc::new(Mutex::new(Vec::new())),
             roots: Arc::new(Mutex::new(Vec::new())),
             kiro_names: NamedTabs::default(),
+            claude_names: NamedTabs::default(),
             kiro_sessions: KiroSessionList::default(),
         }
     }
@@ -93,6 +97,11 @@ impl AppCompleter {
     /// Share the tab list of the Kiro registry.
     pub fn set_kiro_names(&mut self, names: NamedTabs) {
         self.kiro_names = names;
+    }
+
+    /// Share the closed Claude tabs.
+    pub fn set_claude_names(&mut self, names: NamedTabs) {
+        self.claude_names = names;
     }
 
     /// Share Kiro's session list.
@@ -119,6 +128,9 @@ impl AppCompleter {
         if let Some(sub) = trimmed.strip_prefix("kiro ") {
             let lists = KiroLists::new(&self.kiro_names, &self.kiro_sessions);
             return Some(crate::completer_kiro::complete_kiro(sub, &self.root, &lists, visitor));
+        }
+        if let Some(sub) = trimmed.strip_prefix("claude ") {
+            return Some(crate::completer_kiro::complete_claude(sub, &self.claude_names, visitor));
         }
         if let Some(sub) = trimmed.strip_prefix("split ") {
             return Some(complete_split(sub, &self.root, visitor));

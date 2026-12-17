@@ -120,6 +120,11 @@ In iTerm2 kairn also shows the Kiro tabs' state in the window's progress
 bar and notifies while it is not focused (terminal.iterm2).
 Kiro tabs add the state as a word (working, waiting, done, idle, error);
 set kiro.tab-status glyph for the badge alone.
+M-x claude starts Claude Code in a tab named like Kiro's (Claude:NAME); it
+comes back after a restart with its conversation. Claude sends no terminal
+signals: kairn gives it hooks (a settings file of its own, not yours) that
+report working, waiting for approval and done. claude.cmd and claude.sop
+are the settings.
 Programs report this with terminal escape sequences (OSC 7501 from kiro,
 OSC 9;4 progress, OSC 133 shell prompts). Notifications (OSC 9, 777, 1337)
 go to the message ring. A program that sends none gets the spinner for

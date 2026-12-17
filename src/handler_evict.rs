@@ -69,7 +69,7 @@ fn can_evict_lru(desktop: &mut TiledWorkspace, state: &AppState, slot: SlotId, l
     state.settings().kiro().evict() == KiroEvict::Close
         && panel
             .tab_title(lru_idx)
-            .is_some_and(|t| state.kiro_registry().contains(t))
+            .is_some_and(|t| state.kiro_registry().contains(t) || state.claude_registry().contains(t))
 }
 
 fn evict_and_insert(

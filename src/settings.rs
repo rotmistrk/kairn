@@ -7,6 +7,7 @@ use txv_widgets::PageKeys;
 
 pub use crate::alt_screen_settings::AltScreenSettings;
 pub use crate::autosave_settings::AutosaveSettings;
+pub use crate::claude_settings::ClaudeSettings;
 pub use crate::editor_settings::{CursorStyle, EditorSettings};
 pub use crate::git_log_pages::LogPages;
 pub use crate::kiro_settings::{KiroEvict, KiroLaunchSettings, KiroRestore};
@@ -46,6 +47,7 @@ pub struct AppSettings {
     pub(crate) tree_connectors: bool,
     pub(crate) clipboard_max: usize,
     pub(crate) kiro: KiroLaunchSettings,
+    pub(crate) claude: ClaudeSettings,
     /// Undo history per table/tree view, in MiB (`undo.memory-mb`).
     pub(crate) undo_memory_mb: usize,
     /// Larger JSON/CSV files open as text, in MiB (`structured.max-file-mb`).
@@ -87,6 +89,7 @@ impl Default for AppSettings {
             tree_connectors: true,
             clipboard_max: 50,
             kiro: KiroLaunchSettings::default(),
+            claude: ClaudeSettings::default(),
             undo_memory_mb: 128,
             structured_max_mb: 10,
             log_pages: LogPages::new(200, 400),
@@ -141,6 +144,12 @@ impl AppSettings {
     }
     pub fn kiro(&self) -> &KiroLaunchSettings {
         &self.kiro
+    }
+    pub fn claude(&self) -> &ClaudeSettings {
+        &self.claude
+    }
+    pub fn claude_mut(&mut self) -> &mut ClaudeSettings {
+        &mut self.claude
     }
     pub fn kiro_mut(&mut self) -> &mut KiroLaunchSettings {
         &mut self.kiro

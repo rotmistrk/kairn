@@ -112,6 +112,14 @@ set terminal.scrollback 2000
 # Kiro tab: "ask" (default) asks first, like any terminal; "close" closes it at
 # once (it can be reopened by name).
 # set kiro.evict ask
+# Claude Code (M-x claude [--name NAME] [--new] [claude options]). Tabs are named
+# like Kiro's, are restored after a restart (claude --resume ID) and show their
+# state from Claude's hooks. History size and eviction follow kiro.history and
+# kiro.evict. The command to run, as a list:
+# set claude.cmd %[claude]
+# Give Claude kairn's agent SOP (an appended system prompt; nothing is written
+# into the project or ~/.claude):
+# set claude.sop on
 # PgUp/PgDn in a terminal outside scroll mode: "app" sends them to the
 # program (default), "scroll" scrolls kairn's history instead.
 # set terminal.pageup app

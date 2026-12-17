@@ -11,6 +11,7 @@ use txv_core::view::{HandleResult, View};
 
 pub use txv_widgets::PtyTerminal as TerminalView;
 
+use crate::agent_kind::AgentKind;
 use crate::keymap::SharedBindings;
 use crate::settings::AppSettings;
 use crate::term_settings::TermSettings;
@@ -59,38 +60,54 @@ pub fn new_shell_with_command(cmd: &str, cwd: &Path, settings: &TermSettings) ->
 /// Spawn a kiro terminal from a fully-built argv list.
 /// First element is the program, rest are arguments.
 /// KAIRN_MCP_SOCKET and KAIRN_TAB (the stable tab id) are injected into the environment.
-pub fn new_kiro_terminal_argv(argv: &[String], cwd: &Path, settings: &TermSettings, tab_id: &str) -> Box<dyn View> {
+pub fn new_kiro_terminal_argv(
+    argv: &[String],
+    cwd: &Path,
+    settings: &TermSettings,
+    tab_id: &str,
+    kind: AgentKind,
+) -> Box<dyn View> {
+    let product = kind.product();
     if env::var("KAIRN_TEST").is_ok() {
-        return Box::new(FallbackTerminal::new("Kiro"));
+        return Box::new(FallbackTerminal::new(product));
     }
     let (program, args) = match argv.split_first() {
         Some((p, a)) => (p.as_str(), a),
         None => {
             return Box::new(FallbackTerminal::with_error(
-                "Kiro (failed)",
-                "empty kiro.cmd".to_string(),
+                format!("{product} (failed)"),
+                format!("empty {} command", kind.source()),
             ));
         }
     };
     let arg_refs: Vec<&str> = args.iter().map(|s| s.as_str()).collect();
     let socket_val = env::var("KAIRN_MCP_SOCKET").unwrap_or_default();
-    let mut envs: Vec<(&str, &str)> = Vec::new();
-    if !socket_val.is_empty() {
-        envs.push(("KAIRN_MCP_SOCKET", &socket_val));
-    }
-    if !tab_id.is_empty() {
-        envs.push(("KAIRN_TAB", tab_id));
-    }
+    let envs = agent_env(&socket_val, tab_id);
     match TerminalView::spawn_command_with_env(program, &arg_refs, cwd, 80, 24, &envs) {
         Ok(mut term) => {
             settings.apply(&mut term);
             Box::new(term)
         }
         Err(e) => {
-            log::error!("Failed to spawn kiro: {}", e);
-            Box::new(FallbackTerminal::with_error("Kiro (failed)", format!("{program}: {e}")))
+            log::error!("Failed to spawn {}: {}", kind.source(), e);
+            Box::new(FallbackTerminal::with_error(
+                format!("{product} (failed)"),
+                format!("{program}: {e}"),
+            ))
         }
     }
+}
+
+/// The variables an agent's hooks and MCP bridge need to find kairn again.
+fn agent_env<'a>(socket: &'a str, tab_id: &'a str) -> Vec<(&'a str, &'a str)> {
+    let mut envs = Vec::new();
+    if !socket.is_empty() {
+        envs.push(("KAIRN_MCP_SOCKET", socket));
+    }
+    if !tab_id.is_empty() {
+        envs.push(("KAIRN_TAB", tab_id));
+    }
+    envs
 }
 
 /// Minimal fallback when PTY spawn fails.

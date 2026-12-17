@@ -25,6 +25,7 @@ pub(super) fn agent_event_response(id: &Value, params: Option<&Value>, queue: Op
         tab: tab.to_string(),
         session_id: session_id.to_string(),
         event: text(params, "event").to_string(),
+        detail: text(params, "detail").to_string(),
     };
     match queue.send(action) {
         Ok(result) => jsonrpc_result(id, &result),

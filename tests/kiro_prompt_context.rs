@@ -70,6 +70,7 @@ fn event(h: &mut TestHarness, tab: &str, name: &str) -> Value {
         tab: tab.to_string(),
         session_id: "sess_c".to_string(),
         event: name.to_string(),
+        detail: String::new(),
     })
     .unwrap_or_else(|e| panic!("{e}"))
 }

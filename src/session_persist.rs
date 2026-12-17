@@ -10,7 +10,13 @@ use crate::session;
 /// else: the next change tries again.
 pub fn save_now(desktop: &mut TiledWorkspace, state: &AppState) {
     let roots = state.roots().paths();
-    if let Err(e) = session::save_session(desktop, state.root_dir(), state.kiro_registry(), &roots) {
+    if let Err(e) = session::save_session(
+        desktop,
+        state.root_dir(),
+        state.kiro_registry(),
+        state.claude_registry(),
+        &roots,
+    ) {
         log::warn!("session save: {e}");
     }
 }

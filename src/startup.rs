@@ -19,13 +19,13 @@ use txv_core::palette::{self as pal, set_palette, ThemeMode};
 use txv_render::color::{detect_color_mode, ColorMode};
 use txv_widgets::tiled_workspace::TiledWorkspace;
 
+use crate::agent_kind::AgentKind;
 use crate::completer::refresh_commands;
 use crate::config_colors::apply_chrome_config;
 use crate::config_late::apply_late_settings;
 use crate::handler::AppState;
 use crate::handler_exec_misc::refresh_completer_roots;
 use crate::handler_lsp_cmd::refresh_lsp_languages;
-use crate::kiro_registry::title_for;
 use crate::mcp::agent_file::write_agent_file;
 use crate::mcp::listener::{start_mcp_listener, SharedCommandQueue};
 use crate::mcp::snapshot::McpSnapshot;
@@ -159,18 +159,24 @@ pub fn restore_saved_session(
         .kiro_registry_mut()
         .load(sess.kiro_tabs(), sess.kiro_sessions());
     session::restore_kiro_tabs(desktop, app_state.kiro_registry());
+    app_state.claude_registry_mut().load(sess.claude_tabs(), &[]);
+    session::restore_kiro_tabs(desktop, app_state.claude_registry());
     start_kiro_restore(app_state);
 }
 
 /// Ask Kiro for its sessions (in the background) and, without lazy restore,
 /// start every restored Kiro tab now.
 pub fn start_kiro_restore(app_state: &mut AppState) {
-    let registry = app_state.kiro_registry();
-    if !registry.any_session() || app_state.settings().kiro().lazy_restore() {
+    if app_state.settings().kiro().lazy_restore() {
         return;
     }
     let mut titles = Vec::new();
-    registry.visit_open(&mut |name, _| titles.push(title_for(name)));
+    for kind in [AgentKind::Kiro, AgentKind::Claude] {
+        let registry = app_state.registry(kind);
+        if registry.any_session() {
+            registry.visit_open(&mut |name, _| titles.push(registry.title_of_name(name)));
+        }
+    }
     let now = Instant::now();
     for title in titles {
         app_state.kiro_restore_mut().request(&title, now, now, 1);

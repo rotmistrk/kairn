@@ -29,6 +29,7 @@ pub mod tools_search;
 pub mod tools_todo;
 pub mod tools_write;
 
+pub use agent_hooks::{current_bin, hook_command};
 pub use cursor_pos::CursorPos;
 pub use selection_range::SelectionRange;
 pub use snapshot::McpSnapshot;

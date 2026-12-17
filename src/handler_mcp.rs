@@ -93,7 +93,6 @@ fn dispatch_mcp_action(
         McpAction::Undo { name } => mcp_undo_redo(desktop, name, History::Undo),
         McpAction::Redo { name } => mcp_undo_redo(desktop, name, History::Redo),
         McpAction::EvalTcl { script } => mcp_eval_tcl(state, script),
-        McpAction::AgentEvent { tab, session_id, event } => mcp_agent_event(desktop, state, tab, session_id, event),
         McpAction::ListRoots => mcp_list_roots(state),
         McpAction::AddRoot { path } => mcp_add_root(state, sink, path),
         McpAction::RemoveRoot { path } => mcp_remove_root(state, sink, path),
@@ -127,6 +126,12 @@ fn dispatch_mcp_split_git_lsp(
         | McpAction::LspRename { .. }
         | McpAction::LspCodeAction { .. }
         | McpAction::LspFormat { .. } => dispatch_mcp_lsp(action, sink),
+        McpAction::AgentEvent {
+            tab,
+            session_id,
+            event,
+            detail,
+        } => mcp_agent_event(desktop, state, [tab, session_id, event, detail]),
         McpAction::RefreshSnapshot => refresh_mcp_snapshot(desktop, state),
         _ => dispatch_mcp_todo(action, desktop),
     }

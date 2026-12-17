@@ -63,6 +63,7 @@ fn hook_reports(h: &mut TestHarness, title: &str, session: &str) {
         tab,
         session_id: session.to_string(),
         event: "UserPromptSubmit".to_string(),
+        detail: String::new(),
     })
     .unwrap_or_else(|e| panic!("{e}"));
 }

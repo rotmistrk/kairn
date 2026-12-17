@@ -20,11 +20,17 @@ impl KiroDormantView {
             Some(id) => format!("resumes session {id}"),
             None => "starts a new conversation".to_string(),
         };
+        let product = title.split(':').next().unwrap_or("Kiro");
+        let which = match (agent, product) {
+            (Some(a), _) => format!(" (agent {a})"),
+            (None, "Kiro") => " (agent kairn)".to_string(),
+            (None, _) => String::new(),
+        };
         let lines = vec![
             title.to_string(),
-            format!("{session} (agent {})", agent.unwrap_or("kairn")),
+            format!("{session}{which}"),
             String::new(),
-            "Kiro starts when you use this tab.".to_string(),
+            format!("{product} starts when you use this tab."),
         ];
         Self {
             state: ViewState::default(),

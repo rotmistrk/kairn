@@ -33,6 +33,9 @@ pub struct SessionState {
     /// Kiro tabs by name, open and closed.
     #[serde(default)]
     pub(crate) kiro_tabs: BTreeMap<String, KiroTabState>,
+    /// Claude Code tabs by name, open and closed.
+    #[serde(default)]
+    pub(crate) claude_tabs: BTreeMap<String, KiroTabState>,
     #[serde(default)]
     pub(crate) split: Option<SplitState>,
     /// Additional workspace root directories (absolute paths).
@@ -50,6 +53,9 @@ impl SessionState {
     }
     pub fn kiro_tabs(&self) -> &BTreeMap<String, KiroTabState> {
         &self.kiro_tabs
+    }
+    pub fn claude_tabs(&self) -> &BTreeMap<String, KiroTabState> {
+        &self.claude_tabs
     }
     pub fn layout(&self) -> &str {
         &self.layout
@@ -98,6 +104,7 @@ impl Default for SessionState {
             unfolded_dirs: Vec::new(),
             kiro_sessions: Vec::new(),
             kiro_tabs: BTreeMap::new(),
+            claude_tabs: BTreeMap::new(),
             split: None,
             roots: Vec::new(),
         }

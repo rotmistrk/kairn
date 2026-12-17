@@ -16,6 +16,7 @@ pub(super) fn collect_state(
     desktop: &mut TiledWorkspace,
     root_dir: &Path,
     kiro_registry: &KiroTabRegistry,
+    claude_registry: &KiroTabRegistry,
     roots: &[&Path],
 ) -> SessionState {
     let layout = match desktop.layout_mode() {
@@ -46,6 +47,7 @@ pub(super) fn collect_state(
         unfolded_dirs,
         kiro_sessions: Vec::new(),
         kiro_tabs,
+        claude_tabs: claude_registry.to_state(),
         split,
         roots: saved_roots,
     }

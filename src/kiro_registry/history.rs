@@ -2,7 +2,7 @@
 
 use std::collections::BTreeMap;
 
-use super::{name_of, KiroTabRegistry};
+use super::KiroTabRegistry;
 use crate::kiro_named_tab::NamedTab;
 use crate::kiro_session::{now_secs, KiroSession};
 
@@ -21,7 +21,7 @@ impl KiroTabRegistry {
     /// (at most `keep` closed tabs, oldest dropped first); without one there is
     /// nothing to reopen, so it is forgotten.
     pub fn close(&mut self, title: &str, keep: usize) {
-        let Some(name) = name_of(title) else {
+        let Some(name) = self.name_in(title) else {
             return;
         };
         let Some(entry) = self.entries.get_mut(name).filter(|e| e.open) else {
@@ -62,7 +62,7 @@ impl KiroTabRegistry {
     /// # Errors
     /// A message when another open tab already has the new name.
     pub fn rename(&mut self, old_title: &str, new_title: &str) -> Result<Renamed, String> {
-        let (Some(old), Some(new)) = (name_of(old_title), name_of(new_title)) else {
+        let (Some(old), Some(new)) = (self.name_in(old_title), self.name_in(new_title)) else {
             return Ok(Renamed::NotKiro);
         };
         if old == new || !self.entries.get(old).is_some_and(|e| e.open) {

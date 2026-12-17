@@ -9,7 +9,7 @@ use txv_widgets::tiled_workspace::workspace_state::WorkspaceState;
 use txv_widgets::tiled_workspace::TiledWorkspace;
 
 use crate::desktop::{close_tab_by_title, insert_tab, LayoutMode, SlotId};
-use crate::kiro_registry::{title_for, KiroTabRegistry};
+use crate::kiro_registry::KiroTabRegistry;
 use crate::views::editor::{build as editor_build, EditorViewExt};
 use crate::views::kiro_dormant::KiroDormantView;
 use crate::views::tree::FileTreeView;
@@ -139,7 +139,7 @@ pub(super) fn discover_root_for(path: &Path, fallback: &Path) -> PathBuf {
 /// in their order. Kiro starts in it when the tab is used (CM_KIRO_WAKE).
 pub fn restore_kiro_tabs(desktop: &mut TiledWorkspace, registry: &KiroTabRegistry) {
     registry.visit_open(&mut |name, entry| {
-        let title = title_for(name);
+        let title = registry.title_of_name(name);
         let view = KiroDormantView::new(&title, entry.session_id(), entry.agent());
         insert_tab(desktop, SlotId::Tools, title, Box::new(view));
     });

@@ -172,6 +172,12 @@ pub static TABLE_PART1: &[ExecEntry] = &[
         handler: crate::handler_exec_edit::cmd_help,
     },
     ExecEntry {
+        names: &["claude"],
+        description: "Start Claude Code (--name=NAME for the tab, --new for a fresh conversation)",
+        requires_arg: false,
+        handler: crate::handler_claude::cmd_claude,
+    },
+    ExecEntry {
         names: &["kiro"],
         description: "Start Kiro AI session (--agent=NAME, --name=NAME for the tab)",
         requires_arg: false,

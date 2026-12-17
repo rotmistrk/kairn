@@ -252,6 +252,8 @@ pub enum McpAction {
     },
     /// A hook in an agent tab reported an event (session id of the tab).
     AgentEvent {
+        /// What the event's tool call does, if it has one.
+        detail: String,
         tab: String,
         session_id: String,
         event: String,
