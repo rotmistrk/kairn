@@ -13,7 +13,6 @@ use txv_core::view::EventSink;
 
 use crate::commands::{CM_GOTO_LINE, CM_LSP_FORMAT_RESULT};
 use crate::handler::{with_active_editor, AppState};
-use crate::lsp::protocol::language_id;
 use crate::md_table::{MdFormat, Scope};
 
 /// The focused editor's text and cursor, and whether it is Markdown.
@@ -44,7 +43,7 @@ pub(crate) fn cmd_fmt(ctx: &mut CommandContext, _state: &mut AppState, arg: &str
     with_active_editor(ctx, |ed| {
         target = Some(Target {
             text: ed.content(),
-            markdown: language_id(ed.path()) == "markdown",
+            markdown: ed.delegate().is_markdown(),
             cursor: (ed.editor().cursor_line(), ed.editor().cursor_col()),
         });
     });

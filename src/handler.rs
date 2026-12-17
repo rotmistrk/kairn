@@ -49,6 +49,7 @@ use crate::handler_theme::{handle_set_glyphs, handle_set_syntax_theme, handle_to
 use crate::lsp::handler::{handle_lsp_command, poll_lsp};
 use crate::suspend::{peek_screen, suspend_to_shell};
 use crate::views::editor::EditorView;
+use crate::views::notes::NotesView;
 use txv_core::commands::CM_FOCUS_CHANGED;
 
 /// Handle a command from the Program event loop.
@@ -249,8 +250,7 @@ pub fn with_active_editor(ctx: &mut CommandContext, f: impl FnOnce(&mut EditorVi
     let Some(view) = desktop.panel_mut(slot).and_then(|p| p.active_view_mut()) else {
         return;
     };
-    let Some(editor) = view.as_any_mut().and_then(|a| a.downcast_mut::<EditorView>()) else {
-        return;
-    };
-    f(editor);
+    if let Some(editor) = view.as_any_mut().and_then(NotesView::editor_in) {
+        f(editor);
+    }
 }

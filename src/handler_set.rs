@@ -129,13 +129,13 @@ fn apply_set_to_all_editors(ctx: &mut CommandContext, opt: &str) {
 
 fn apply_set_to_panel(panel: &mut txv_widgets::tab_panel::TabPanel, cmd: &str) {
     use crate::editor::command::Command;
-    use crate::views::editor::EditorView;
+    use crate::views::notes::NotesView;
     let count = panel.tab_count();
     for i in 0..count {
         let Some(view) = panel.view_at_mut(i) else {
             continue;
         };
-        let Some(ev) = view.as_any_mut().and_then(|a| a.downcast_mut::<EditorView>()) else {
+        let Some(ev) = view.as_any_mut().and_then(NotesView::editor_in) else {
             continue;
         };
         ev.editor_mut().execute(Command::ExCommand(cmd.to_string()));

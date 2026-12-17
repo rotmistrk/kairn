@@ -12,6 +12,7 @@ use crate::handler::{downcast_desktop, AppState};
 use crate::handler_exec_edit::push_status;
 use crate::views::csv_view::CsvView;
 use crate::views::editor::{EditorView, EditorViewExt};
+use crate::views::notes::NotesView;
 use crate::views::struct_view::StructuredView;
 
 /// Which way through a view's history.
@@ -34,7 +35,10 @@ impl History {
 pub(crate) fn undo_redo_view(view: &mut dyn View, step: History) -> Result<&'static str, String> {
     let no_history = || format!("Nothing to {} in this view", step.label());
     let any = view.as_any_mut().ok_or_else(no_history)?;
-    if let Some(editor) = any.downcast_mut::<EditorView>() {
+    if any.is::<NotesView>() || any.is::<EditorView>() {
+        let Some(editor) = NotesView::editor_in(any) else {
+            return Err(no_history());
+        };
         match step {
             History::Undo => editor.undo(),
             History::Redo => editor.redo(),

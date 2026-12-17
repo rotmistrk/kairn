@@ -68,7 +68,7 @@ impl KairnDelegate {
 
     /// True for Markdown files (the ones whose pipe tables are drawn).
     pub(crate) fn is_markdown(&self) -> bool {
-        language_id(&self.path) == "markdown"
+        language_id(&self.path) == "markdown" || self.file_ext == "md"
     }
 
     pub(crate) fn settings(&self) -> &EditorSettings {

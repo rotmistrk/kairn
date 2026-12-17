@@ -19,6 +19,15 @@ impl NotesView {
         Self { editor }
     }
 
+    /// The `EditorView` behind a view's `as_any_mut`: the view itself for a
+    /// plain editor tab, the wrapped one for a notes tab.
+    pub fn editor_in(any: &mut dyn std::any::Any) -> Option<&mut EditorView> {
+        if any.is::<NotesView>() {
+            return any.downcast_mut::<NotesView>().map(|n| &mut n.editor);
+        }
+        any.downcast_mut::<EditorView>()
+    }
+
     pub fn replace_content(&mut self, content: &str) {
         self.editor.editor_mut().replace_content(content);
         self.editor.mark_dirty();
