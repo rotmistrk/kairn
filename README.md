@@ -145,6 +145,16 @@ File operations via `Alt-f` (ƒ on macOS) prefix:
 
 `h/j/k/l` navigate cells, `g/G` first/last row, `0/$` first/last column, `Enter` edit cell, `a/d` add/delete row, `v` visual, `y/p` yank/paste, `u/Ctrl-R` undo/redo, `s` sort, `f/F` filter/clear, `Ctrl-F` clear all filters, `:select` query (`:help select`)
 
+### Markdown Tables
+
+Pipe tables in `.md` files, and in todo notes (`N` in the todo panel), are drawn with frames. The file keeps one line per row: drawing never changes it. A header line starting with `|` and a delimiter line under it (`|---|---|`) make a table at once.
+
+Number columns are right-aligned, text left-aligned (colons in the delimiter row win). Long cells wrap inside their column; text columns shrink to `md.table-min-col` when the table is wider than the pane, and a table that still does not fit scrolls sideways with the cursor.
+
+Normal mode in a table: `Tab`/`Shift-Tab` next/previous cell (`Tab` in the last cell adds a row), `Enter` same column one row down, `h/j/k/l` inside the cell or row, `0/$` first/last cell, `w/b/e` words across cells, `Ctrl-V` select columns, `p/P` paste rows or columns, `o/O` new row below/above, `A/I` insert at cell end/start, `D/C` clear/change the cell. Insert mode: `|` splits the cell into a new column, `Backspace` at a cell start (or `Delete` at its end) merges columns, `Alt-Enter` writes `<br>`, `Ctrl-V |` a literal pipe, `Esc` leaves and aligns the table. Keys the table does not bind are the editor's; rebind the classes `md-table.normal` and `md-table.insert`.
+
+Commands: `:md-tables [raw|rendered]` (one tab; `md.tables` sets the default), `:fmt` / `:fmt all` / `:fmt 12-40` / `:'<,'>fmt` align tables, `:md-sort [N] [asc|desc]` sorts by a column. `:help markdown` has the key list. There is no diagram rendering (Mermaid and the like): code blocks stay text.
+
 ### Structured View (JSON tree)
 
 `j/k` navigate, `Space/l/→` expand/collapse, `h/←` collapse/parent, `Tab` cycle column, `Enter` edit, `n` new sibling, `b` new child, `d` delete, `t/T` cycle type, `J/K` swap, `H/L` promote/demote, `u/Ctrl-R` undo/redo
@@ -159,6 +169,7 @@ File operations via `Alt-f` (ƒ on macOS) prefix:
 | `save` | Save current file |
 | `close` | Close current tab |
 | `shell` | New shell tab |
+| `claude [--name=tab] [--new] [claude options]` | Claude Code tab `Claude:tab`, named, saved and restored like Kiro tabs (see Claude Code below) |
 | `kiro [--agent=name] [--name=tab] [--new]` | Kiro AI tab `Kiro:tab` (default: the smallest free number). An open name is focused; a closed one is reopened with its conversation, `--new` starts it fresh. Tabs are saved as they change and restored with their own session (`kiro.restore`); closed ones are kept (`kiro.history`) and completed by `--name=`; `--resume-id=` completes every Kiro session of the project |
 | `build` / `run` / `test` | Build integration |
 | `test-file` / `test-at-cursor` | Targeted tests |
@@ -323,6 +334,12 @@ Features:
 | `KAIRN_MCP_SOCKET` | Set on start — MCP socket path for AI integration |
 | `KAIRN_SUSPENDED` | Nesting guard (prevents running inside suspended session) |
 | `SHELL` | Used for shell tabs |
+
+## Claude Code
+
+`M-x claude` runs Claude Code in a tools-panel tab (`Claude:0`, `Claude:review` with `--name`). Names, history (`kiro.history`), eviction (`kiro.evict`), rename and `--name=` completion work as for Kiro tabs. A tab is saved with its conversation after its first prompt and restored with `claude --resume`.
+
+kairn starts Claude with its own files, kept next to the MCP socket and never written into the project or `~/.claude`: `--settings` (hooks), `--mcp-config` (kairn's MCP server) and `--append-system-prompt-file` (the agent SOP, `claude.sop`). Claude sends no terminal status signals, so the hooks report them: the tab shows working, waiting for approval (as soon as the permission prompt appears) and done, with the tool being run as its activity, and iTerm2 and notifications work as for Kiro. Your own `--resume`, `--continue` or `--session-id` replaces kairn's. Settings: `claude.cmd`, `claude.sop`. Design: `doc/f4-design/claude-code.md`.
 
 ## MCP Server
 

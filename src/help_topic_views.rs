@@ -37,6 +37,7 @@ fn help_editor_extras() -> &'static str {
 
 See also:
   → :help diff        Diff view keys
+  → :help markdown    Tables in .md files and todo notes
   → :help keys        All key bindings
   → :help             Back to overview
 "

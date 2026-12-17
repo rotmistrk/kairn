@@ -152,6 +152,7 @@ pub mod help_topic_commands;
 pub mod help_topic_hooks;
 pub mod help_topic_keymap;
 pub mod help_topic_keys;
+pub mod help_topic_markdown;
 pub mod help_topic_mcp;
 pub mod help_topic_select;
 pub mod help_topic_tcl;

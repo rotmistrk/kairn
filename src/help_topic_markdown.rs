@@ -1,0 +1,70 @@
+//! Help topic: Markdown files and todo notes (tables, `:fmt`, `:md-sort`).
+
+use txv_core::key_help::KeyHelpEntry;
+
+use crate::help_topic_keys::{class_section, SEE_ALSO};
+
+const INTRO: &str = "\
+Markdown (.md) files, and todo notes (N in the todo panel), draw pipe tables
+with frames. The file keeps one line per row: drawing never changes it.
+
+  Typing a table   A line that starts with | and, under it, a delimiter line
+                   (|---|---|) make a table; every following line that starts
+                   with | is a row.
+  Columns          Number columns (42, -7, $1,200, 3.5) are right-aligned,
+                   text is left-aligned; colons in the delimiter row
+                   (:--  :-:  --:) decide when present. Long cells wrap inside
+                   their column, text columns shrink to md.table-min-col
+                   when the table is wider than the pane, and a table that
+                   still does not fit scrolls sideways with the cursor.
+  Line breaks      Alt-Enter in insert mode writes <br> inside the cell.
+  A literal |      Ctrl-V, then |, in insert mode: text, not a new column.
+
+";
+
+const COMMANDS: &str = "\
+─── Commands ────────────────
+  :md-tables [raw|rendered]   Show this tab's tables as plain text or drawn
+                              (no argument: switch); the default for all
+                              tabs is the setting md.tables
+  :fmt                        Align the table at the cursor (the file text)
+  :fmt all                    Align every table in the file
+  :fmt 12-40                  Align the tables touching lines 12 to 40
+  :'<,'>fmt                   Align the tables in the visual selection
+  :md-sort [N] [asc|desc]     Sort the table's rows by column N (from 1; the
+                              cursor's column without N); equal rows keep
+                              their order
+  Todo notes take the same commands and keys. :w saves the note into the
+  todo item; there is no file behind it.
+
+Settings (init.tcl): md.tables rendered|raw, md.table-min-col N.
+Rebind the table keys with the key classes md-table.normal and md-table.insert
+(keymap list md-table.normal); keys they do not bind are the editor's.
+
+";
+
+const SEE_ALSO_MD: &str = "\
+See also:
+  → :help editor      Editor (vim) keys and ex commands
+  → :help keymap      Rebinding keys
+  → :help todo        Todo panel keys
+";
+
+/// The Markdown page: what drawing does, the table keys, the commands.
+pub(crate) fn help_markdown(entries: &[KeyHelpEntry]) -> String {
+    let mut s = String::from(INTRO);
+    s.push_str(&class_section(
+        entries,
+        "md-table.normal",
+        "In a table — Normal Mode (keymap list md-table.normal)",
+    ));
+    s.push_str(&class_section(
+        entries,
+        "md-table.insert",
+        "In a table — Insert Mode (keymap list md-table.insert)",
+    ));
+    s.push_str(COMMANDS);
+    s.push_str(SEE_ALSO_MD);
+    s.push_str(&SEE_ALSO.replace("See also:\n", ""));
+    s
+}

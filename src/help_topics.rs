@@ -10,6 +10,7 @@ use crate::help_topic_commands::help_commands;
 use crate::help_topic_hooks::help_hooks;
 use crate::help_topic_keymap::help_keymap;
 use crate::help_topic_keys::{class_page, class_section, help_keys_from_bindings};
+use crate::help_topic_markdown::help_markdown;
 use crate::help_topic_mcp::help_mcp;
 use crate::help_topic_select::help_select;
 use crate::help_topic_tcl::help_tcl;
@@ -23,6 +24,7 @@ pub const TOPICS: &[(&str, &str)] = &[
     ("commands", "M-x commands"),
     ("editor", "Editor (vim) keys and ex commands"),
     ("tree", "File tree keys"),
+    ("markdown", "Markdown: tables in .md files and todo notes"),
     ("csv", "CSV/TSV table keys"),
     ("select", "Query a CSV table with :select"),
     ("struct", "Structured (JSON) view keys"),
@@ -44,6 +46,8 @@ const CLASSES_ON_TOPICS: &[&str] = &[
     "editor.normal",
     "editor.insert",
     "editor.visual",
+    "md-table.normal",
+    "md-table.insert",
 ];
 
 /// All topic names (for `:help <Tab>`).
@@ -63,6 +67,7 @@ pub fn generate_topic(topic: &str, bindings: &[KeyHelpEntry]) -> String {
         "keymap" => help_keymap(),
         "editor" => help_editor(bindings),
         "tree" => help_tree(bindings),
+        "markdown" => help_markdown(bindings),
         "csv" => help_csv(bindings),
         "select" => help_select(),
         "struct" => help_struct(bindings),
