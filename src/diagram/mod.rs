@@ -1,0 +1,13 @@
+//! Text diagrams in fenced blocks of Markdown: parse (tolerant), lay out,
+//! draw on a character canvas. Pure logic: no terminal, no editor.
+//!
+//! One module per diagram kind (`seq`: swim lanes / sequence diagrams); the
+//! canvas, diagnostics and token spans are shared.
+
+pub mod canvas;
+pub mod cell;
+pub mod diagnostic;
+pub mod parsed;
+pub mod seq;
+pub mod span;
+pub mod width;

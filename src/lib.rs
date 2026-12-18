@@ -56,6 +56,7 @@ pub mod custom_palette;
 pub mod deferred_lsp_request;
 pub(crate) mod deleted_files;
 pub mod desktop;
+pub mod diagram;
 pub mod diff;
 pub mod editor;
 pub mod editor_settings;
