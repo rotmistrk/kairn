@@ -1,10 +1,33 @@
 //! A node of a graph diagram.
 
+/// The outline of a node's box.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum Shape {
+    #[default]
+    Rect,
+    /// Rounded corners (`(text)`, `([text])`, `((text))`).
+    Round,
+    /// A decision (`{text}`).
+    Decision,
+}
+
+impl Shape {
+    /// Corners: top left, top right, bottom left, bottom right.
+    pub fn corners(self) -> [char; 4] {
+        match self {
+            Self::Rect => ['┌', '┐', '└', '┘'],
+            Self::Round => ['╭', '╮', '╰', '╯'],
+            Self::Decision => ['╱', '╲', '╲', '╱'],
+        }
+    }
+}
+
 /// `id` is how edges name the node, `label` what its box shows.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Node {
     id: String,
     label: String,
+    shape: Shape,
 }
 
 impl Node {
@@ -12,7 +35,16 @@ impl Node {
         Self {
             id: id.to_string(),
             label: label.to_string(),
+            shape: Shape::Rect,
         }
+    }
+
+    pub fn shape(&self) -> Shape {
+        self.shape
+    }
+
+    pub(crate) fn set_shape(&mut self, shape: Shape) {
+        self.shape = shape;
     }
 
     pub fn id(&self) -> &str {

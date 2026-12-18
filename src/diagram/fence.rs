@@ -6,6 +6,8 @@
 pub enum Kind {
     /// ```` ```mermaid ```` starting with `sequenceDiagram`.
     Sequence,
+    /// ```` ```mermaid ```` starting with `flowchart` or `graph`.
+    Flow,
     /// ```` ```deps ```` (make-like rules); `deps lr` asks for left to right.
     Deps { left_to_right: bool },
 }
@@ -56,11 +58,18 @@ fn kind_of(info: &str, first: &str) -> Option<Kind> {
     let mut words = info.split_whitespace();
     match (words.next(), first) {
         (Some("mermaid"), "sequenceDiagram") => Some(Kind::Sequence),
+        (Some("mermaid"), f) if is_flowchart(f) => Some(Kind::Flow),
         (Some("deps"), _) => Some(Kind::Deps {
             left_to_right: words.any(|w| w == "lr"),
         }),
         _ => None,
     }
+}
+
+/// `flowchart TD`, `graph LR;`, `flowchart`.
+fn is_flowchart(first: &str) -> bool {
+    let word = first.split_whitespace().next().unwrap_or("").trim_end_matches(';');
+    word == "flowchart" || word == "graph"
 }
 
 /// The first line of a block body that is not blank or a `%%` comment.

@@ -9,6 +9,7 @@ pub mod cell;
 pub mod deps;
 pub mod diagnostic;
 pub mod fence;
+pub mod flow;
 pub mod graph;
 pub mod parsed;
 pub mod picture;

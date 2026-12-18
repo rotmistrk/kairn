@@ -1,7 +1,7 @@
 //! A graph diagram: nodes and arrows, in the order the text names them.
 
 use super::edge::Edge;
-use super::node::Node;
+use super::node::{Node, Shape};
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Graph {
@@ -42,9 +42,18 @@ impl Graph {
 
     /// Add an arrow; the same arrow twice is kept once.
     pub fn connect(&mut self, from: usize, to: usize, label: &str) {
-        let edge = Edge::new(from, to, label);
+        self.push_edge(Edge::new(from, to, label));
+    }
+
+    /// Add `edge`; the same arrow twice is kept once.
+    pub fn push_edge(&mut self, edge: Edge) {
         if !self.edges.contains(&edge) {
             self.edges.push(edge);
         }
+    }
+
+    /// Give node `at` a shape.
+    pub fn shape(&mut self, at: usize, shape: Shape) {
+        self.nodes[at].set_shape(shape);
     }
 }

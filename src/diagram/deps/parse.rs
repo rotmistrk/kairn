@@ -113,7 +113,7 @@ fn connect(out: &mut Parsed<Graph>, rules: &[Rule]) {
     for &cut in layering.cut() {
         let e = &out.model.edges()[cut];
         let (from, to) = (out.model.nodes()[e.from()].id(), out.model.nodes()[e.to()].id());
-        let message = format!("cycle: `{to}` needs `{from}`, which needs `{to}` (arrow not drawn)");
+        let message = format!("cycle: `{to}` needs `{from}`, which needs `{to}` (drawn going up)");
         let n = line_of_edge[cut];
         out.error(n, (0, 0), message);
     }

@@ -34,15 +34,35 @@ pub fn arrow_label(graph: &Graph, edge: usize) -> String {
     out
 }
 
-/// Width of slot `slot`: a box, room for the label right of its arrow head, or one cell.
-fn slot_width(graph: &Graph, layered: &Layered, slot: usize) -> usize {
+/// Extra width of a box an arrow going up joins, so it joins away from the centre.
+const UP_ROOM: usize = 4;
+
+/// Width of the box of slot `slot` (1 for a pass slot).
+fn slot_box(graph: &Graph, layered: &Layered, slot: usize) -> usize {
     let Slot::Node(n) = layered.slots[slot] else {
         return 1;
     };
+    let up = layered
+        .segments
+        .iter()
+        .any(|s| s.reversed && (s.upper == slot || s.lower == slot));
+    box_width(graph.nodes()[n].label())
+        + if up {
+            UP_ROOM
+        } else {
+            0
+        }
+}
+
+/// Width of slot `slot`: its box, or room for the label right of its arrow head.
+fn slot_width(graph: &Graph, layered: &Layered, slot: usize, boxw: usize) -> usize {
+    if layered.slots[slot] == Slot::Pass {
+        return 1;
+    }
     let label = layered
         .segments
         .iter()
-        .filter(|s| s.lower == slot && s.last)
+        .filter(|s| s.lower == slot && s.at_end && !s.reversed)
         .map(|s| text_width(&arrow_label(graph, s.edge)))
         .max()
         .unwrap_or(0);
@@ -51,13 +71,14 @@ fn slot_width(graph: &Graph, layered: &Layered, slot: usize) -> usize {
     } else {
         2 * label + 5
     };
-    box_width(graph.nodes()[n].label()).max(for_label)
+    boxw.max(for_label)
 }
 
 /// Place every slot.
 pub fn place(graph: &Graph, layered: &Layered) -> Placed {
+    let boxw: Vec<usize> = (0..layered.slots.len()).map(|s| slot_box(graph, layered, s)).collect();
     let width: Vec<usize> = (0..layered.slots.len())
-        .map(|s| slot_width(graph, layered, s))
+        .map(|s| slot_width(graph, layered, s, boxw[s]))
         .collect();
     let row_width = |row: &Vec<usize>| -> usize {
         row.iter().map(|s| width[*s]).sum::<usize>() + GAP * row.len().saturating_sub(1)
@@ -71,5 +92,5 @@ pub fn place(graph: &Graph, layered: &Layered) -> Placed {
             x += width[s] + GAP;
         }
     }
-    Placed { center, width }
+    Placed { center, width, boxw }
 }

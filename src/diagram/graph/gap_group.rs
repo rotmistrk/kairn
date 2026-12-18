@@ -1,12 +1,30 @@
-//! The arrows between two rows that end in the same slot.
+//! The arrows between two rows that end at the same place below.
 
-/// The arrows into one slot of the lower row.
+use super::gap_upper::Upper;
+
+/// The arrow pieces into one slot (at one column) of the lower row.
 pub(super) struct Group {
     pub(super) lower: usize,
     pub(super) lower_x: usize,
-    pub(super) uppers: Vec<usize>,
+    pub(super) uppers: Vec<Upper>,
     pub(super) span: (usize, usize),
     pub(super) track: Option<usize>,
+    /// An arrow head points into the box below.
     pub(super) head: bool,
+    /// The lower end is a box (else a pass line going on).
+    pub(super) node: bool,
+    /// Labels of the arrows that end here, joined.
     pub(super) label: String,
+}
+
+impl Group {
+    pub(super) fn join_label(&mut self, label: &str) {
+        if label.is_empty() || self.label.split(", ").any(|l| l == label) {
+            return;
+        }
+        if !self.label.is_empty() {
+            self.label.push_str(", ");
+        }
+        self.label.push_str(label);
+    }
 }

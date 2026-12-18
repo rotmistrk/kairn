@@ -33,8 +33,16 @@ activate and the like are read but not drawn (a warning).
 Dependencies: a ```deps block holds make-like rules, `target: prereqs`.
 Arrows go from each prerequisite to its target, top to bottom. The rule's
 command (the first indented line, or the text after ;) labels its arrows,
-cut at 12 cells. # starts a comment. A cycle is an error and its closing
-arrow is not drawn. `deps lr` is drawn top to bottom for now.
+cut at 12 cells. # starts a comment. A cycle is an error; its closing
+arrow is drawn going up. `deps lr` is drawn top to bottom for now.
+Flowcharts: a ```mermaid block that starts with flowchart or graph. Nodes
+A, A[box], A(round), A([round]), A((round)), A[[box]], A{decision},
+A{{decision}}; arrows --> --- -.-> -.- ==> === --x --o (longer dashes are
+the same), labels -->|text| or -- text -->; chains A --> B --> C and
+groups A & B --> C; ; separates statements, %% starts a comment. An arrow
+back up (a loop) comes into its box from below, off centre, with a ▲.
+subgraph, classDef, style, click and the like are read but not drawn;
+LR, RL and BT are drawn top to bottom for now.
 
 ";
 

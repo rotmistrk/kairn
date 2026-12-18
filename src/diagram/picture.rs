@@ -4,6 +4,7 @@ use super::canvas::Canvas;
 use super::deps::parse::parse as deps_parse;
 use super::diagnostic::{Diagnostic, Severity};
 use super::fence::Kind;
+use super::flow::parse::parse as flow_parse;
 use super::graph::render::render as graph_render;
 use super::seq::{parse::parse as seq_parse, render::render as seq_render};
 
@@ -23,6 +24,10 @@ impl Picture {
             Kind::Sequence => {
                 let parsed = seq_parse(text);
                 Self::from(seq_render(parsed.model()), parsed.diagnostics())
+            }
+            Kind::Flow => {
+                let parsed = flow_parse(text);
+                Self::from(graph_render(parsed.model()), parsed.diagnostics())
             }
             Kind::Deps { left_to_right } => {
                 let mut parsed = deps_parse(text);

@@ -5,6 +5,7 @@ use std::collections::BTreeMap;
 
 use super::canvas::Canvas;
 use super::cell::Role;
+use super::graph::edge::LineStyle;
 
 const UP: u8 = 1;
 const DOWN: u8 = 2;
@@ -14,7 +15,9 @@ const RIGHT: u8 = 8;
 /// The lines drawn so far, by (x, y).
 #[derive(Debug, Default)]
 pub struct LineGrid {
-    cells: BTreeMap<(usize, usize), u8>,
+    cells: BTreeMap<(usize, usize), (u8, LineStyle)>,
+    /// Style of the lines drawn next.
+    style: LineStyle,
 }
 
 impl LineGrid {
@@ -22,8 +25,15 @@ impl LineGrid {
         Self::default()
     }
 
+    /// Draw the next lines with `style` (a cell keeps the strongest style drawn in it).
+    pub fn set_style(&mut self, style: LineStyle) {
+        self.style = style;
+    }
+
     fn add(&mut self, x: usize, y: usize, sides: u8) {
-        *self.cells.entry((x, y)).or_insert(0) |= sides;
+        let cell = self.cells.entry((x, y)).or_insert((0, LineStyle::Dotted));
+        cell.0 |= sides;
+        cell.1 = cell.1.max(self.style);
     }
 
     /// A horizontal line on row `y` between columns `a` and `b` (either order).
@@ -64,14 +74,25 @@ impl LineGrid {
 
     /// Put every line cell on `canvas`, without covering what is there.
     pub fn paint(&self, canvas: &mut Canvas) {
-        for (&(x, y), &sides) in &self.cells {
+        for (&(x, y), &(sides, style)) in &self.cells {
             if canvas.ch_at(x, y) != ' ' {
                 continue;
             }
-            if let Some(ch) = box_char(sides) {
+            if let Some(ch) = box_char(sides).map(|c| styled(c, style)) {
                 canvas.put(x, y, ch, Role::Line);
             }
         }
+    }
+}
+
+/// A straight line in `style`; corners and junctions stay plain.
+fn styled(ch: char, style: LineStyle) -> char {
+    match (style, ch) {
+        (LineStyle::Dotted, '│') => '┆',
+        (LineStyle::Dotted, '─') => '┄',
+        (LineStyle::Thick, '│') => '┃',
+        (LineStyle::Thick, '─') => '━',
+        _ => ch,
     }
 }
 

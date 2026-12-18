@@ -17,7 +17,7 @@ fn a_mermaid_sequence_block_is_found_with_its_fence_lines() {
 #[test]
 fn other_fences_and_other_diagram_kinds_are_not_blocks() {
     assert!(blocks("```rust\nfn main() {}\n```").is_empty());
-    assert!(blocks("```mermaid\ngraph TD\nA-->B\n```").is_empty());
+    assert!(blocks("```mermaid\npie title x\n```").is_empty());
     assert!(blocks("```\nsequenceDiagram\n```").is_empty());
 }
 
@@ -54,6 +54,14 @@ fn a_deps_fence_is_a_dependency_block_with_or_without_options() {
         let text = format!("```{info}\napp: lib\n```");
         let kind = find_blocks(&text).first().map(|b| b.kind());
         assert_eq!(kind, Some(Kind::Deps { left_to_right: lr }), "{info}");
+    }
+}
+
+#[test]
+fn mermaid_flowcharts_are_found_by_their_header() {
+    for head in ["flowchart TD", "graph LR", "graph TD;", "flowchart"] {
+        let text = format!("```mermaid\n{head}\nA-->B\n```");
+        assert_eq!(find_blocks(&text).first().map(|b| b.kind()), Some(Kind::Flow), "{head}");
     }
 }
 

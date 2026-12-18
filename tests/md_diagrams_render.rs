@@ -62,9 +62,9 @@ fn a_block_with_nothing_to_draw_stays_text() {
 
 #[test]
 fn other_code_blocks_and_diagram_kinds_are_text() {
-    let doc = "```rust\nfn main() {}\n```\n```mermaid\ngraph TD\nA-->B\n```\n";
+    let doc = "```rust\nfn main() {}\n```\n```mermaid\npie title Pets\n\"Dogs\" : 386\n```\n";
     let s = open_session("flow.md", doc, 80, 30);
-    assert!(s.h.content_contains("fn main()") && s.h.content_contains("graph TD"));
+    assert!(s.h.content_contains("fn main()") && s.h.content_contains("pie title Pets"));
 }
 
 #[test]
@@ -82,4 +82,21 @@ fn a_deps_block_is_drawn_as_a_dependency_graph() {
     );
     assert!(!s.h.content_contains("app: main.o"), "the rules are hidden: {screen}");
     assert_eq!(s.on_disk(), doc);
+}
+
+#[test]
+fn a_mermaid_flowchart_is_drawn_with_its_shapes_and_labels() {
+    let doc = "```mermaid\nflowchart TD\nA[Start] --> B{Ok?}\nB -->|yes| C(Done)\nB -->|no| A\n```\n";
+    let s = open_session("flow.md", doc, 80, 60);
+    let screen = s.h.screen_text();
+    assert!(s.h.content_contains("Start") && s.h.content_contains("Ok?"), "{screen}");
+    assert!(
+        s.h.content_contains("╱") && s.h.content_contains("╭"),
+        "decision and round shapes: {screen}"
+    );
+    assert!(
+        s.h.content_contains("▼ yes") && s.h.content_contains("▲ no"),
+        "{screen}"
+    );
+    assert!(!s.h.content_contains("flowchart TD"), "{screen}");
 }

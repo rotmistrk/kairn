@@ -135,8 +135,14 @@ Not a language server process: the parsers already know the language.
    lines that meet only at a shared source share one (`┌──┴──┐`). A grid of
    line directions picks the junction characters.
 
-Not yet: `deps lr` (drawn top to bottom with a warning), arrows that close a
-cycle, placement that pulls nodes under their parents.
+6. Arrows that close a cycle are drawn going up: the pieces run from the
+   higher box down to the lower one, the head (`▲`) is under the box they go
+   to, and both ends join their boxes off centre (boxes with such an arrow
+   are four cells wider), so they do not meet the boxes' own arrows.
+7. Flowcharts use the same layout; node shapes change only the corners.
+
+Not yet: `deps lr` and flowchart `LR`/`RL`/`BT` (drawn top to bottom with a
+warning), subgraphs, placement that pulls nodes under their parents.
 
 ## Decisions
 

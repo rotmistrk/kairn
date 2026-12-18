@@ -102,7 +102,59 @@ fn drawing_is_deterministic_and_empty_text_draws_nothing() {
 }
 
 #[test]
-fn a_cycle_still_draws_the_other_arrows() {
-    let pic = picture("a: b\nb: a\nc: a");
-    assert!(pic.contains("│ c │") && pic.contains('▼'), "{pic}");
+fn the_arrow_closing_a_cycle_goes_up_into_its_box_off_centre() {
+    let want = golden(&[
+        "┌───────┐",
+        "│   a   │",
+        "└───┬───┘",
+        "    │  ▲",
+        "  ┌─┘  └┐",
+        "  ▼     │",
+        "┌───┐   │",
+        "│ c │   │",
+        "└─┬─┘   │",
+        "  │     │",
+        "  └─┐  ┌┘",
+        "    ▼  │",
+        "┌──────┴┐",
+        "│   b   │",
+        "└───────┘",
+    ]);
+    assert_eq!(picture("a: b\nb: c\nc: a"), want);
+}
+
+fn flow(text: &str) -> String {
+    render(crate::diagram::flow::parse::parse(text).model()).to_text()
+}
+
+#[test]
+fn a_flowchart_with_a_decision_labelled_branches_and_a_loop_back() {
+    let want = golden(&[
+        "         ┌───────┐",
+        "         │ Start │",
+        "         └───┬───┘",
+        "             │",
+        "             ▼",
+        "        ╱─────────╲",
+        "        │   Ok?   │",
+        "        ╲────┬────╱",
+        "             │   ▲",
+        "     ┌───────┴───┼───┐",
+        "     │           └───┼────┐",
+        "     ▼ yes           ▼ no │",
+        " ╭──────╮     ┌───────────┴┐",
+        " │ Done │     │   Fix it   │",
+        " ╰──────╯     └────────────┘",
+    ]);
+    let text = "flowchart TD\nA[Start] --> B{Ok?}\nB -->|yes| C(Done)\nB -->|no| D[Fix it]\nD --> B";
+    assert_eq!(flow(text), want);
+}
+
+#[test]
+fn dotted_and_thick_arrows_keep_their_style_and_a_line_without_head_joins_the_box() {
+    let pic = flow("flowchart TD\nA -.-> B\nA ==> C");
+    assert!(pic.contains('┄') && pic.contains('━'), "{pic}");
+    let plain = flow("flowchart TD\nA --- B");
+    assert!(!plain.contains('▼'), "{plain}");
+    assert!(plain.contains('┴'), "the line meets the box border: {plain}");
 }

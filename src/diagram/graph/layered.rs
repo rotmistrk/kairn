@@ -15,42 +15,57 @@ pub struct Layered {
 }
 
 impl Layered {
-    /// Build from `graph` and its `layering`; cut arrows and self loops are left out.
+    /// Build from `graph` and its `layering`. An arrow that closes a cycle
+    /// is drawn going up; arrows within one row and self loops are left out.
     pub fn build(graph: &Graph, layering: &Layering) -> Self {
         let mut me = Self {
             rows: vec![Vec::new(); layering.count()],
             slots: Vec::new(),
             segments: Vec::new(),
         };
-        let mut node_slot = Vec::with_capacity(graph.nodes().len());
-        for n in 0..graph.nodes().len() {
-            node_slot.push(me.add_slot(layering.layer_of(n), Slot::Node(n)));
-        }
+        let node_slot: Vec<usize> = (0..graph.nodes().len())
+            .map(|n| me.add_slot(layering.layer_of(n), Slot::Node(n)))
+            .collect();
         for (i, e) in graph.edges().iter().enumerate() {
-            if layering.cut().contains(&i) || e.from() == e.to() {
-                continue;
+            let (lf, lt) = (layering.layer_of(e.from()), layering.layer_of(e.to()));
+            let ends = (node_slot[e.from()], node_slot[e.to()]);
+            if lf < lt {
+                me.chain(i, (ends.0, ends.1), (lf, lt), (false, e.has_head()));
+            } else if lt < lf {
+                me.chain(i, (ends.1, ends.0), (lt, lf), (true, e.has_head()));
             }
-            let (top, bottom) = (layering.layer_of(e.from()), layering.layer_of(e.to()));
-            let mut upper = node_slot[e.from()];
-            for row in top + 1..bottom {
-                let pass = me.add_slot(row, Slot::Pass);
-                me.segments.push(Segment {
-                    upper,
-                    lower: pass,
-                    edge: i,
-                    last: false,
-                });
-                upper = pass;
-            }
-            let lower = node_slot[e.to()];
-            me.segments.push(Segment {
-                upper,
-                lower,
-                edge: i,
-                last: true,
-            });
         }
         me
+    }
+
+    /// Pieces of arrow `edge` from slot `top` (row `rows.0`) down to slot
+    /// `bottom` (row `rows.1`). `dir`: (the arrow goes up, it has a head).
+    fn chain(&mut self, edge: usize, ends: (usize, usize), rows: (usize, usize), dir: (bool, bool)) {
+        let (up, head) = dir;
+        let mut upper = ends.0;
+        for row in rows.0 + 1..=rows.1 {
+            let last = row == rows.1;
+            let lower = if last {
+                ends.1
+            } else {
+                self.add_slot(row, Slot::Pass)
+            };
+            let first = row == rows.0 + 1;
+            self.segments.push(Segment {
+                upper,
+                lower,
+                edge,
+                head_down: last && !up && head,
+                head_up: first && up && head,
+                at_end: if up {
+                    first
+                } else {
+                    last
+                },
+                reversed: up,
+            });
+            upper = lower;
+        }
     }
 
     fn add_slot(&mut self, row: usize, slot: Slot) -> usize {
