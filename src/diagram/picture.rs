@@ -1,9 +1,11 @@
 //! What a diagram block turns into: its picture and how well it parsed.
 
 use super::canvas::Canvas;
-use super::diagnostic::Severity;
+use super::deps::parse::parse as deps_parse;
+use super::diagnostic::{Diagnostic, Severity};
 use super::fence::Kind;
-use super::seq::{parse::parse, render::render};
+use super::graph::render::render as graph_render;
+use super::seq::{parse::parse as seq_parse, render::render as seq_render};
 
 /// A drawn block.
 #[derive(Debug, Clone)]
@@ -19,20 +21,32 @@ impl Picture {
     pub fn draw(kind: Kind, text: &str) -> Self {
         match kind {
             Kind::Sequence => {
-                let parsed = parse(text);
-                let of = |s| parsed.diagnostics().iter().filter(|d| d.severity() == s).count();
-                let first_error = parsed
-                    .diagnostics()
-                    .iter()
-                    .find(|d| d.severity() == Severity::Error)
-                    .map(|d| format!("line {}: {}", d.line() + 1, d.message()));
-                Self {
-                    canvas: render(parsed.model()),
-                    errors: of(Severity::Error),
-                    warnings: of(Severity::Warning),
-                    first_error,
-                }
+                let parsed = seq_parse(text);
+                Self::from(seq_render(parsed.model()), parsed.diagnostics())
             }
+            Kind::Deps { left_to_right } => {
+                let mut parsed = deps_parse(text);
+                if left_to_right {
+                    parsed.warn(0, (0, 0), "`deps lr` is drawn top to bottom for now");
+                }
+                Self::from(graph_render(parsed.model()), parsed.diagnostics())
+            }
+        }
+    }
+
+    fn from(canvas: Canvas, diagnostics: &[Diagnostic]) -> Self {
+        let of = |s| diagnostics.iter().filter(|d| d.severity() == s).count();
+        // The first error, else the first warning.
+        let first = diagnostics
+            .iter()
+            .find(|d| d.severity() == Severity::Error)
+            .or_else(|| diagnostics.first());
+        let first_error = first.map(|d| format!("line {}: {}", d.line() + 1, d.message()));
+        Self {
+            canvas,
+            errors: of(Severity::Error),
+            warnings: of(Severity::Warning),
+            first_error,
         }
     }
 
@@ -48,7 +62,7 @@ impl Picture {
         self.warnings
     }
 
-    /// The first error as "line N: what", if any.
+    /// The first error (else the first warning) as "line N: what".
     pub fn first_error(&self) -> Option<&str> {
         self.first_error.as_deref()
     }

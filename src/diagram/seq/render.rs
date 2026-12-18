@@ -43,29 +43,8 @@ fn draw_boxes(canvas: &mut Canvas, participants: &[Participant], xs: &[usize], y
         } else {
             ['┌', '┐', '└', '┘']
         };
-        draw_frame(canvas, (x0, y), (w, BOX_ROWS), corners);
+        canvas.frame((x0, y), (w, BOX_ROWS), corners);
         canvas.text(x0 + 2, y + 1, p.label(), Role::Text);
-    }
-}
-
-/// A frame of `size` (width, height) at `at`, with `corners` (tl, tr, bl, br); the inside is blanked.
-pub(super) fn draw_frame(canvas: &mut Canvas, at: (usize, usize), size: (usize, usize), corners: [char; 4]) {
-    let (x0, y0) = at;
-    let (w, h) = size;
-    let (x1, y1) = (x0 + w - 1, y0 + h - 1);
-    for y in y0..=y1 {
-        for x in x0..=x1 {
-            let ch = match (x == x0, x == x1, y == y0, y == y1) {
-                (true, _, true, _) => corners[0],
-                (_, true, true, _) => corners[1],
-                (true, _, _, true) => corners[2],
-                (_, true, _, true) => corners[3],
-                (_, _, true, _) | (_, _, _, true) => '─',
-                (true, ..) | (_, true, ..) => '│',
-                _ => ' ',
-            };
-            canvas.put(x, y, ch, Role::Frame);
-        }
     }
 }
 

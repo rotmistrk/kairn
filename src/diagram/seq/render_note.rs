@@ -2,7 +2,7 @@
 
 use super::columns::note_width;
 use super::note::{Note, NotePlace};
-use super::render::{centred, draw_frame};
+use super::render::centred;
 use crate::diagram::canvas::Canvas;
 use crate::diagram::cell::Role;
 
@@ -26,7 +26,7 @@ fn bounds(xs: &[usize], note: &Note) -> (usize, usize) {
 /// Draw `note` with its top row at `y`; returns the rows it took.
 pub(super) fn draw_note(canvas: &mut Canvas, xs: &[usize], note: &Note, y: usize) -> usize {
     let (x0, w) = bounds(xs, note);
-    draw_frame(canvas, (x0, y), (w, ROWS), ['┌', '┐', '└', '┘']);
+    canvas.frame((x0, y), (w, ROWS), ['┌', '┐', '└', '┘']);
     canvas.text(centred(x0 + 1, x0 + w - 1, note.text()), y + 1, note.text(), Role::Note);
     ROWS
 }

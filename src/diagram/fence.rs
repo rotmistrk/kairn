@@ -6,6 +6,8 @@
 pub enum Kind {
     /// ```` ```mermaid ```` starting with `sequenceDiagram`.
     Sequence,
+    /// ```` ```deps ```` (make-like rules); `deps lr` asks for left to right.
+    Deps { left_to_right: bool },
 }
 
 /// A diagram block: the fence lines and what is drawn from the lines between.
@@ -51,7 +53,14 @@ fn fence(line: &str) -> Option<(usize, &str)> {
 
 /// The kind of block whose info string is `info` and body starts with `first`.
 fn kind_of(info: &str, first: &str) -> Option<Kind> {
-    (info == "mermaid" && first == "sequenceDiagram").then_some(Kind::Sequence)
+    let mut words = info.split_whitespace();
+    match (words.next(), first) {
+        (Some("mermaid"), "sequenceDiagram") => Some(Kind::Sequence),
+        (Some("deps"), _) => Some(Kind::Deps {
+            left_to_right: words.any(|w| w == "lr"),
+        }),
+        _ => None,
+    }
 }
 
 /// The first line of a block body that is not blank or a `%%` comment.

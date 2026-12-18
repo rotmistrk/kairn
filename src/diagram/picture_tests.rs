@@ -18,6 +18,20 @@ fn errors_are_counted_and_the_first_is_named() {
 }
 
 #[test]
+fn without_errors_the_first_warning_is_named() {
+    let p = Picture::draw(Kind::Sequence, "sequenceDiagram\nA->>B: hi\nloop x");
+    assert_eq!(p.first_error(), Some("line 3: `loop` is not drawn (ignored)"));
+}
+
+#[test]
+fn deps_lr_is_drawn_top_to_bottom_and_says_so() {
+    let p = Picture::draw(Kind::Deps { left_to_right: true }, "app: lib");
+    assert!(p.is_drawn());
+    assert_eq!(p.warnings(), 1);
+    assert!(p.first_error().is_some_and(|e| e.contains("top to bottom")));
+}
+
+#[test]
 fn a_block_with_nothing_to_draw_is_not_drawn() {
     assert!(!Picture::draw(Kind::Sequence, "sequenceDiagram").is_drawn());
 }

@@ -27,9 +27,14 @@ cursor and the gutter is marked; j/k step over it (a picture taller than
 a wide one. Enter, M-d or :md-diagrams flip open it as text; moving off
 draws it again. Editing keys open it instead of editing. A block with
 problems says so in the status bar when you arrive on it.
-Supported: participant, actor, A->>B / -->> / -> / --> / -x / --x / -) / --)
+Swim lanes: participant, actor, A->>B / -->> / -> / --> / -x / --x / -) / --)
 messages, Note left of / right of / over A[,B]. loop, alt, opt, par, rect,
 activate and the like are read but not drawn (a warning).
+Dependencies: a ```deps block holds make-like rules, `target: prereqs`.
+Arrows go from each prerequisite to its target, top to bottom. The rule's
+command (the first indented line, or the text after ;) labels its arrows,
+cut at 12 cells. # starts a comment. A cycle is an error and its closing
+arrow is not drawn. `deps lr` is drawn top to bottom for now.
 
 ";
 

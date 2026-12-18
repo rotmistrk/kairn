@@ -119,6 +119,25 @@ Not a language server process: the parsers already know the language.
 - Editor: headless tests as for tables (rendered frames on screen, file text
   unchanged, flip, cursor movement over a block, notes behave the same).
 
+## Graph layout (dependencies, later flowcharts)
+
+1. Layers: longest path from the sources; arrows that close a cycle (found
+   by a depth-first search) are cut first.
+2. Long arrows pass through a one-cell pass slot in every row they skip, so
+   every piece joins neighbouring rows.
+3. Order within rows: four down-and-up sweeps sorting by the mean position
+   of the neighbours in the row before.
+4. Placement: slots packed left to right with three cells between, each
+   row centred under the widest. A node with a labelled arrow is wide
+   enough for the label right of its arrow head.
+5. Arrows between two rows: the arrows into one slot share a horizontal
+   line on a track (a screen row); lines that overlap get different tracks,
+   lines that meet only at a shared source share one (`┌──┴──┐`). A grid of
+   line directions picks the junction characters.
+
+Not yet: `deps lr` (drawn top to bottom with a warning), arrows that close a
+cycle, placement that pulls nodes under their parents.
+
 ## Decisions
 
 - Dependencies take both the make-like `deps` fence and Mermaid `flowchart`.

@@ -6,10 +6,13 @@
 
 pub mod canvas;
 pub mod cell;
+pub mod deps;
 pub mod diagnostic;
 pub mod fence;
+pub mod graph;
 pub mod parsed;
 pub mod picture;
+pub mod route;
 pub mod seq;
 pub mod span;
 pub mod width;

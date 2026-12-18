@@ -49,6 +49,15 @@ fn several_blocks_come_in_order_and_indented_fences_count() {
 }
 
 #[test]
+fn a_deps_fence_is_a_dependency_block_with_or_without_options() {
+    for (info, lr) in [("deps", false), ("deps lr", true), ("deps  lr", true)] {
+        let text = format!("```{info}\napp: lib\n```");
+        let kind = find_blocks(&text).first().map(|b| b.kind());
+        assert_eq!(kind, Some(Kind::Deps { left_to_right: lr }), "{info}");
+    }
+}
+
+#[test]
 fn no_text_no_blocks() {
     assert!(blocks("").is_empty());
 }

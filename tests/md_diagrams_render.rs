@@ -66,3 +66,20 @@ fn other_code_blocks_and_diagram_kinds_are_text() {
     let s = open_session("flow.md", doc, 80, 30);
     assert!(s.h.content_contains("fn main()") && s.h.content_contains("graph TD"));
 }
+
+#[test]
+fn a_deps_block_is_drawn_as_a_dependency_graph() {
+    let doc = "# Build\n```deps\napp: main.o util.o\n\tlink\nmain.o: main.c ; cc\n```\ndone\n";
+    let s = open_session("build.md", doc, 80, 30);
+    let screen = s.h.screen_text();
+    assert!(
+        s.h.content_contains("│ app │") && s.h.content_contains("│ main.c │"),
+        "{screen}"
+    );
+    assert!(
+        s.h.content_contains("▼ link") && s.h.content_contains("▼ cc"),
+        "{screen}"
+    );
+    assert!(!s.h.content_contains("app: main.o"), "the rules are hidden: {screen}");
+    assert_eq!(s.on_disk(), doc);
+}

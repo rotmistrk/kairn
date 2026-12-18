@@ -1,0 +1,108 @@
+// Marker for mcp-lint: #[cfg(test)]
+//! Golden pictures of dependency graphs.
+
+use super::render;
+use crate::diagram::deps::parse::parse;
+
+fn picture(text: &str) -> String {
+    render(parse(text).model()).to_text()
+}
+
+fn golden(rows: &[&str]) -> String {
+    rows.join("\n")
+}
+
+#[test]
+fn two_prerequisites_join_into_their_target_with_the_command_as_label() {
+    let want = golden(&[
+        "┌────────┐   ┌────────┐",
+        "│ main.o │   │ util.o │",
+        "└────┬───┘   └────┬───┘",
+        "     │            │",
+        "     └─────┬──────┘",
+        "           ▼ link",
+        "        ┌─────┐",
+        "        │ app │",
+        "        └─────┘",
+    ]);
+    assert_eq!(picture("app: main.o util.o\n\tlink"), want);
+}
+
+#[test]
+fn a_fan_out_and_a_join_make_a_diamond() {
+    let want = golden(&[
+        "    ┌───┐",
+        "    │ d │",
+        "    └─┬─┘",
+        "      │",
+        "  ┌───┴───┐",
+        "  ▼       ▼",
+        "┌───┐   ┌───┐",
+        "│ b │   │ c │",
+        "└─┬─┘   └─┬─┘",
+        "  │       │",
+        "  └───┬───┘",
+        "      ▼",
+        "    ┌───┐",
+        "    │ a │",
+        "    └───┘",
+    ]);
+    assert_eq!(picture("a: b c\nb: d\nc: d"), want);
+}
+
+#[test]
+fn a_long_arrow_passes_beside_the_row_it_skips() {
+    let want = golden(&[
+        "  ┌───┐",
+        "  │ z │",
+        "  └─┬─┘",
+        "    │",
+        "  ┌─┴───┐",
+        "  ▼     │",
+        "┌───┐   │",
+        "│ y │   │",
+        "└─┬─┘   │",
+        "  │     │",
+        "  └─┬───┘",
+        "    ▼",
+        "  ┌───┐",
+        "  │ x │",
+        "  └───┘",
+    ]);
+    assert_eq!(picture("x: y\ny: z\nx: z"), want);
+}
+
+#[test]
+fn every_node_is_drawn_and_every_arrow_has_a_head() {
+    let text = "app: a b c\na: core\nb: core util\nc: util\ncore: ; gen\nutil: x";
+    let pic = picture(text);
+    for name in ["app", "core", "util", "a", "b", "c", "x"] {
+        assert!(pic.contains(&format!("│ {name} │")), "{name}:\n{pic}");
+    }
+    let targets_with_arrows = 5;
+    assert_eq!(
+        pic.matches('▼').count(),
+        targets_with_arrows,
+        "one head per target:\n{pic}"
+    );
+}
+
+#[test]
+fn a_long_label_is_cut() {
+    let pic = picture("app: lib ; a very long command line here");
+    assert!(pic.contains("a very long…"), "{pic}");
+    assert!(!pic.contains("command"), "{pic}");
+}
+
+#[test]
+fn drawing_is_deterministic_and_empty_text_draws_nothing() {
+    let text = "a: b c d\nb: e\nc: e f\nd: f";
+    assert_eq!(picture(text), picture(text));
+    assert_eq!(picture(""), "");
+}
+
+#[test]
+fn a_cycle_still_draws_the_other_arrows() {
+    let pic = picture("a: b\nb: a\nc: a");
+    assert!(pic.contains("│ c │") && pic.contains('▼'), "{pic}");
+}
