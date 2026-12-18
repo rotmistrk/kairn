@@ -159,7 +159,7 @@ Commands: `:md-tables [raw|rendered]` (one tab; `md.tables` sets the default), `
 
 A ```` ```mermaid ```` block that starts with `sequenceDiagram` (swim lanes) is drawn as a picture; the file keeps the text. On a picture there is no cursor and the gutter is marked; `j/k` step over it (a picture taller than 80% of the pane first scrolls 20% per `j/k`, 60% per PgUp/PgDn), `h/l` scroll a wide one. `Enter`, `M-d` or `:md-diagrams flip` open it as text, and moving off draws it again; editing keys open it instead of editing hidden text. A block with errors is still drawn from what parses, and arriving on it names the first error. `:md-diagrams raw|rendered` switches a tab, `md.diagrams` sets the default. Swim lanes support participants, actors, the eight Mermaid arrow forms and notes; `loop`/`alt`/`opt`/... are read but not drawn.
 
-A ```` ```deps ```` block holds make-like rules (`target: prereq prereq`) and is drawn as a dependency graph, prerequisites above their targets. The rule's command (the first indented line, or the text after `;`) labels its arrows, cut at 12 cells; `#` starts a comment; a cycle is reported and its closing arrow drawn going up.
+A ```` ```deps ```` block holds make-like rules (`target: prereq prereq`) and is drawn as a dependency graph, prerequisites above their targets. The rule's command (the first indented line, or the text after `;`) labels its arrows, cut at 12 cells; `#` starts a comment; a cycle is reported and its closing arrow drawn going up. ```` ```deps lr ```` draws left to right.
 
 ```deps
 app: main.o util.o
@@ -167,7 +167,7 @@ app: main.o util.o
 main.o: main.c config.h ; cc
 ```
 
-A ```` ```mermaid ```` block that starts with `flowchart` or `graph` is drawn the same way: boxes, rounded boxes and decisions, solid, dotted (`-.->`) and thick (`==>`) arrows, arrows without heads (`---`), a label per arrow (`-->|yes|`, `-- yes -->`), chains and `&` groups. An arrow going back up (a loop) enters its box from below with `▲`. `subgraph`, `classDef`, `style` and the like are read but not drawn; `LR`/`RL`/`BT` are drawn top to bottom for now. ER and class diagrams come next (`doc/f4-design/diagrams.md`).
+A ```` ```mermaid ```` block that starts with `flowchart` or `graph` is drawn the same way: boxes, rounded boxes and decisions, solid, dotted (`-.->`) and thick (`==>`) arrows, arrows without heads (`---`), a label per arrow (`-->|yes|`, `-- yes -->`), chains and `&` groups. An arrow going back up (a loop) enters its box from below with `▲`. `flowchart LR` draws left to right (`RL` as `LR`, `BT` as `TD`). `subgraph`, `classDef`, `style` and the like are read but not drawn. ER and class diagrams come next (`doc/f4-design/diagrams.md`).
 
 ### Structured View (JSON tree)
 

@@ -67,10 +67,16 @@ fn semicolons_comments_and_ignored_keywords() {
 }
 
 #[test]
-fn other_directions_warn_and_are_still_drawn() {
-    let p = parse("flowchart LR\nA-->B");
-    assert_eq!(p.diagnostics().len(), 1);
-    assert_eq!(p.model().edges().len(), 1);
+fn the_direction_is_read_and_reversed_ones_warn() {
+    let lr = parse("flowchart LR\nA-->B");
+    assert!(lr.diagnostics().is_empty() && lr.model().left_to_right());
+    assert!(!parse("graph TD\nA-->B").model().left_to_right());
+    for (head, lr) in [("flowchart RL", true), ("flowchart BT", false), ("graph XY", false)] {
+        let p = parse(&format!("{head}\nA-->B"));
+        assert_eq!(p.diagnostics().len(), 1, "{head}");
+        assert_eq!(p.model().left_to_right(), lr, "{head}");
+        assert_eq!(p.model().edges().len(), 1);
+    }
 }
 
 #[test]

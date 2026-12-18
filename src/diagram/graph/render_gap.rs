@@ -14,8 +14,8 @@ use crate::diagram::route::LineGrid;
 
 /// Everything between row `r` and the next.
 pub struct Gap {
-    groups: Vec<Group>,
-    tracks: usize,
+    pub(super) groups: Vec<Group>,
+    pub(super) tracks: usize,
 }
 
 impl Gap {
@@ -48,6 +48,7 @@ fn add_piece(groups: &mut Vec<Group>, input: &GapInput, seg: &Segment) {
         String::new()
     };
     let upper = Upper {
+        slot: seg.upper,
         x: placed.attach(seg.upper, seg.reversed),
         style: edge.style(),
         node: matches!(layered.slots[seg.upper], Slot::Node(_)),

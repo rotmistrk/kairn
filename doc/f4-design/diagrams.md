@@ -140,9 +140,15 @@ Not a language server process: the parsers already know the language.
    to, and both ends join their boxes off centre (boxes with such an arrow
    are four cells wider), so they do not meet the boxes' own arrows.
 7. Flowcharts use the same layout; node shapes change only the corners.
+8. Left to right (`deps lr`, `flowchart LR`): the same rows, ordering and
+   tracks with the axes swapped. Rows become columns (boxes left aligned,
+   stacked one row apart), tracks are columns, an arrow leaves a box's right
+   border (`├`) and enters the next box's left border (`▶`); its label sits
+   above its last stretch. Boxes an arrow going back joins are two rows
+   taller, so it joins off the middle row (`◀`, `┤`).
 
-Not yet: `deps lr` and flowchart `LR`/`RL`/`BT` (drawn top to bottom with a
-warning), subgraphs, placement that pulls nodes under their parents.
+Not yet: subgraphs, `RL`/`BT` as their own directions (drawn as `LR`/`TD`),
+placement that pulls nodes under their parents.
 
 ## Decisions
 

@@ -6,6 +6,8 @@ use super::edge::LineStyle;
 /// arrow going up). `node`: it leaves a box (else a pass line).
 #[derive(Debug, Clone)]
 pub(super) struct Upper {
+    /// The slot the piece leaves.
+    pub(super) slot: usize,
     pub(super) x: usize,
     pub(super) style: LineStyle,
     pub(super) node: bool,

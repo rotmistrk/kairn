@@ -24,11 +24,12 @@ fn without_errors_the_first_warning_is_named() {
 }
 
 #[test]
-fn deps_lr_is_drawn_top_to_bottom_and_says_so() {
+fn deps_lr_is_drawn_left_to_right() {
     let p = Picture::draw(Kind::Deps { left_to_right: true }, "app: lib");
-    assert!(p.is_drawn());
-    assert_eq!(p.warnings(), 1);
-    assert!(p.first_error().is_some_and(|e| e.contains("top to bottom")));
+    assert_eq!(p.warnings(), 0);
+    assert!(p.canvas().to_text().contains('▶'), "{}", p.canvas().to_text());
+    let down = Picture::draw(Kind::Deps { left_to_right: false }, "app: lib");
+    assert!(down.canvas().to_text().contains('▼'));
 }
 
 #[test]

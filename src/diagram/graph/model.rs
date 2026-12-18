@@ -7,6 +7,8 @@ use super::node::{Node, Shape};
 pub struct Graph {
     nodes: Vec<Node>,
     edges: Vec<Edge>,
+    /// Drawn left to right (else top to bottom).
+    left_to_right: bool,
 }
 
 impl Graph {
@@ -16,6 +18,14 @@ impl Graph {
 
     pub fn edges(&self) -> &[Edge] {
         &self.edges
+    }
+
+    pub fn left_to_right(&self) -> bool {
+        self.left_to_right
+    }
+
+    pub fn set_left_to_right(&mut self, on: bool) {
+        self.left_to_right = on;
     }
 
     pub fn index_of(&self, id: &str) -> Option<usize> {

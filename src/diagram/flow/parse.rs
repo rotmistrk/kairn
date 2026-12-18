@@ -19,7 +19,7 @@ const IGNORED: [&str; 8] = [
     "click",
 ];
 
-/// Directions; only top to bottom is drawn yet.
+/// Directions Mermaid knows.
 const DIRECTIONS: [&str; 5] = ["TD", "TB", "LR", "RL", "BT"];
 
 /// Parse `text` (the lines between the fences).
@@ -62,18 +62,13 @@ fn parse_header(out: &mut Parsed<Graph>, n: usize, line: &str) -> bool {
     }
     out.span(n, (indent, indent + keyword.chars().count()), TokenRole::Keyword);
     let dir = words.next().unwrap_or("TD").trim_end_matches(';');
-    if !DIRECTIONS.contains(&dir) {
-        out.warn(
-            n,
-            (indent, indent + body.chars().count()),
-            format!("unknown direction `{dir}`; drawn top to bottom"),
-        );
-    } else if !matches!(dir, "TD" | "TB") {
-        out.warn(
-            n,
-            (indent, indent + body.chars().count()),
-            format!("`{dir}` is drawn top to bottom for now"),
-        );
+    let all = (indent, indent + body.chars().count());
+    out.model.set_left_to_right(matches!(dir, "LR" | "RL"));
+    match dir {
+        "TD" | "TB" | "LR" => {}
+        "RL" => out.warn(n, all, "`RL` is drawn left to right"),
+        "BT" => out.warn(n, all, "`BT` is drawn top to bottom"),
+        _ => out.warn(n, all, format!("unknown direction `{dir}`; drawn top to bottom")),
     }
     true
 }

@@ -5,7 +5,9 @@ use super::deps::parse::parse as deps_parse;
 use super::diagnostic::{Diagnostic, Severity};
 use super::fence::Kind;
 use super::flow::parse::parse as flow_parse;
+use super::graph::model::Graph;
 use super::graph::render::render as graph_render;
+use super::graph::render_lr::render_lr;
 use super::seq::{parse::parse as seq_parse, render::render as seq_render};
 
 /// A drawn block.
@@ -27,14 +29,12 @@ impl Picture {
             }
             Kind::Flow => {
                 let parsed = flow_parse(text);
-                Self::from(graph_render(parsed.model()), parsed.diagnostics())
+                Self::from(draw_graph(parsed.model()), parsed.diagnostics())
             }
             Kind::Deps { left_to_right } => {
                 let mut parsed = deps_parse(text);
-                if left_to_right {
-                    parsed.warn(0, (0, 0), "`deps lr` is drawn top to bottom for now");
-                }
-                Self::from(graph_render(parsed.model()), parsed.diagnostics())
+                parsed.model.set_left_to_right(left_to_right);
+                Self::from(draw_graph(parsed.model()), parsed.diagnostics())
             }
         }
     }
@@ -75,6 +75,15 @@ impl Picture {
     /// True when there is something to show: a picture was drawn.
     pub fn is_drawn(&self) -> bool {
         self.canvas.height() > 0
+    }
+}
+
+/// A graph in the direction it asks for.
+fn draw_graph(graph: &Graph) -> Canvas {
+    if graph.left_to_right() {
+        render_lr(graph)
+    } else {
+        graph_render(graph)
     }
 }
 

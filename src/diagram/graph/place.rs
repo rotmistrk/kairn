@@ -38,7 +38,7 @@ pub fn arrow_label(graph: &Graph, edge: usize) -> String {
 const UP_ROOM: usize = 4;
 
 /// Width of the box of slot `slot` (1 for a pass slot).
-fn slot_box(graph: &Graph, layered: &Layered, slot: usize) -> usize {
+pub(super) fn slot_box(graph: &Graph, layered: &Layered, slot: usize) -> usize {
     let Slot::Node(n) = layered.slots[slot] else {
         return 1;
     };
@@ -74,23 +74,29 @@ fn slot_width(graph: &Graph, layered: &Layered, slot: usize, boxw: usize) -> usi
     boxw.max(for_label)
 }
 
+/// Centres across the rows: each row's slots (sizes `size`, `gap` apart)
+/// packed in order, every row centred against the longest.
+pub(super) fn pack(layered: &Layered, size: &[usize], gap: usize) -> Vec<usize> {
+    let row_len =
+        |row: &Vec<usize>| -> usize { row.iter().map(|s| size[*s]).sum::<usize>() + gap * row.len().saturating_sub(1) };
+    let longest = layered.rows.iter().map(row_len).max().unwrap_or(0);
+    let mut center = vec![0; layered.slots.len()];
+    for row in &layered.rows {
+        let mut at = (longest - row_len(row)) / 2;
+        for &s in row {
+            center[s] = at + size[s] / 2;
+            at += size[s] + gap;
+        }
+    }
+    center
+}
+
 /// Place every slot.
 pub fn place(graph: &Graph, layered: &Layered) -> Placed {
     let boxw: Vec<usize> = (0..layered.slots.len()).map(|s| slot_box(graph, layered, s)).collect();
     let width: Vec<usize> = (0..layered.slots.len())
         .map(|s| slot_width(graph, layered, s, boxw[s]))
         .collect();
-    let row_width = |row: &Vec<usize>| -> usize {
-        row.iter().map(|s| width[*s]).sum::<usize>() + GAP * row.len().saturating_sub(1)
-    };
-    let widest = layered.rows.iter().map(row_width).max().unwrap_or(0);
-    let mut center = vec![0; layered.slots.len()];
-    for row in &layered.rows {
-        let mut x = (widest - row_width(row)) / 2;
-        for &s in row {
-            center[s] = x + width[s] / 2;
-            x += width[s] + GAP;
-        }
-    }
+    let center = pack(layered, &width, GAP);
     Placed { center, width, boxw }
 }
