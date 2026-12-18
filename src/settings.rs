@@ -7,7 +7,7 @@ use txv_widgets::PageKeys;
 
 pub use crate::alt_screen_settings::AltScreenSettings;
 pub use crate::autosave_settings::AutosaveSettings;
-pub use crate::claude_settings::ClaudeSettings;
+pub use crate::claude::settings::ClaudeSettings;
 pub use crate::editor_settings::{CursorStyle, EditorSettings};
 pub use crate::git_log_pages::LogPages;
 pub use crate::kiro_settings::{KiroEvict, KiroLaunchSettings, KiroRestore};

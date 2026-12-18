@@ -153,7 +153,11 @@ Number columns are right-aligned, text left-aligned (colons in the delimiter row
 
 Normal mode in a table: `Tab`/`Shift-Tab` next/previous cell (`Tab` in the last cell adds a row), `Enter` same column one row down, `h/j/k/l` inside the cell or row, `0/$` first/last cell, `w/b/e` words across cells, `Ctrl-V` select columns, `p/P` paste rows or columns, `o/O` new row below/above, `A/I` insert at cell end/start, `D/C` clear/change the cell. Insert mode: `|` splits the cell into a new column, `Backspace` at a cell start (or `Delete` at its end) merges columns, `Alt-Enter` writes `<br>`, `Ctrl-V |` a literal pipe, `Esc` leaves and aligns the table. Keys the table does not bind are the editor's; rebind the classes `md-table.normal` and `md-table.insert`.
 
-Commands: `:md-tables [raw|rendered]` (one tab; `md.tables` sets the default), `:fmt` / `:fmt all` / `:fmt 12-40` / `:'<,'>fmt` align tables, `:md-sort [N] [asc|desc]` sorts by a column. `:help markdown` has the key list. There is no diagram rendering (Mermaid and the like): code blocks stay text.
+Commands: `:md-tables [raw|rendered]` (one tab; `md.tables` sets the default), `:fmt` / `:fmt all` / `:fmt 12-40` / `:'<,'>fmt` align tables, `:md-sort [N] [asc|desc]` sorts by a column. `:help markdown` has the key list.
+
+### Markdown Diagrams
+
+A ```` ```mermaid ```` block that starts with `sequenceDiagram` (swim lanes) is drawn as a picture; the file keeps the text. On a picture there is no cursor and the gutter is marked; `j/k` step over it (a picture taller than 80% of the pane first scrolls 20% per `j/k`, 60% per PgUp/PgDn), `h/l` scroll a wide one. `Enter`, `M-d` or `:md-diagrams flip` open it as text, and moving off draws it again; editing keys open it instead of editing hidden text. A block with errors is still drawn from what parses, and arriving on it names the first error. `:md-diagrams raw|rendered` switches a tab, `md.diagrams` sets the default. Supported: participants, actors, the eight Mermaid arrow forms, notes; `loop`/`alt`/`opt`/... are read but not drawn. Dependencies (a make-like `deps` fence), flowcharts and ER/class diagrams come next (`doc/f4-design/diagrams.md`).
 
 ### Structured View (JSON tree)
 

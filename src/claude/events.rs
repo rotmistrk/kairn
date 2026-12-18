@@ -24,5 +24,5 @@ pub fn signals_for(event: &str, detail: &str) -> Vec<TermSignal> {
 }
 
 #[cfg(test)]
-#[path = "claude_events_tests.rs"]
+#[path = "events_tests.rs"]
 mod tests;

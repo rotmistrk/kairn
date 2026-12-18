@@ -183,6 +183,8 @@ pub const CM_FIND_FILE: CommandId = CM_APP_BASE + 199;
 pub const CM_FIND_SYMBOL: CommandId = CM_APP_BASE + 200;
 /// A restored Kiro tab was used: start its terminal (data: tab title).
 pub const CM_KIRO_WAKE: CommandId = CM_APP_BASE + 201;
+/// Open the diagram under the cursor as text, or draw it again (M-d).
+pub const CM_DIAGRAM_FLIP: CommandId = CM_APP_BASE + 202;
 
 mod registry;
 pub use registry::register_commands;

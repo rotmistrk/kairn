@@ -49,5 +49,5 @@ pub fn is_session_id(s: &str) -> bool {
 }
 
 #[cfg(test)]
-#[path = "claude_session_id_tests.rs"]
+#[path = "session_id_tests.rs"]
 mod tests;

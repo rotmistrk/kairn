@@ -38,6 +38,10 @@ set editor.tabstop 4
 # (default 14). Number columns never shrink. A table that still does not
 # fit scrolls sideways with the cursor.
 # set md.table-min-col 14
+# Diagram blocks (```mermaid with sequenceDiagram): "rendered" (default) draws
+# them as pictures, "raw" shows the text. `:md-diagrams [raw|rendered|flip]`
+# switches one tab; M-d (or Enter on a picture) opens the one under the cursor.
+# set md.diagrams rendered
 
 # ─── File Tree ───────────────────────────────────────────────────────────────
 # File/dir icons require a Nerd Font (https://www.nerdfonts.com/).

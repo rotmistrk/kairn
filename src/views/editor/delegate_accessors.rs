@@ -12,13 +12,16 @@ use crate::lsp::protocol::language_id;
 use crate::settings::EditorSettings;
 
 use super::delegate::KairnDelegate;
+use super::md_diagrams::MdDiagrams;
 use super::md_tables::MdTables;
 
 impl KairnDelegate {
     /// `bindings`: the application's key bindings.
     pub(crate) fn new(settings: EditorSettings, store: Box<dyn BufferStore>, bindings: SharedBindings) -> Self {
-        let md_tables = MdTables::new(&settings);
         Self {
+            // Built before `settings` moves into the struct.
+            md_tables: MdTables::new(&settings),
+            md_diagrams: MdDiagrams::new(&settings),
             settings,
             root_dir: PathBuf::from("."),
             path: PathBuf::new(),
@@ -51,7 +54,6 @@ impl KairnDelegate {
             search_hist: None,
             cmd_hist: None,
             fancy_alpha: FancyAlpha::Normal,
-            md_tables,
             bindings,
             keys_published: false,
             typed: None,
@@ -77,6 +79,12 @@ impl KairnDelegate {
     /// This tab's rendered Markdown tables.
     pub(crate) fn md_tables(&self) -> &MdTables {
         &self.md_tables
+    }
+    pub(crate) fn md_diagrams(&self) -> &MdDiagrams {
+        &self.md_diagrams
+    }
+    pub(crate) fn md_diagrams_mut(&mut self) -> &mut MdDiagrams {
+        &mut self.md_diagrams
     }
     pub(crate) fn md_tables_mut(&mut self) -> &mut MdTables {
         &mut self.md_tables

@@ -21,6 +21,8 @@ pub struct Glyphs {
     pub(crate) signal_input: &'static str,
     /// Tab badge: finished or notified while not looking.
     pub(crate) signal_unread: &'static str,
+    /// Gutter mark beside the diagram the cursor is on.
+    pub(crate) block_mark: &'static str,
 }
 
 /// Nerd Font / Powerline glyphs (default).
@@ -38,6 +40,7 @@ pub const NERD: Glyphs = Glyphs {
     signal_error: "✗",
     signal_input: "⏸",
     signal_unread: "◆",
+    block_mark: "▌",
 };
 
 /// ASCII-safe fallback.
@@ -55,6 +58,7 @@ pub const ASCII: Glyphs = Glyphs {
     signal_error: "x",
     signal_input: "?",
     signal_unread: "*",
+    block_mark: "|",
 };
 
 /// Active glyph set. TODO: make configurable via .kairnrc.

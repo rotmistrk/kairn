@@ -3,7 +3,7 @@
 use serde_json::{json, Value};
 use txv_widgets::tiled_workspace::TiledWorkspace;
 
-use crate::claude_status::apply_claude_event;
+use crate::claude::status::apply_claude_event;
 use crate::handler::AppState;
 use crate::kiro_context::prompt_context;
 use crate::kiro_session_list::Known;

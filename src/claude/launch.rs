@@ -44,5 +44,5 @@ pub fn build_argv(base: &[String], files: &[String], session: &[String], name: &
 }
 
 #[cfg(test)]
-#[path = "claude_launch_tests.rs"]
+#[path = "launch_tests.rs"]
 mod tests;

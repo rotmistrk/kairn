@@ -17,14 +17,16 @@ Out of scope here: an interactive diagram editor (a separate feature).
   its view by 20% of the pane height, PgUp/PgDn by 60%; at its top or bottom
   edge the same key moves on to the line before or after the block. Wider
   pictures scroll sideways the same way (`h`/`l` 20% of the width).
-- **Yank, search and selection act on the text:** `yy` on a block yanks its
-  source; a visual selection takes the whole block; a search match inside a
-  block flips that block to text for as long as the cursor is in it.
-- **Flip** between picture and text: `:md-diagrams raw|rendered|flip` and a
-  key (default `gd` in normal mode on a block; rebindable, key class
-  `md-diagram`). In text mode the block is ordinary editable text with
-  language support (below); leaving it (Esc to normal mode and moving off, or
-  flip) draws it again.
+- **Editing keys open the text:** a key that would change or select text on
+  a picture (`x`, `dd`, `i`, `v`, `y`, ...) opens the block as text and is
+  not used, so nothing happens to text you cannot see. A search match or a
+  jump (`:12`, `G`) into a block opens it too, for as long as the cursor is in it.
+- **Problems:** arriving on a block with errors or warnings puts "Diagram at
+  line N: 1 error, 2 warnings; line 3: ..." in the status bar and message ring.
+- **Flip** between picture and text: `:md-diagrams flip` and `M-d` (Option+d
+  on macOS; class `global`, rebindable), and Enter on a picture. In text mode
+  the block is ordinary editable text with language support (below); moving
+  off it (or flipping again) draws it again.
 - `:md-diagrams` with no argument flips every diagram of the tab;
   `md.diagrams rendered|raw` sets the default.
 - A block with errors stays a picture when it can (tolerant parse: what
@@ -105,8 +107,8 @@ Not a language server process: the parsers already know the language.
 
 ## Settings, commands, keys
 
-`md.diagrams rendered|raw`; `:md-diagrams [raw|rendered|flip]`; key class
-`md-diagram` with action `flip`; `:help markdown` documents all of it.
+`md.diagrams rendered|raw`; `:md-diagrams [raw|rendered|flip]`; `M-d`
+(`global` action `diagram-flip`); `:help markdown` documents all of it.
 
 ## Testing
 
@@ -124,7 +126,7 @@ Not a language server process: the parsers already know the language.
 
 ## Risks to check in the core step
 
-- The editor draws one source line as several screen rows (table wrapping)
-  but not yet many source lines as one picture. The block's first line gets
-  all picture rows and the others zero rows; if zero-height lines do not
-  work with scrolling, use the fold mechanism for the hidden lines.
+- Done: txv's `LineLayout` has `hidden()` (a line of no rows),
+  `with_hidden_cursor(row)` and `with_gutter_mark`; the delegate hook
+  `settle_cursor` keeps the cursor off hidden lines. The opening fence line
+  carries the picture.

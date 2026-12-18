@@ -40,6 +40,12 @@ const APP_COMMANDS: &[(CommandId, &str, &str, &str)] = &[
     ),
     (CM_FIND_FILE, "find-file", "Find file", "Open a file by fuzzy name"),
     (
+        CM_DIAGRAM_FLIP,
+        "diagram-flip",
+        "Diagram",
+        "Open the diagram under the cursor as text, or draw it again",
+    ),
+    (
         CM_FIND_SYMBOL,
         "find-symbol",
         "Find symbol",

@@ -34,6 +34,7 @@ use crate::handler_kiro_wake::{handle_kiro_wake, process_kiro_wakes};
 use crate::handler_log::open_git_log;
 use crate::handler_mcp::drain_mcp;
 use crate::handler_mcp_snapshot::run_periodic;
+use crate::handler_md_diagrams::cmd_md_diagrams;
 use crate::handler_open::{handle_open_file, handle_shell_output, handle_show_results};
 use crate::handler_rename::drain_renames;
 use crate::handler_script::handle_script_command;
@@ -195,6 +196,7 @@ fn dispatch_extended_cmd(ctx: &mut CommandContext, state: &mut AppState) {
         CM_SET_GLYPHS => handle_set_glyphs(ctx, state),
         CM_CURSOR_MOVED => handle_cursor_moved(ctx, state),
         CM_KIRO_WAKE => handle_kiro_wake(ctx, state),
+        CM_DIAGRAM_FLIP => cmd_md_diagrams(ctx, state, "flip"),
         CM_FOCUS_CHANGED => handle_focus_changed(ctx, state),
         CM_SET_CONFIRM_CONTEXT => handle_set_confirm_context(ctx, state),
         CM_CONFIRM_RESPONSE => handle_confirm_response(ctx, state),

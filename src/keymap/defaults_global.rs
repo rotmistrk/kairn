@@ -51,6 +51,8 @@ pub const GLOBAL_KEYS: &[(&str, &str)] = &[
     ("C-w +", "grow-subpanel"),
     ("C-w -", "shrink-subpanel"),
     ("C-w =", "equalize"),
+    ("M-d", "diagram-flip"),
+    ("∂", "diagram-flip"),
 ];
 
 /// Option+1..9 on macOS (Alt+1..9 elsewhere): switch to tab 1..9.

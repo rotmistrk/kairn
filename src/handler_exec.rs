@@ -30,6 +30,7 @@ pub fn dispatch_table() -> impl Iterator<Item = &'static ExecEntry> {
         .iter()
         .chain(crate::handler_exec_table2::TABLE_PART2.iter())
         .chain(crate::handler_exec_table_terminal::TABLE_TERMINAL.iter())
+        .chain(crate::handler_exec_table_md::TABLE_MD.iter())
 }
 
 /// Handle the M-x command dispatch.

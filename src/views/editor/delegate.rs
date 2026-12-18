@@ -61,6 +61,8 @@ pub struct KairnDelegate {
     pub(crate) fancy_alpha: crate::fancy_alpha::FancyAlpha,
     /// Rendered Markdown tables.
     pub(crate) md_tables: super::md_tables::MdTables,
+    /// Diagram blocks drawn as pictures.
+    pub(crate) md_diagrams: super::md_diagrams::MdDiagrams,
     /// The live key bindings (the editor's keymap and the table keys read them).
     pub(crate) bindings: crate::keymap::SharedBindings,
     /// This editor's classes are in the key context (it has the focus).
@@ -127,15 +129,11 @@ impl EditorViewDelegate for KairnDelegate {
     }
 
     fn has_line_layouts(&self) -> bool {
-        self.md_tables.rendered() && self.is_markdown()
+        self.has_markdown_layouts()
     }
 
     fn line_layout(&self, editor: &Editor, line: usize, avail: usize) -> Option<LineLayout> {
-        if !self.has_line_layouts() {
-            return None;
-        }
-        let cursor = self.cursor_render(editor.mode());
-        self.md_tables.line_layout(editor, line, avail, &cursor)
+        self.markdown_line_layout(editor, line, avail)
     }
 
     fn cursor_render(&self, mode: txv_edit::editor::keymap::EditorMode) -> txv_edit::view::delegate::CursorRender {
@@ -194,7 +192,14 @@ impl EditorViewDelegate for KairnDelegate {
         if let Some(r) = self.handle_completion_key(key, editor) {
             return Some(r);
         }
+        if let Some(r) = self.handle_diagram_key(key, editor) {
+            return Some(r);
+        }
         self.handle_table_key(key, editor)
+    }
+
+    fn settle_cursor(&mut self, editor: &mut Editor, from_line: usize) -> bool {
+        self.settle_diagram_cursor(editor, from_line)
     }
 
     fn on_action(&mut self, _action: &EditorAction) -> bool {

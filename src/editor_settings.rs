@@ -22,6 +22,8 @@ pub struct EditorSettings {
     /// Draw Markdown pipe tables with frames and wrapped cells
     /// (`md.tables rendered`) instead of as plain text (`raw`).
     pub(crate) md_tables: bool,
+    /// Diagram blocks in Markdown drawn as pictures (`md.diagrams`).
+    pub(crate) md_diagrams: bool,
     /// Narrowest a text column of a rendered table shrinks to.
     pub(crate) md_table_min_col: usize,
 }
@@ -63,6 +65,12 @@ impl EditorSettings {
     pub fn set_md_table_min_col(&mut self, v: usize) {
         self.md_table_min_col = v;
     }
+    pub fn set_md_diagrams(&mut self, v: bool) {
+        self.md_diagrams = v;
+    }
+    pub fn md_diagrams(&self) -> bool {
+        self.md_diagrams
+    }
     pub fn md_tables(&self) -> bool {
         self.md_tables
     }
@@ -101,6 +109,7 @@ impl Default for EditorSettings {
             cursor_normal: CursorStyle::Software,
             cursor_command: CursorStyle::Software,
             md_tables: true,
+            md_diagrams: true,
             md_table_min_col: 14,
         }
     }

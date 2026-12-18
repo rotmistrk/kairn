@@ -15,6 +15,13 @@ pub(crate) fn extract_markdown_settings(interp: &Interpreter, settings: &mut App
             other => log::warn!("config: md.tables must be 'rendered' or 'raw', got '{other}'; using the default"),
         }
     }
+    if let Some(val) = interp.get_var("md.diagrams") {
+        match val.as_str().trim() {
+            "rendered" => editor.set_md_diagrams(true),
+            "raw" => editor.set_md_diagrams(false),
+            other => log::warn!("config: md.diagrams must be 'rendered' or 'raw', got '{other}'; using the default"),
+        }
+    }
     if let Some(val) = interp.get_var("md.table-min-col") {
         match val
             .as_int()

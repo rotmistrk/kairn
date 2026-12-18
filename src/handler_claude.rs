@@ -7,9 +7,9 @@ use txv_core::program::CommandContext;
 use txv_widgets::tiled_workspace::TiledWorkspace;
 
 use crate::agent_kind::AgentKind;
-use crate::claude_files::write_launch_files;
-use crate::claude_launch::{build_argv, session_args};
-use crate::claude_session_id::new_session_id;
+use crate::claude::files::write_launch_files;
+use crate::claude::launch::{build_argv, session_args};
+use crate::claude::session_id::new_session_id;
 use crate::desktop::SlotId;
 use crate::handler::{downcast_desktop, AppState};
 use crate::handler_agent_name::{claim_name, report};

@@ -88,24 +88,6 @@ pub static TABLE_PART1: &[ExecEntry] = &[
         handler: crate::handler_exec_nav::cmd_focus_up,
     },
     ExecEntry {
-        names: &["md-tables"],
-        description: "Show Markdown tables raw or drawn (md-tables [raw|rendered])",
-        requires_arg: false,
-        handler: crate::handler_md_tables::cmd_md_tables,
-    },
-    ExecEntry {
-        names: &["md-sort"],
-        description: "Sort the Markdown table at the cursor (md-sort [COLUMN] [asc|desc])",
-        requires_arg: false,
-        handler: crate::handler_md_sort::cmd_md_sort,
-    },
-    ExecEntry {
-        names: &["md-fmt"],
-        description: "Align Markdown tables (:fmt in a .md file)",
-        requires_arg: false,
-        handler: crate::handler_format_md::cmd_fmt,
-    },
-    ExecEntry {
         names: &["fmt!"],
         description: "Format buffer with built-in formatter",
         requires_arg: false,

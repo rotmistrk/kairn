@@ -3,7 +3,7 @@
 use txv_widgets::pty_terminal::PtyTerminal;
 use txv_widgets::tiled_workspace::TiledWorkspace;
 
-use crate::claude_events::signals_for;
+use crate::claude::events::signals_for;
 use crate::slots::SlotId;
 
 /// Feed the signals `event` stands for into the terminal of tab `title`.

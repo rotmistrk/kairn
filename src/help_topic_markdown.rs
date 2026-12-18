@@ -20,6 +20,17 @@ with frames. The file keeps one line per row: drawing never changes it.
   Line breaks      Alt-Enter in insert mode writes <br> inside the cell.
   A literal |      Ctrl-V, then |, in insert mode: text, not a new column.
 
+Diagrams: a ```mermaid block that starts with sequenceDiagram (swim lanes)
+is drawn as a picture; the file keeps the text. On a picture there is no
+cursor and the gutter is marked; j/k step over it (a picture taller than
+80% of the pane scrolls 20% per j/k, 60% per PgUp/PgDn first), h/l scroll
+a wide one. Enter, M-d or :md-diagrams flip open it as text; moving off
+draws it again. Editing keys open it instead of editing. A block with
+problems says so in the status bar when you arrive on it.
+Supported: participant, actor, A->>B / -->> / -> / --> / -x / --x / -) / --)
+messages, Note left of / right of / over A[,B]. loop, alt, opt, par, rect,
+activate and the like are read but not drawn (a warning).
+
 ";
 
 const COMMANDS: &str = "\
@@ -31,13 +42,17 @@ const COMMANDS: &str = "\
   :fmt all                    Align every table in the file
   :fmt 12-40                  Align the tables touching lines 12 to 40
   :'<,'>fmt                   Align the tables in the visual selection
+  :md-diagrams [raw|rendered|flip]
+                              Diagrams as pictures or text, or open/close the
+                              one under the cursor (M-d). Setting md.diagrams
   :md-sort [N] [asc|desc]     Sort the table's rows by column N (from 1; the
                               cursor's column without N); equal rows keep
                               their order
   Todo notes take the same commands and keys. :w saves the note into the
   todo item; there is no file behind it.
 
-Settings (init.tcl): md.tables rendered|raw, md.table-min-col N.
+Settings (init.tcl): md.tables rendered|raw, md.table-min-col N,
+md.diagrams rendered|raw.
 Rebind the table keys with the key classes md-table.normal and md-table.insert
 (keymap list md-table.normal); keys they do not bind are the editor's.
 

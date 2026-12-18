@@ -11,7 +11,7 @@ use serde_json::{json, Value};
 use crate::mcp::hook_command;
 
 /// The agent SOP, same text Kiro gets as steering.
-const SOP: &str = include_str!("../doc/kairn-agent-sop.md");
+const SOP: &str = include_str!("../../doc/kairn-agent-sop.md");
 
 /// Seconds Claude waits for a hook.
 const HOOK_TIMEOUT: u64 = 5;
@@ -66,5 +66,5 @@ pub fn write_launch_files(dir: &Path, bin: &str, with_sop: bool) -> Result<Vec<S
 }
 
 #[cfg(test)]
-#[path = "claude_files_tests.rs"]
+#[path = "files_tests.rs"]
 mod tests;
