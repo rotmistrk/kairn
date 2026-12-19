@@ -100,3 +100,31 @@ fn a_mermaid_flowchart_is_drawn_with_its_shapes_and_labels() {
     );
     assert!(!s.h.content_contains("flowchart TD"), "{screen}");
 }
+
+/// Display columns (terminal cells) of `ch` on screen row `y`.
+fn columns_of(h: &helpers::TestHarness, y: u16, ch: char) -> Vec<u16> {
+    let Some(buf) = h.backend.buffer() else {
+        return Vec::new();
+    };
+    (0..buf.width()).filter(|&x| buf.cell(x, y).ch() == ch).collect()
+}
+
+#[test]
+fn wide_characters_keep_boxes_aligned_on_screen() {
+    let doc = "```deps\n应用: 主模块 ; 链接\n```\n";
+    let s = open_session("wide.md", doc, 80, 30);
+    let rows = fixtures::screen::screen_rows(&s.h);
+    let top = rows
+        .iter()
+        .position(|r| r.contains("┌────────┐"))
+        .unwrap_or_else(|| panic!("{rows:#?}"));
+    let y = top as u16;
+    let (tl, tr) = (columns_of(&s.h, y, '┌')[0], columns_of(&s.h, y, '┐')[0]);
+    // The text row has the panel border and the gutter mark left of the box: look from the corner on.
+    let sides: Vec<u16> = columns_of(&s.h, y + 1, '│').into_iter().filter(|&x| x >= tl).collect();
+    assert_eq!(sides, [tl, tr], "both sides under their corners");
+    assert!(
+        columns_of(&s.h, y + 2, '┘').contains(&tr),
+        "bottom right corner under the top right one"
+    );
+}

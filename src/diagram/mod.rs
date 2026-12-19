@@ -17,3 +17,8 @@ pub mod route;
 pub mod seq;
 pub mod span;
 pub mod width;
+
+#[cfg(test)]
+mod frames_check;
+#[cfg(test)]
+mod wide_tests;
