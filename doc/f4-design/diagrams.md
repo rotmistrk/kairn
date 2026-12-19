@@ -147,6 +147,15 @@ Not a language server process: the parsers already know the language.
    above its last stretch. Boxes an arrow going back joins are two rows
    taller, so it joins off the middle row (`◀`, `┤`).
 
+9. ER and class diagrams use the same layout. Arrows have a mark and a
+   text at each end (`△ ◆ ◇ ▼`, cardinalities); boxes can have
+   compartments of lines (attributes, methods), so rows are as tall as
+   their tallest box. Arrows leaving a box with different marks get points
+   of their own along the border (ports); arrows with the same mark share
+   one. Left to right, boxes with compartments are joined at their label
+   row and ports avoid separator rows; texts at an arrow's start sit on the
+   arrow after its mark.
+
 Not yet: subgraphs, `RL`/`BT` as their own directions (drawn as `LR`/`TD`),
 placement that pulls nodes under their parents.
 

@@ -5,7 +5,12 @@
 use super::gap_group::Group;
 use super::gap_input::GapInput;
 use super::gap_upper::Upper;
-use super::place::arrow_label;
+use std::collections::BTreeMap;
+
+use super::end::End;
+use super::mark::{Mark, Toward};
+use super::place::end_text;
+use super::ports::{marks_at, port_points};
 use super::segment::Segment;
 use super::slot::Slot;
 use crate::diagram::canvas::Canvas;
@@ -26,8 +31,10 @@ impl Gap {
             .segments
             .iter()
             .filter(|s| input.layered.rows[r].contains(&s.upper));
+        let band = band_of(input, r);
+        let ports = row_ports(input, r);
         for seg in pieces {
-            add_piece(&mut groups, input, seg);
+            add_piece(&mut groups, input, (seg, &ports), band);
         }
         let tracks = assign_tracks(&mut groups);
         Self { groups, tracks }
@@ -39,34 +46,74 @@ impl Gap {
     }
 }
 
-fn add_piece(groups: &mut Vec<Group>, input: &GapInput, seg: &Segment) {
+/// Rows of row `r`'s band: its tallest box.
+pub fn band_of(input: &GapInput, r: usize) -> usize {
+    input.layered.rows[r]
+        .iter()
+        .map(|&s| input.placed.box_along(s))
+        .max()
+        .unwrap_or(1)
+}
+
+/// The port points of the boxes of row `r` that have marks of two kinds or more.
+fn row_ports(input: &GapInput, r: usize) -> BTreeMap<(usize, Mark), usize> {
+    let mut out = BTreeMap::new();
+    for &slot in &input.layered.rows[r] {
+        let marks = marks_at(input.graph, input.layered, slot);
+        if marks.len() < 2 {
+            continue;
+        }
+        let mut reach: BTreeMap<Mark, Vec<usize>> = BTreeMap::new();
+        for seg in input.layered.segments.iter().filter(|s| s.upper == slot && !s.reversed) {
+            let mark = seg
+                .upper_end
+                .map_or(Mark::None, |e| input.graph.edges()[seg.edge].mark(e));
+            reach.entry(mark).or_default().push(input.placed.center(seg.lower));
+        }
+        for (mark, x) in port_points(input.placed, slot, &reach) {
+            out.insert((slot, mark), x);
+        }
+    }
+    out
+}
+
+fn add_piece(
+    groups: &mut Vec<Group>,
+    input: &GapInput,
+    piece: (&Segment, &BTreeMap<(usize, Mark), usize>),
+    band: usize,
+) {
+    let (seg, ports) = piece;
     let (graph, layered, placed) = (input.graph, input.layered, input.placed);
     let edge = &graph.edges()[seg.edge];
-    let label = if seg.at_end {
-        arrow_label(graph, seg.edge)
-    } else {
-        String::new()
+    let at_end = |end: Option<End>| {
+        end.map_or((Mark::None, String::new()), |e| {
+            (edge.mark(e), end_text(graph, seg.edge, e))
+        })
     };
+    let (mark, label) = at_end(seg.upper_end);
     let upper = Upper {
         slot: seg.upper,
-        x: placed.attach(seg.upper, seg.reversed),
+        x: ports
+            .get(&(seg.upper, mark))
+            .copied()
+            .filter(|_| !seg.reversed)
+            .unwrap_or_else(|| placed.attach(seg.upper, seg.reversed)),
         style: edge.style(),
         node: matches!(layered.slots[seg.upper], Slot::Node(_)),
-        head: seg.head_up,
-        label: if seg.reversed {
-            label.clone()
-        } else {
-            String::new()
-        },
+        drop: band - placed.box_along(seg.upper).min(band),
+        mark,
+        label,
     };
     let lower_x = placed.attach(seg.lower, seg.reversed);
     let lower_node = matches!(layered.slots[seg.lower], Slot::Node(_));
     let g = group_for(groups, (seg.lower, lower_x), lower_node);
     g.span = (g.span.0.min(upper.x), g.span.1.max(upper.x));
-    g.head |= seg.head_down;
-    if !seg.reversed {
-        g.join_label(&label);
+    let (mark, label) = at_end(seg.lower_end);
+    if g.mark == Mark::None {
+        g.mark = mark;
     }
+    g.join_label(&label);
     g.uppers.push(upper);
 }
 
@@ -82,7 +129,7 @@ fn group_for(groups: &mut Vec<Group>, lower: (usize, usize), node: bool) -> &mut
                 uppers: Vec::new(),
                 span: (lower.1, lower.1),
                 track: None,
-                head: false,
+                mark: Mark::None,
                 node,
                 label: String::new(),
             });
@@ -139,25 +186,26 @@ pub fn draw_gap(canvas: &mut Canvas, grid: &mut LineGrid, gap: &Gap, y: usize) {
     }
 }
 
-/// From the box above (its border, or a head under it) down to the turn.
+/// From the box above (its border, or a mark under it) down to the turn.
 fn draw_upper(canvas: &mut Canvas, grid: &mut LineGrid, u: &Upper, rows: (usize, usize)) {
     let (y, turn) = rows;
+    let bottom = y - 1 - u.drop;
     grid.set_style(u.style);
-    if u.head {
-        canvas.put(u.x, y, '▲', Role::Head);
-        canvas.text(u.x + 2, y, &u.label, Role::Label);
-    } else if u.node {
-        canvas.put(u.x, y - 1, '┬', Role::Frame);
+    match u.mark.ch(Toward::Up) {
+        Some(ch) => canvas.put(u.x, bottom + 1, ch, Role::Head),
+        None if u.node => canvas.put(u.x, bottom, '┬', Role::Frame),
+        None => {}
     }
-    grid.vertical(u.x, y - 1, turn);
+    canvas.text(u.x + 2, bottom + 1, &u.label, Role::Label);
+    grid.vertical(u.x, bottom, turn);
 }
 
 /// From the turn down onto the head, the box border, or the pass line below.
 fn draw_lower(canvas: &mut Canvas, grid: &mut LineGrid, g: &Group, rows: (usize, usize)) {
     let (turn, head_row) = rows;
     grid.vertical(g.lower_x, turn, head_row);
-    if g.head {
-        canvas.put(g.lower_x, head_row, '▼', Role::Head);
+    if let Some(ch) = g.mark.ch(Toward::Down) {
+        canvas.put(g.lower_x, head_row, ch, Role::Head);
     } else if g.node {
         canvas.put(g.lower_x, head_row + 1, '┴', Role::Frame);
     } else {

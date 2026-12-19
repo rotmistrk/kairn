@@ -158,3 +158,49 @@ fn dotted_and_thick_arrows_keep_their_style_and_a_line_without_head_joins_the_bo
     assert!(!plain.contains('▼'), "{plain}");
     assert!(plain.contains('┴'), "the line meets the box border: {plain}");
 }
+
+#[test]
+fn an_er_diagram_writes_cardinalities_at_both_ends_and_lists_attributes() {
+    let text = "erDiagram\nCUSTOMER ||--o{ ORDER : places\nCUSTOMER {\nstring name\nstring id PK\n}";
+    let want = golden(&[
+        "     ┌──────────────┐",
+        "     │   CUSTOMER   │",
+        "     ├──────────────┤",
+        "     │ string name  │",
+        "     │ string id PK │",
+        "     └───────┬──────┘",
+        "             │ 1",
+        "             │ 0..* places",
+        "         ┌───┴───┐",
+        "         │ ORDER │",
+        "         └───────┘",
+    ]);
+    assert_eq!(render(crate::diagram::er::parse::parse(text).model()).to_text(), want);
+}
+
+#[test]
+fn class_relations_share_a_mark_per_kind_and_keep_their_cardinalities() {
+    let text = "classDiagram\nAnimal <|-- Duck\nAnimal <|-- Fish\nAnimal : +int age\nAnimal : +mate()\n\
+                Duck : +swim()\nAnimal \"1\" *-- \"4\" Leg : has";
+    let want = golden(&[
+        "              ┌──────────┐",
+        "              │  Animal  │",
+        "              ├──────────┤",
+        "              │ +int age │",
+        "              ├──────────┤",
+        "              │ +mate()  │",
+        "              └──────────┘",
+        "                △      ◆ 1",
+        "     ┌──────────┴─┐    └────────┐",
+        "     │            │             │ 4 has",
+        "┌────┴────┐   ┌───┴──┐       ┌──┴──┐",
+        "│  Duck   │   │ Fish │       │ Leg │",
+        "├─────────┤   └──────┘       └─────┘",
+        "│ +swim() │",
+        "└─────────┘",
+    ]);
+    assert_eq!(
+        render(crate::diagram::class::parse::parse(text).model()).to_text(),
+        want
+    );
+}

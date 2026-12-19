@@ -53,6 +53,23 @@ fn flowcharts_with_wide_text_in_every_shape_and_a_loop() {
 }
 
 #[test]
+fn er_and_class_diagrams_with_wide_names_fields_and_cardinalities() {
+    let er = "erDiagram\n客户 ||--o{ 订单 : 下单\n客户 {\nstring 名字 PK\n}";
+    let pic = drawn(Kind::Er, er);
+    for part in ["客户", "订单", "0..* 下单", "string 名字 PK"] {
+        assert!(pic.contains(part), "{part}:\n{pic}");
+    }
+    for (dir, inherit) in [("", "△"), ("direction LR\n", "◁")] {
+        let body = "动物 <|-- 鸭子\n动物 : +年龄 int\n动物 \"1\" *-- \"4\" 腿 : 有";
+        let class = format!("classDiagram\n{dir}{body}");
+        let pic = drawn(Kind::Class, &class);
+        for part in ["动物", "鸭子", "+年龄 int", "4 有", "◆", inherit] {
+            assert!(pic.contains(part), "{dir:?} {part}:\n{pic}");
+        }
+    }
+}
+
+#[test]
 fn a_long_wide_label_is_cut_on_a_character_boundary() {
     let pic = drawn(Kind::Deps { left_to_right: false }, "应用: 库 ; 一二三四五六七八九十");
     assert!(

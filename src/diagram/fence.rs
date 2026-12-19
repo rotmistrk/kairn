@@ -8,6 +8,10 @@ pub enum Kind {
     Sequence,
     /// ```` ```mermaid ```` starting with `flowchart` or `graph`.
     Flow,
+    /// ```` ```mermaid ```` starting with `erDiagram`.
+    Er,
+    /// ```` ```mermaid ```` starting with `classDiagram`.
+    Class,
     /// ```` ```deps ```` (make-like rules); `deps lr` asks for left to right.
     Deps { left_to_right: bool },
 }
@@ -59,6 +63,8 @@ fn kind_of(info: &str, first: &str) -> Option<Kind> {
     match (words.next(), first) {
         (Some("mermaid"), "sequenceDiagram") => Some(Kind::Sequence),
         (Some("mermaid"), f) if is_flowchart(f) => Some(Kind::Flow),
+        (Some("mermaid"), "erDiagram") => Some(Kind::Er),
+        (Some("mermaid"), "classDiagram") => Some(Kind::Class),
         (Some("deps"), _) => Some(Kind::Deps {
             left_to_right: words.any(|w| w == "lr"),
         }),

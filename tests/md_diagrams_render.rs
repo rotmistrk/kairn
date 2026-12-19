@@ -128,3 +128,19 @@ fn wide_characters_keep_boxes_aligned_on_screen() {
         "bottom right corner under the top right one"
     );
 }
+
+#[test]
+fn er_and_class_diagrams_are_drawn() {
+    let er = "```mermaid\nerDiagram\nCUSTOMER ||--o{ ORDER : places\n```\n";
+    let class = "```mermaid\nclassDiagram\nAnimal <|-- Duck\nAnimal : +int age\n```\n";
+    let doc = format!("{er}\n{class}");
+    let s = open_session("model.md", &doc, 80, 60);
+    let screen = s.h.screen_text();
+    for part in ["│ CUSTOMER │", "0..* places", "│ +int age │", "△"] {
+        assert!(s.h.content_contains(part), "{part}:\n{screen}");
+    }
+    assert!(
+        !s.h.content_contains("erDiagram") && !s.h.content_contains("classDiagram"),
+        "{screen}"
+    );
+}

@@ -28,6 +28,8 @@ pub struct Node {
     id: String,
     label: String,
     shape: Shape,
+    /// Compartments of lines under the label (fields, methods).
+    body: Vec<Vec<String>>,
 }
 
 impl Node {
@@ -36,7 +38,20 @@ impl Node {
             id: id.to_string(),
             label: label.to_string(),
             shape: Shape::Rect,
+            body: Vec::new(),
         }
+    }
+
+    pub fn body(&self) -> &[Vec<String>] {
+        &self.body
+    }
+
+    /// Add `line` to compartment `at` (made when missing).
+    pub(crate) fn add_line(&mut self, at: usize, line: &str) {
+        while self.body.len() <= at {
+            self.body.push(Vec::new());
+        }
+        self.body[at].push(line.to_string());
     }
 
     pub fn shape(&self) -> Shape {

@@ -1,8 +1,10 @@
 //! What a diagram block turns into: its picture and how well it parsed.
 
 use super::canvas::Canvas;
+use super::class::parse::parse as class_parse;
 use super::deps::parse::parse as deps_parse;
 use super::diagnostic::{Diagnostic, Severity};
+use super::er::parse::parse as er_parse;
 use super::fence::Kind;
 use super::flow::parse::parse as flow_parse;
 use super::graph::model::Graph;
@@ -29,6 +31,14 @@ impl Picture {
             }
             Kind::Flow => {
                 let parsed = flow_parse(text);
+                Self::from(draw_graph(parsed.model()), parsed.diagnostics())
+            }
+            Kind::Er => {
+                let parsed = er_parse(text);
+                Self::from(draw_graph(parsed.model()), parsed.diagnostics())
+            }
+            Kind::Class => {
+                let parsed = class_parse(text);
                 Self::from(draw_graph(parsed.model()), parsed.diagnostics())
             }
             Kind::Deps { left_to_right } => {

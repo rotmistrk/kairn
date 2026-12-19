@@ -6,6 +6,7 @@ use super::node_ref::NodeRef;
 use super::parse_link::parse_link;
 use super::parse_node::parse_node;
 use crate::diagram::graph::edge::Edge;
+use crate::diagram::graph::mark::Mark;
 use crate::diagram::graph::model::Graph;
 use crate::diagram::parsed::Parsed;
 use crate::diagram::span::TokenRole;
@@ -71,7 +72,9 @@ fn connect(out: &mut Parsed<Graph>, sides: (&[usize], &[usize]), link: &Link) {
     let (left, right) = sides;
     for &a in left {
         for &b in right {
-            let edge = Edge::new(a, b, &link.label).styled(link.style, link.head);
+            let edge = Edge::new(a, b, &link.label)
+                .styled(link.style, true)
+                .with_marks((Mark::None, link.mark));
             out.model.push_edge(edge);
         }
     }

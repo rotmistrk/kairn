@@ -5,17 +5,15 @@ use super::gap_input::GapInput;
 use super::layered::Layered;
 use super::layers::layer;
 use super::model::Graph;
+use super::node_box::{box_size, draw_node};
 use super::order::order;
-use super::place::box_width;
 use super::place_lr::place_lr;
 use super::placed::Placed;
 use super::render_gap::Gap;
 use super::render_gap_lr::{draw_gap_lr, gap_width, Columns};
 use super::slot::Slot;
 use crate::diagram::canvas::Canvas;
-use crate::diagram::cell::Role;
 use crate::diagram::route::LineGrid;
-use crate::diagram::width::text_width;
 
 /// The picture of `graph`, arrows pointing right.
 pub fn render_lr(graph: &Graph) -> Canvas {
@@ -62,11 +60,8 @@ fn draw_column(
         match layered.slots[slot] {
             Slot::Pass => grid.horizontal(cy, x0, cols.right(r)),
             Slot::Node(n) => {
-                let node = &graph.nodes()[n];
-                let (w, h) = (box_width(node.label()), placed.box_width(slot));
-                let y0 = cy - h / 2;
-                canvas.frame((x0, y0), (w, h), node.shape().corners());
-                canvas.text(x0 + (w - text_width(node.label())) / 2, cy, node.label(), Role::Text);
+                let (w, h) = (placed.box_along(slot), placed.box_width(slot));
+                draw_node(canvas, &graph.nodes()[n], (x0, cy - placed.anchor(slot)), (w, h));
             }
         }
     }
@@ -77,7 +72,7 @@ pub(super) fn column_width(graph: &Graph, layered: &Layered, r: usize) -> usize 
     layered.rows[r]
         .iter()
         .map(|&s| match layered.slots[s] {
-            Slot::Node(n) => box_width(graph.nodes()[n].label()),
+            Slot::Node(n) => box_size(&graph.nodes()[n]).0,
             Slot::Pass => 1,
         })
         .max()

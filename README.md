@@ -167,7 +167,7 @@ app: main.o util.o
 main.o: main.c config.h ; cc
 ```
 
-A ```` ```mermaid ```` block that starts with `flowchart` or `graph` is drawn the same way: boxes, rounded boxes and decisions, solid, dotted (`-.->`) and thick (`==>`) arrows, arrows without heads (`---`), a label per arrow (`-->|yes|`, `-- yes -->`), chains and `&` groups. An arrow going back up (a loop) enters its box from below with `▲`. `flowchart LR` draws left to right (`RL` as `LR`, `BT` as `TD`). `subgraph`, `classDef`, `style` and the like are read but not drawn. ER and class diagrams come next (`doc/f4-design/diagrams.md`).
+A ```` ```mermaid ```` block that starts with `flowchart` or `graph` is drawn the same way: boxes, rounded boxes and decisions, solid, dotted (`-.->`) and thick (`==>`) arrows, arrows without heads (`---`), a label per arrow (`-->|yes|`, `-- yes -->`), chains and `&` groups. An arrow going back up (a loop) enters its box from below with `▲`. `flowchart LR` draws left to right (`RL` as `LR`, `BT` as `TD`). `subgraph`, `classDef`, `style` and the like are read but not drawn. Mermaid `erDiagram` (entities, attribute blocks, relationships with their cardinalities written at both ends) and `classDiagram` (attribute and method compartments, `<|--` `*--` `o--` `-->` `..>` `..|>` relations with `△ ◆ ◇ ▼` marks, cardinalities, generics, `direction LR`) are drawn with the same layout; arrows with the same mark at a box share one point, so an inheritance tree hangs under one `△`. Wide characters (CJK, emoji) are measured by display width everywhere. Design: `doc/f4-design/diagrams.md`.
 
 ### Structured View (JSON tree)
 

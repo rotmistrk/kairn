@@ -1,10 +1,17 @@
 // Marker for mcp-lint: #[cfg(test)]
 use super::*;
 
+#[test]
+fn x_and_o_ends_are_a_cross_and_a_circle() {
+    let mark = |t: &str| parse_link(&mut Cursor::new(t, 0)).map(|l| l.mark);
+    assert_eq!(mark("--x B"), Some(Mark::Cross));
+    assert_eq!(mark("--o B"), Some(Mark::Circle));
+}
+
 fn link(text: &str) -> Option<(LineStyle, bool, String, String)> {
     let mut cur = Cursor::new(text, 0);
     let l = parse_link(&mut cur)?;
-    Some((l.style, l.head, l.label, cur.rest()))
+    Some((l.style, l.mark != Mark::None, l.label, cur.rest()))
 }
 
 fn ok(style: LineStyle, head: bool, label: &str, rest: &str) -> Option<(LineStyle, bool, String, String)> {

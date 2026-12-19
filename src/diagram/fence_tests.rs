@@ -66,6 +66,17 @@ fn mermaid_flowcharts_are_found_by_their_header() {
 }
 
 #[test]
+fn er_and_class_diagrams_are_found() {
+    let kind = |head: &str| {
+        find_blocks(&format!("```mermaid\n{head}\nA\n```"))
+            .first()
+            .map(|b| b.kind())
+    };
+    assert_eq!(kind("erDiagram"), Some(Kind::Er));
+    assert_eq!(kind("classDiagram"), Some(Kind::Class));
+}
+
+#[test]
 fn no_text_no_blocks() {
     assert!(blocks("").is_empty());
 }

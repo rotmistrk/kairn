@@ -1,30 +1,29 @@
 //! Columns for the slots of each row: packed left to right, each row
 //! centred under the widest one.
 
+use super::end::End;
 use super::layered::Layered;
 use super::model::Graph;
+use super::node_box::box_size;
 use super::placed::Placed;
+use super::ports::{marks_at, room_for};
 use super::slot::Slot;
 use crate::diagram::width::text_width;
 
 /// Cells between two slots of a row.
 const GAP: usize = 3;
-/// Longest label shown on an arrow, in cells.
+/// Longest text shown at an arrow's end, in cells.
 pub const MAX_LABEL: usize = 12;
+/// Extra width of a box an arrow going up joins, so it joins away from the centre.
+const UP_ROOM: usize = 4;
 
-/// Cells a node's box takes: label, a space and a border on each side.
-pub fn box_width(label: &str) -> usize {
-    text_width(label) + 4
-}
-
-/// The label of arrow `edge`, cut to [`MAX_LABEL`] cells with `…`.
-pub fn arrow_label(graph: &Graph, edge: usize) -> String {
-    let label = graph.edges()[edge].label();
-    if text_width(label) <= MAX_LABEL {
-        return label.to_string();
+/// `text` cut to [`MAX_LABEL`] cells, with `…` when it was longer.
+fn cut(text: &str) -> String {
+    if text_width(text) <= MAX_LABEL {
+        return text.to_string();
     }
     let mut out = String::new();
-    for ch in label.chars() {
+    for ch in text.chars() {
         if text_width(&out) + text_width(ch.encode_utf8(&mut [0; 4])) >= MAX_LABEL {
             break;
         }
@@ -34,49 +33,87 @@ pub fn arrow_label(graph: &Graph, edge: usize) -> String {
     out
 }
 
-/// Extra width of a box an arrow going up joins, so it joins away from the centre.
-const UP_ROOM: usize = 4;
+/// What is written at `end` of arrow `edge`: its own text and (at `to`)
+/// the label, each cut to [`MAX_LABEL`] cells.
+pub fn end_text(graph: &Graph, edge: usize, end: End) -> String {
+    let e = &graph.edges()[edge];
+    let label = if end == End::To {
+        e.label()
+    } else {
+        ""
+    };
+    [cut(e.own_text(end)), cut(label)]
+        .into_iter()
+        .filter(|t| !t.is_empty())
+        .collect::<Vec<_>>()
+        .join(" ")
+}
 
-/// Width of the box of slot `slot` (1 for a pass slot).
-pub(super) fn slot_box(graph: &Graph, layered: &Layered, slot: usize) -> usize {
+/// Cells a port keeps from the corners of its box.
+const MARGIN: usize = 2;
+
+/// The widest text at the start of an arrow leaving `slot` (written right of its mark).
+fn upper_text(graph: &Graph, layered: &Layered, slot: usize) -> usize {
+    let starts = layered.segments.iter().filter(|s| s.upper == slot);
+    let texts = starts.filter_map(|s| s.upper_end.map(|e| text_width(&end_text(graph, s.edge, e))));
+    texts.max().unwrap_or(0)
+}
+
+/// Size of the box of slot `slot` (1 by 1 for a pass slot), wider when an
+/// arrow going up joins it.
+fn slot_box(graph: &Graph, layered: &Layered, slot: usize) -> (usize, usize) {
     let Slot::Node(n) = layered.slots[slot] else {
-        return 1;
+        return (1, 1);
     };
     let up = layered
         .segments
         .iter()
         .any(|s| s.reversed && (s.upper == slot || s.lower == slot));
-    box_width(graph.nodes()[n].label())
-        + if up {
+    let (w, h) = box_size(&graph.nodes()[n]);
+    let step = upper_text(graph, layered, slot) + 3;
+    let ports = room_for(marks_at(graph, layered, slot).len(), step, MARGIN);
+    (
+        (w + if up {
             UP_ROOM
         } else {
             0
-        }
+        })
+        .max(ports),
+        h,
+    )
 }
 
-/// Width of slot `slot`: its box, or room for the label right of its arrow head.
+/// Width of slot `slot`: its box, or room for the texts right of the arrow
+/// ends that touch it.
 fn slot_width(graph: &Graph, layered: &Layered, slot: usize, boxw: usize) -> usize {
     if layered.slots[slot] == Slot::Pass {
         return 1;
     }
-    let label = layered
+    let ends = layered
         .segments
         .iter()
-        .filter(|s| s.lower == slot && s.at_end && !s.reversed)
-        .map(|s| text_width(&arrow_label(graph, s.edge)))
+        .filter_map(|s| match (s.lower == slot, s.upper == slot) {
+            (true, _) => s.lower_end.map(|e| (s.edge, e)),
+            (_, true) => s.upper_end.map(|e| (s.edge, e)),
+            _ => None,
+        });
+    let text = ends
+        .map(|(edge, end)| text_width(&end_text(graph, edge, end)))
         .max()
         .unwrap_or(0);
-    let for_label = if label == 0 {
+    let for_text = if text == 0 {
         0
     } else {
-        2 * label + 5
+        2 * text + 5
     };
-    boxw.max(for_label)
+    boxw.max(for_text)
 }
 
-/// Centres across the rows: each row's slots (sizes `size`, `gap` apart)
-/// packed in order, every row centred against the longest.
-pub(super) fn pack(layered: &Layered, size: &[usize], gap: usize) -> Vec<usize> {
+/// Centres across the rows: each row's slots (`sizes.0`, `gap` apart)
+/// packed in order, every row centred against the longest; a slot's centre
+/// is `sizes.1` past its start.
+pub(super) fn pack(layered: &Layered, sizes: (&[usize], &[usize]), gap: usize) -> Vec<usize> {
+    let (size, anchor) = sizes;
     let row_len =
         |row: &Vec<usize>| -> usize { row.iter().map(|s| size[*s]).sum::<usize>() + gap * row.len().saturating_sub(1) };
     let longest = layered.rows.iter().map(row_len).max().unwrap_or(0);
@@ -84,19 +121,28 @@ pub(super) fn pack(layered: &Layered, size: &[usize], gap: usize) -> Vec<usize> 
     for row in &layered.rows {
         let mut at = (longest - row_len(row)) / 2;
         for &s in row {
-            center[s] = at + size[s] / 2;
+            center[s] = at + anchor[s];
             at += size[s] + gap;
         }
     }
     center
 }
 
-/// Place every slot.
+/// Place every slot (top to bottom: across is columns, along is rows).
 pub fn place(graph: &Graph, layered: &Layered) -> Placed {
-    let boxw: Vec<usize> = (0..layered.slots.len()).map(|s| slot_box(graph, layered, s)).collect();
+    let boxes: Vec<(usize, usize)> = (0..layered.slots.len()).map(|s| slot_box(graph, layered, s)).collect();
     let width: Vec<usize> = (0..layered.slots.len())
-        .map(|s| slot_width(graph, layered, s, boxw[s]))
+        .map(|s| slot_width(graph, layered, s, boxes[s].0))
         .collect();
-    let center = pack(layered, &width, GAP);
-    Placed { center, width, boxw }
+    let anchor: Vec<usize> = boxes.iter().map(|b| b.0 / 2).collect();
+    let center = pack(layered, (&width, &width.iter().map(|w| w / 2).collect::<Vec<_>>()), GAP);
+    Placed {
+        center,
+        width,
+        boxw: boxes.iter().map(|b| b.0).collect(),
+        along: boxes.iter().map(|b| b.1).collect(),
+        anchor,
+        margin: MARGIN,
+        avoid: Vec::new(),
+    }
 }

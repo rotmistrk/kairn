@@ -62,3 +62,29 @@ fn a_flowchart_lr_keeps_its_shapes_and_labels() {
 fn nothing_to_draw_draws_nothing() {
     assert_eq!(picture(""), "");
 }
+
+#[test]
+fn a_class_diagram_left_to_right_joins_boxes_at_their_label_row_and_avoids_separators() {
+    let text = "classDiagram\ndirection LR\nAnimal <|-- Duck\nAnimal <|-- Fish\nAnimal : +int age\n\
+                Animal : +mate()\nDuck : +swim()\nAnimal \"1\" *-- \"4\" Leg : has";
+    let want = [
+        "                           ┌─────────┐",
+        "                ┌──────────┤  Duck   │",
+        "                │          ├─────────┤",
+        "┌──────────┐    │          │ +swim() │",
+        "│  Animal  │◁───┤          └─────────┘",
+        "├──────────┤    │",
+        "│ +int age │    │          ┌──────┐",
+        "├──────────┤    └──────────┤ Fish │",
+        "│ +mate()  │◆─1──┐         └──────┘",
+        "└──────────┘     │",
+        "                 │ 4 has   ┌─────┐",
+        "                 └─────────┤ Leg │",
+        "                           └─────┘",
+    ]
+    .join("\n");
+    assert_eq!(
+        render_lr(crate::diagram::class::parse::parse(text).model()).to_text(),
+        want
+    );
+}

@@ -6,8 +6,10 @@
 
 pub mod canvas;
 pub mod cell;
+pub mod class;
 pub mod deps;
 pub mod diagnostic;
+pub mod er;
 pub mod fence;
 pub mod flow;
 pub mod graph;

@@ -1,6 +1,7 @@
 //! A graph in rows: every node in a slot of its row, long arrows through a
 //! pass slot in each row they cross, so every piece joins neighbouring rows.
 
+use super::end::End;
 use super::layering::Layering;
 use super::model::Graph;
 use super::segment::Segment;
@@ -30,18 +31,22 @@ impl Layered {
             let (lf, lt) = (layering.layer_of(e.from()), layering.layer_of(e.to()));
             let ends = (node_slot[e.from()], node_slot[e.to()]);
             if lf < lt {
-                me.chain(i, (ends.0, ends.1), (lf, lt), (false, e.has_head()));
+                me.chain(i, (ends.0, ends.1), (lf, lt), false);
             } else if lt < lf {
-                me.chain(i, (ends.1, ends.0), (lt, lf), (true, e.has_head()));
+                me.chain(i, (ends.1, ends.0), (lt, lf), true);
             }
         }
         me
     }
 
     /// Pieces of arrow `edge` from slot `top` (row `rows.0`) down to slot
-    /// `bottom` (row `rows.1`). `dir`: (the arrow goes up, it has a head).
-    fn chain(&mut self, edge: usize, ends: (usize, usize), rows: (usize, usize), dir: (bool, bool)) {
-        let (up, head) = dir;
+    /// `bottom` (row `rows.1`). `up`: the arrow goes up (its `to` is on top).
+    fn chain(&mut self, edge: usize, ends: (usize, usize), rows: (usize, usize), up: bool) {
+        let (top_end, bottom_end) = if up {
+            (End::To, End::From)
+        } else {
+            (End::From, End::To)
+        };
         let mut upper = ends.0;
         for row in rows.0 + 1..=rows.1 {
             let last = row == rows.1;
@@ -50,18 +55,12 @@ impl Layered {
             } else {
                 self.add_slot(row, Slot::Pass)
             };
-            let first = row == rows.0 + 1;
             self.segments.push(Segment {
                 upper,
                 lower,
                 edge,
-                head_down: last && !up && head,
-                head_up: first && up && head,
-                at_end: if up {
-                    first
-                } else {
-                    last
-                },
+                upper_end: (row == rows.0 + 1).then_some(top_end),
+                lower_end: last.then_some(bottom_end),
                 reversed: up,
             });
             upper = lower;

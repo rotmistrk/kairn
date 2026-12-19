@@ -42,7 +42,7 @@ fn a_long_arrow_passes_through_the_rows_between() {
     let (g, l) = ordered(&[("a", "b"), ("b", "c"), ("a", "c")]);
     assert_eq!(names(&g, &l, 1).len(), 2, "b and a pass slot: {:?}", names(&g, &l, 1));
     assert_eq!(l.segments.len(), 4);
-    assert_eq!(l.segments.iter().filter(|s| s.head_down).count(), 3);
+    assert_eq!(l.segments.iter().filter(|s| s.lower_end.is_some()).count(), 3);
 }
 
 #[test]

@@ -62,6 +62,11 @@ impl Graph {
         }
     }
 
+    /// Add `line` to compartment `part` of node `at`.
+    pub fn add_line(&mut self, at: usize, part: usize, line: &str) {
+        self.nodes[at].add_line(part, line);
+    }
+
     /// Give node `at` a shape.
     pub fn shape(&mut self, at: usize, shape: Shape) {
         self.nodes[at].set_shape(shape);

@@ -4,6 +4,7 @@
 use super::cursor::Cursor;
 use super::link::Link;
 use crate::diagram::graph::edge::LineStyle;
+use crate::diagram::graph::mark::Mark;
 
 /// The arrow at the cursor; `None` (cursor not moved) when there is none.
 pub fn parse_link(cur: &mut Cursor) -> Option<Link> {
@@ -11,7 +12,7 @@ pub fn parse_link(cur: &mut Cursor) -> Option<Link> {
     probe.skip_spaces();
     let start = probe.col();
     let rest = probe.rest();
-    let (len, style, head, inner) = dotted(&rest).or_else(|| thick(&rest)).or_else(|| solid(&rest))?;
+    let (len, style, mark, inner) = dotted(&rest).or_else(|| thick(&rest)).or_else(|| solid(&rest))?;
     probe.advance(len);
     let mut label = inner;
     let after = probe.clone();
@@ -25,28 +26,37 @@ pub fn parse_link(cur: &mut Cursor) -> Option<Link> {
     *cur = probe;
     Some(Link {
         style,
-        head,
+        mark,
         label,
         cols: (start, end),
     })
 }
 
-/// What an arrow text is: (characters it takes, style, head, inner text).
-type Read = (usize, LineStyle, bool, String);
+/// What an arrow text is: (characters it takes, style, end mark, inner text).
+type Read = (usize, LineStyle, Mark, String);
+
+/// The arrow mark for a head (`>` or none).
+fn head_mark(head: bool) -> Mark {
+    if head {
+        Mark::Arrow
+    } else {
+        Mark::None
+    }
+}
 
 /// `-.->`, `-.-`, `-. text .->`.
 fn dotted(rest: &str) -> Option<Read> {
     let body = rest.strip_prefix("-.")?;
     if let Some(tail) = body.strip_prefix('-') {
         let head = tail.starts_with('>');
-        return Some((3 + usize::from(head), LineStyle::Dotted, head, String::new()));
+        return Some((3 + usize::from(head), LineStyle::Dotted, head_mark(head), String::new()));
     }
     let close = body.find(".-")?;
     let text = body[..close].trim().to_string();
     let after = &body[close + 2..];
     let head = after.starts_with('>');
     let len = 2 + body[..close].chars().count() + 2 + usize::from(head);
-    Some((len, LineStyle::Dotted, head, text))
+    Some((len, LineStyle::Dotted, head_mark(head), text))
 }
 
 /// `==>`, `===`, `== text ==>`.
@@ -55,13 +65,18 @@ fn thick(rest: &str) -> Option<Read> {
     let run = body.chars().take_while(|c| *c == '=').count();
     if run > 0 || body.starts_with('>') {
         let head = body[run..].starts_with('>');
-        return Some((2 + run + usize::from(head), LineStyle::Thick, head, String::new()));
+        return Some((
+            2 + run + usize::from(head),
+            LineStyle::Thick,
+            head_mark(head),
+            String::new(),
+        ));
     }
     let close = body.find("==")?;
     let text = body[..close].trim().to_string();
     let head = body[close + 2..].starts_with('>');
     let len = 2 + body[..close].chars().count() + 2 + usize::from(head);
-    Some((len, LineStyle::Thick, head, text))
+    Some((len, LineStyle::Thick, head_mark(head), text))
 }
 
 /// `-->`, `---`, `--x`, `--o`, longer dashes, `-- text -->`.
@@ -71,11 +86,17 @@ fn solid(rest: &str) -> Option<Read> {
         return None;
     }
     let next = rest[run..].chars().next();
-    if matches!(next, Some('>' | 'x' | 'o')) {
-        return Some((run + 1, LineStyle::Solid, true, String::new()));
+    let mark = match next {
+        Some('>') => Some(Mark::Arrow),
+        Some('x') => Some(Mark::Cross),
+        Some('o') => Some(Mark::Circle),
+        _ => None,
+    };
+    if let Some(mark) = mark {
+        return Some((run + 1, LineStyle::Solid, mark, String::new()));
     }
     if run >= 3 {
-        return Some((run, LineStyle::Solid, false, String::new()));
+        return Some((run, LineStyle::Solid, Mark::None, String::new()));
     }
     // `-- text -->`: text up to the closing dashes.
     let body = &rest[2..];
@@ -85,7 +106,7 @@ fn solid(rest: &str) -> Option<Read> {
     let dashes = tail.chars().take_while(|c| *c == '-').count();
     let head = tail[dashes..].starts_with('>');
     let len = 2 + body[..close].chars().count() + dashes + usize::from(head);
-    Some((len, LineStyle::Solid, head, text))
+    Some((len, LineStyle::Solid, head_mark(head), text))
 }
 
 #[cfg(test)]
