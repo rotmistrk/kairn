@@ -8,16 +8,7 @@ use crate::diagram::parsed::Parsed;
 use crate::diagram::span::TokenRole;
 
 /// Keywords that are known and not drawn.
-const IGNORED: [&str; 8] = [
-    "subgraph",
-    "end",
-    "direction",
-    "classDef",
-    "class",
-    "style",
-    "linkStyle",
-    "click",
-];
+const IGNORED: [&str; 6] = ["direction", "classDef", "class", "style", "linkStyle", "click"];
 
 /// Directions Mermaid knows.
 const DIRECTIONS: [&str; 5] = ["TD", "TB", "LR", "RL", "BT"];
@@ -26,6 +17,8 @@ const DIRECTIONS: [&str; 5] = ["TD", "TB", "LR", "RL", "BT"];
 pub fn parse(text: &str) -> Parsed<Graph> {
     let mut out = Parsed::new(Graph::default());
     let mut header = false;
+    // Open subgraphs, innermost last.
+    let mut open: Vec<usize> = Vec::new();
     for (n, raw) in text.lines().enumerate() {
         let code = raw.split("%%").next().unwrap_or("");
         if code.len() < raw.len() {
@@ -41,7 +34,14 @@ pub fn parse(text: &str) -> Parsed<Graph> {
                 continue;
             }
         }
-        parse_line(&mut out, n, code);
+        parse_line(&mut out, n, code, &mut open);
+    }
+    if !open.is_empty() {
+        out.warn(
+            text.lines().count().saturating_sub(1),
+            (0, 0),
+            "a subgraph is not closed with `end`",
+        );
     }
     out
 }
@@ -74,7 +74,7 @@ fn parse_header(out: &mut Parsed<Graph>, n: usize, line: &str) -> bool {
 }
 
 /// The statements of a line (`;` separates them).
-fn parse_line(out: &mut Parsed<Graph>, n: usize, line: &str) {
+fn parse_line(out: &mut Parsed<Graph>, n: usize, line: &str, open: &mut Vec<usize>) {
     let mut col = 0;
     for piece in line.split(';') {
         let body = piece.trim_start();
@@ -90,8 +90,44 @@ fn parse_line(out: &mut Parsed<Graph>, n: usize, line: &str) {
             out.warn(n, (start, end), format!("`{word}` is not drawn (ignored)"));
             continue;
         }
-        statement(out, n, &mut Cursor::new(body, start));
+        if group_line(out, (n, start), body, open) {
+            continue;
+        }
+        let named = statement(out, n, &mut Cursor::new(body, start));
+        if let Some(&inner) = open.last() {
+            // Nodes named inside a subgraph belong to it (the first subgraph that names them).
+            for node in named {
+                out.model.put_in(inner, node);
+            }
+        }
     }
+}
+
+/// `subgraph id [Title]`, `subgraph Title`, `end`; false for other lines.
+fn group_line(out: &mut Parsed<Graph>, at: (usize, usize), body: &str, open: &mut Vec<usize>) -> bool {
+    let (n, start) = at;
+    let end = start + body.trim_end().chars().count();
+    if body.trim() == "end" {
+        out.span(n, (start, start + 3), TokenRole::Keyword);
+        if open.pop().is_none() {
+            out.warn(n, (start, end), "`end` without a subgraph (ignored)");
+        }
+        return true;
+    }
+    let Some(rest) = body.strip_prefix("subgraph") else {
+        return false;
+    };
+    out.span(n, (start, start + 8), TokenRole::Keyword);
+    let rest = rest.trim();
+    let title = match (rest.find('['), rest.rfind(']')) {
+        (Some(a), Some(b)) if a < b => rest[a + 1..b].trim().trim_matches('"'),
+        _ => rest.trim_matches('"'),
+    };
+    if !open.is_empty() {
+        out.warn(n, (start, end), "a subgraph inside a subgraph is drawn beside it");
+    }
+    open.push(out.model.add_subgraph(title));
+    true
 }
 
 #[cfg(test)]

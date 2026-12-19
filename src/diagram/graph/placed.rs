@@ -14,6 +14,8 @@ pub struct Placed {
     pub(crate) anchor: Vec<usize>,
     pub(crate) margin: usize,
     pub(crate) avoid: Vec<Vec<usize>>,
+    /// First and last point (across) of every band (index 0: no subgraph).
+    pub(crate) bands: Vec<(usize, usize)>,
 }
 
 impl Placed {
@@ -43,6 +45,11 @@ impl Placed {
     /// True when a port may not sit at `point` of `slot`.
     pub fn avoided(&self, slot: usize, point: usize) -> bool {
         self.avoid.get(slot).is_some_and(|a| a.contains(&point))
+    }
+
+    /// First and last point (across) of the band of subgraph `s`.
+    pub fn band(&self, s: usize) -> Option<(usize, usize)> {
+        self.bands.get(s + 1).copied().filter(|(a, b)| a <= b)
     }
 
     /// Size of the slot's box across.

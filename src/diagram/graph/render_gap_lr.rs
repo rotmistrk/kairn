@@ -19,13 +19,13 @@ use crate::diagram::width::text_width;
 pub use super::columns::Columns;
 
 impl Columns {
-    /// Columns for `layered` with `gaps` between them.
-    pub fn new(graph: &Graph, layered: &Layered, gaps: &[Gap]) -> Self {
+    /// Columns for `layered` with `gaps` between them, the first at column `start`.
+    pub fn new(graph: &Graph, layered: &Layered, gaps: &[Gap], start: usize) -> Self {
         let width: Vec<usize> = (0..layered.rows.len())
             .map(|r| column_width(graph, layered, r))
             .collect();
         let between = gap_widths(gaps);
-        let mut left = vec![0; width.len()];
+        let mut left = vec![start; width.len()];
         for r in 1..width.len() {
             left[r] = left[r - 1] + width[r - 1] + between[r - 1];
         }
@@ -53,10 +53,11 @@ fn stub(gap: &Gap) -> usize {
         .groups
         .iter()
         .flat_map(|g| g.uppers.iter().map(|u| text_width(&u.label)));
-    match start.max().unwrap_or(0) {
+    let base = match start.max().unwrap_or(0) {
         0 => 1,
         w => w + 3,
-    }
+    };
+    base + gap.pad
 }
 
 /// Columns a gap takes: the stub, the tracks, the run, the heads.

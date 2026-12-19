@@ -40,13 +40,13 @@ fn slot_box(graph: &Graph, layered: &Layered, slot: usize) -> (usize, usize) {
 }
 
 /// Place every slot: across is rows (`center` is the middle row), along is columns.
-pub fn place_lr(graph: &Graph, layered: &Layered) -> Placed {
+pub fn place_lr(graph: &Graph, layered: &Layered, bands: &[usize]) -> Placed {
     let boxes: Vec<(usize, usize)> = (0..layered.slots.len()).map(|s| slot_box(graph, layered, s)).collect();
     let height: Vec<usize> = boxes.iter().map(|b| b.0).collect();
     let anchor: Vec<usize> = (0..layered.slots.len())
         .map(|s| anchor_of(graph, layered, s, height[s]))
         .collect();
-    let center = pack(layered, (&height, &anchor), GAP);
+    let (center, spans) = pack(layered, (&height, &anchor), GAP, bands);
     let avoid = (0..layered.slots.len())
         .map(|s| match layered.slots[s] {
             Slot::Node(n) => separator_rows(&graph.nodes()[n])
@@ -64,6 +64,7 @@ pub fn place_lr(graph: &Graph, layered: &Layered) -> Placed {
         anchor,
         margin: MARGIN,
         avoid,
+        bands: spans,
     }
 }
 

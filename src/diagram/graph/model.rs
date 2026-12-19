@@ -2,6 +2,7 @@
 
 use super::edge::Edge;
 use super::node::{Node, Shape};
+use super::subgraph::Subgraph;
 
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
 pub struct Graph {
@@ -9,6 +10,7 @@ pub struct Graph {
     edges: Vec<Edge>,
     /// Drawn left to right (else top to bottom).
     left_to_right: bool,
+    subgraphs: Vec<Subgraph>,
 }
 
 impl Graph {
@@ -18,6 +20,30 @@ impl Graph {
 
     pub fn edges(&self) -> &[Edge] {
         &self.edges
+    }
+
+    pub fn subgraphs(&self) -> &[Subgraph] {
+        &self.subgraphs
+    }
+
+    /// The subgraph node `node` is in.
+    pub fn subgraph_of(&self, node: usize) -> Option<usize> {
+        self.subgraphs.iter().position(|s| s.members().contains(&node))
+    }
+
+    /// Start a subgraph titled `title`; returns its index.
+    pub fn add_subgraph(&mut self, title: &str) -> usize {
+        self.subgraphs.push(Subgraph::new(title));
+        self.subgraphs.len() - 1
+    }
+
+    /// Put `node` in subgraph `at`, unless it is in one already.
+    pub fn put_in(&mut self, at: usize, node: usize) {
+        if self.subgraph_of(node).is_none() {
+            if let Some(s) = self.subgraphs.get_mut(at) {
+                s.add(node);
+            }
+        }
     }
 
     pub fn left_to_right(&self) -> bool {

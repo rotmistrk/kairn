@@ -11,24 +11,29 @@ use crate::diagram::graph::model::Graph;
 use crate::diagram::parsed::Parsed;
 use crate::diagram::span::TokenRole;
 
-/// Read the statement at the cursor (line `n`) into the graph.
-pub fn statement(out: &mut Parsed<Graph>, n: usize, cur: &mut Cursor) {
+/// Read the statement at the cursor (line `n`) into the graph; returns the nodes it names.
+pub fn statement(out: &mut Parsed<Graph>, n: usize, cur: &mut Cursor) -> Vec<usize> {
     let Some(mut left) = node_list(out, n, cur) else {
-        return unknown(out, n, cur);
+        unknown(out, n, cur);
+        return Vec::new();
     };
+    let mut named = left.clone();
     while let Some(link) = parse_link(cur) {
         out.span(n, link.cols, TokenRole::Arrow);
         let Some(right) = node_list(out, n, cur) else {
             let at = cur.col();
-            return out.error(n, (link.cols.0, at), "an arrow needs a node after it");
+            out.error(n, (link.cols.0, at), "an arrow needs a node after it");
+            return named;
         };
         connect(out, (&left, &right), &link);
+        named.extend(&right);
         left = right;
     }
     cur.skip_spaces();
     if !cur.at_end() {
         unknown(out, n, cur);
     }
+    named
 }
 
 fn unknown(out: &mut Parsed<Graph>, n: usize, cur: &Cursor) {

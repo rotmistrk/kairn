@@ -3,6 +3,7 @@
 
 use super::render;
 use crate::diagram::deps::parse::parse;
+use crate::diagram::frames_check::assert_frames_whole;
 
 fn picture(text: &str) -> String {
     render(parse(text).model()).to_text()
@@ -203,4 +204,49 @@ fn class_relations_share_a_mark_per_kind_and_keep_their_cardinalities() {
         render(crate::diagram::class::parse::parse(text).model()).to_text(),
         want
     );
+}
+
+#[test]
+fn a_subgraph_is_framed_with_its_title_where_no_arrow_crosses() {
+    let text = [
+        "flowchart TD",
+        "A[Client] --> B",
+        "subgraph back [Back end]",
+        "B[API] --> C[(DB)]",
+    ]
+    .join("\n")
+        + "\nB --> D[Cache]\nend\nA --> E[CDN]";
+    let want = golden(&[
+        "┌────────┐",
+        "│ Client │",
+        "└────┬───┘",
+        "     │",
+        "    ┌┴─────────────────┐",
+        "    │        ┌─────────│──────────┐",
+        "    ▼        │         ▼          │",
+        " ┌─────┐     │      ┌─────┐       │",
+        " │ CDN │     │      │ API │       │",
+        " └─────┘     │      └──┬──┘       │",
+        "             │         │          │",
+        "             │    ┌────┴────┐     │",
+        "             │    ▼         ▼     │",
+        "             │ ┌────┐   ┌───────┐ │",
+        "             │ │ DB │   │ Cache │ │",
+        "             │ └────┘   └───────┘ │",
+        "             └─ Back end ─────────┘",
+    ]);
+    assert_eq!(flow(&text), want);
+}
+
+#[test]
+fn two_subgraphs_sit_side_by_side_and_an_arrow_crosses_their_frames() {
+    let pic = flow("flowchart TD\nsubgraph one\nA --> B\nend\nsubgraph two\nC --> D\nend\nB --> D");
+    let first = pic.lines().next().unwrap_or("");
+    assert_eq!(first, "┌─ one ─┐   ┌─ two ─┐", "{pic}");
+    assert!(
+        pic.contains("└───│───┘"),
+        "the arrow from B leaves through the frame line:\n{pic}"
+    );
+    let framed = crate::diagram::flow::parse::parse("flowchart TD\nsubgraph one\nA --> B\nend");
+    assert_frames_whole(&render(framed.model()));
 }

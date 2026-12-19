@@ -1,16 +1,17 @@
 //! Draw a layered graph top to bottom: a row of boxes, then the arrows down
 //! to the next row, and so on.
 
+use super::bands::{arrange, row_span};
 use super::edge::LineStyle;
+use super::frames::draw_frame;
 use super::gap_input::GapInput;
 use super::layered::Layered;
-use super::layers::layer;
 use super::model::Graph;
 use super::node_box::draw_node;
-use super::order::order;
 use super::place::place;
+use super::place::FRAME;
 use super::placed::Placed;
-use super::render_gap::{band_of, draw_gap, Gap};
+use super::render_gap::{draw_gap, row_height, Gap};
 use super::slot::Slot;
 use crate::diagram::canvas::Canvas;
 use crate::diagram::route::LineGrid;
@@ -21,9 +22,8 @@ pub fn render(graph: &Graph) -> Canvas {
     if graph.nodes().is_empty() {
         return canvas;
     }
-    let mut layered = Layered::build(graph, &layer(graph));
-    order(&mut layered);
-    let placed = place(graph, &layered);
+    let (layered, bands) = arrange(graph);
+    let placed = place(graph, &layered, &bands);
     let input = GapInput {
         graph,
         layered: &layered,
@@ -32,22 +32,75 @@ pub fn render(graph: &Graph) -> Canvas {
     let gaps: Vec<Gap> = (0..layered.rows.len().saturating_sub(1))
         .map(|r| Gap::new(&input, r))
         .collect();
-    let bands: Vec<usize> = (0..layered.rows.len()).map(|r| band_of(&input, r)).collect();
-    // Top row of every row of boxes.
-    let mut tops = vec![0];
-    for (gap, band) in gaps.iter().zip(&bands) {
-        let last = tops[tops.len() - 1];
-        tops.push(last + band + gap.height());
-    }
+    let heights: Vec<usize> = (0..layered.rows.len()).map(|r| row_height(&input, r)).collect();
+    let starts = frame_starts(graph, &layered, &bands);
+    let tops = row_tops(&gaps, &heights, &starts);
     let mut grid = LineGrid::new();
     for (r, &y) in tops.iter().enumerate() {
-        draw_row(&mut canvas, &mut grid, graph, (&layered, &placed), (r, y, bands[r]));
+        draw_row(&mut canvas, &mut grid, graph, (&layered, &placed), (r, y, heights[r]));
     }
-    for ((gap, &y), band) in gaps.iter().zip(&tops).zip(&bands) {
-        draw_gap(&mut canvas, &mut grid, gap, y + band);
+    for (r, gap) in gaps.iter().enumerate() {
+        draw_gap(
+            &mut canvas,
+            &mut grid,
+            gap,
+            (tops[r] + heights[r], usize::from(starts[r + 1])),
+        );
     }
     grid.paint(&mut canvas);
+    let rows = Rows {
+        tops: &tops,
+        heights: &heights,
+    };
+    for (s, sub) in graph.subgraphs().iter().enumerate() {
+        frame_subgraph(&mut canvas, sub.title(), (&layered, &placed, &bands), (s, &rows));
+    }
     canvas
+}
+
+/// Where the rows of boxes are: top and height of each.
+struct Rows<'a> {
+    tops: &'a [usize],
+    heights: &'a [usize],
+}
+
+/// True for every row where a subgraph starts (its frame needs a line above the heads).
+fn frame_starts(graph: &Graph, layered: &Layered, bands: &[usize]) -> Vec<bool> {
+    let mut starts = vec![false; layered.rows.len() + 1];
+    for s in 0..graph.subgraphs().len() {
+        if let Some((first, _)) = row_span(layered, bands, s + 1) {
+            starts[first] = true;
+        }
+    }
+    starts
+}
+
+/// The top screen row of every row of boxes.
+fn row_tops(gaps: &[Gap], heights: &[usize], starts: &[bool]) -> Vec<usize> {
+    let mut tops = vec![usize::from(starts[0])];
+    for (r, gap) in gaps.iter().enumerate() {
+        let last = tops[r];
+        tops.push(last + heights[r] + gap.height() + usize::from(starts[r + 1]));
+    }
+    tops
+}
+
+/// The frame of subgraph `at.0`: around its band, from above its first
+/// row's heads to the line under its last row.
+fn frame_subgraph(canvas: &mut Canvas, title: &str, layout: (&Layered, &Placed, &[usize]), at: (usize, &Rows)) {
+    let (layered, placed, bands) = layout;
+    let (s, rows) = at;
+    let (Some((first, last)), Some((x0, x1))) = (row_span(layered, bands, s + 1), placed.band(s)) else {
+        return;
+    };
+    let top = rows.tops[first]
+        - if first == 0 {
+            1
+        } else {
+            2
+        };
+    let bottom = rows.tops[last] + rows.heights[last];
+    draw_frame(canvas, title, (x0 - FRAME, top), (x1 + FRAME, bottom));
 }
 
 /// Boxes of row `r` from screen row `y`, `band` rows tall; pass slots get a line straight through.

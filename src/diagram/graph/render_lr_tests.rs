@@ -88,3 +88,27 @@ fn a_class_diagram_left_to_right_joins_boxes_at_their_label_row_and_avoids_separ
         want
     );
 }
+
+#[test]
+fn subgraphs_left_to_right_keep_a_blank_between_frame_and_lines() {
+    let text = "flowchart LR\nsubgraph one\nA --> B\nend\nsubgraph two\nC --> D\nend\nB --> D";
+    let want = [
+        "┌─ one ───────────┐",
+        "│                 │",
+        "│ ┌───┐     ┌───┐ │",
+        "│ │ A ├────▶│ B ├───┐",
+        "│ └───┘     └───┘ │ │",
+        "│                 │ │",
+        "└─────────────────┘ │",
+        "                    │",
+        "┌─ two ─────────────│──────────┐",
+        "│                   │          │",
+        "│ ┌───┐             │    ┌───┐ │",
+        "│ │ C ├─────────────┴───▶│ D │ │",
+        "│ └───┘                  └───┘ │",
+        "│                              │",
+        "└──────────────────────────────┘",
+    ]
+    .join("\n");
+    assert_eq!(render_lr(flow(text).model()).to_text(), want);
+}

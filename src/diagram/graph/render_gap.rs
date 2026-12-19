@@ -21,6 +21,8 @@ use crate::diagram::route::LineGrid;
 pub struct Gap {
     pub(super) groups: Vec<Group>,
     pub(super) tracks: usize,
+    /// Extra columns before the tracks (left to right: room for a frame's right line).
+    pub(super) pad: usize,
 }
 
 impl Gap {
@@ -31,13 +33,13 @@ impl Gap {
             .segments
             .iter()
             .filter(|s| input.layered.rows[r].contains(&s.upper));
-        let band = band_of(input, r);
+        let band = row_height(input, r);
         let ports = row_ports(input, r);
         for seg in pieces {
             add_piece(&mut groups, input, (seg, &ports), band);
         }
         let tracks = assign_tracks(&mut groups);
-        Self { groups, tracks }
+        Self { groups, tracks, pad: 0 }
     }
 
     /// Screen rows the gap takes.
@@ -46,8 +48,8 @@ impl Gap {
     }
 }
 
-/// Rows of row `r`'s band: its tallest box.
-pub fn band_of(input: &GapInput, r: usize) -> usize {
+/// Rows of row `r`: its tallest box.
+pub fn row_height(input: &GapInput, r: usize) -> usize {
     input.layered.rows[r]
         .iter()
         .map(|&s| input.placed.box_along(s))
@@ -172,8 +174,10 @@ fn fits_after(prev: &Group, next: &Group) -> bool {
 
 /// Draw the arrows of `gap` below a row of boxes ending at screen row `y`
 /// (exclusive). Boxes are drawn already: marks on their borders stay.
-pub fn draw_gap(canvas: &mut Canvas, grid: &mut LineGrid, gap: &Gap, y: usize) {
-    let head_row = y + 1 + gap.tracks;
+/// `extra`: rows added before the heads (room for a frame's top line).
+pub fn draw_gap(canvas: &mut Canvas, grid: &mut LineGrid, gap: &Gap, rows: (usize, usize)) {
+    let (y, extra) = rows;
+    let head_row = y + 1 + gap.tracks + extra;
     for g in &gap.groups {
         let turn = g.track.map_or(head_row - 1, |t| y + 1 + t);
         for u in &g.uppers {

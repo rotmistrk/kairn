@@ -62,7 +62,7 @@ fn semicolons_comments_and_ignored_keywords() {
         .iter()
         .filter(|d| d.severity() == Severity::Warning)
         .count();
-    assert_eq!(warnings, 3, "{:?}", p.diagnostics());
+    assert_eq!(warnings, 1, "only `style`: {:?}", p.diagnostics());
     assert!(!p.has_errors(), "{:?}", p.diagnostics());
 }
 
@@ -113,4 +113,41 @@ fn spans_mark_names_labels_and_arrows() {
     assert!(s.contains(&(3, 5, Label)), "{s:?}");
     assert!(s.contains(&(7, 13, Arrow)), "{s:?}");
     assert!(s.contains(&(14, 15, Name)), "{s:?}");
+}
+
+#[test]
+fn subgraphs_take_the_nodes_named_in_them() {
+    let p =
+        parse("flowchart TD\nA --> B\nsubgraph one [Back end]\nB --> C\nC --> D\nend\nsubgraph two\nE\nend\nD --> E");
+    let g = p.model();
+    let titles: Vec<&str> = g.subgraphs().iter().map(|s| s.title()).collect();
+    assert_eq!(titles, ["Back end", "two"]);
+    let id = |i: usize| g.nodes()[i].id().to_string();
+    let members = |k: usize| g.subgraphs()[k].members().iter().map(|&i| id(i)).collect::<Vec<_>>();
+    assert_eq!(members(0), ["B", "C", "D"], "named inside: B too, though named before");
+    assert_eq!(members(1), ["E"]);
+    assert!(p.diagnostics().is_empty(), "{:?}", p.diagnostics());
+}
+
+#[test]
+fn an_unclosed_subgraph_and_a_stray_end_warn() {
+    assert_eq!(parse("flowchart TD\nsubgraph S\nA-->B").diagnostics().len(), 1);
+    assert_eq!(parse("flowchart TD\nA-->B\nend").diagnostics().len(), 1);
+}
+
+#[test]
+fn a_node_stays_in_the_first_subgraph_that_names_it() {
+    let p = parse("flowchart TD\nsubgraph one\nA --> B\nend\nsubgraph two\nB --> C\nend");
+    let g = p.model();
+    let ids = |k: usize| {
+        g.subgraphs()[k]
+            .members()
+            .iter()
+            .map(|&i| g.nodes()[i].id().to_string())
+            .collect::<Vec<_>>()
+    };
+    assert_eq!(
+        (ids(0), ids(1)),
+        (vec!["A".to_string(), "B".to_string()], vec!["C".to_string()])
+    );
 }

@@ -1,9 +1,11 @@
 //! Node-and-arrow diagrams (dependencies, flowcharts): a graph model, its
 //! layering into rows, ordering within rows, placement and drawing.
 
+pub mod bands;
 pub mod columns;
 pub mod edge;
 pub mod end;
+pub mod frames;
 mod gap_group;
 pub mod gap_input;
 mod gap_upper;
@@ -25,3 +27,4 @@ pub mod render_gap_lr;
 pub mod render_lr;
 pub mod segment;
 pub mod slot;
+pub mod subgraph;

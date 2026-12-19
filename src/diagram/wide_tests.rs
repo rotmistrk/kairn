@@ -70,6 +70,18 @@ fn er_and_class_diagrams_with_wide_names_fields_and_cardinalities() {
 }
 
 #[test]
+fn subgraph_frames_with_wide_titles_and_members() {
+    for head in ["flowchart TD", "flowchart LR"] {
+        let body = "subgraph 后端 [后端服务🚀]\nA[接口] --> B[(数据库)]\nend\nC[客户] --> A";
+        let text = format!("{head}\n{body}");
+        let pic = drawn(Kind::Flow, &text);
+        for part in ["后端服务🚀", "接口", "数据库", "客户"] {
+            assert!(pic.contains(part), "{head} {part}:\n{pic}");
+        }
+    }
+}
+
+#[test]
 fn a_long_wide_label_is_cut_on_a_character_boundary() {
     let pic = drawn(Kind::Deps { left_to_right: false }, "应用: 库 ; 一二三四五六七八九十");
     assert!(

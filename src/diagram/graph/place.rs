@@ -109,33 +109,76 @@ fn slot_width(graph: &Graph, layered: &Layered, slot: usize, boxw: usize) -> usi
     boxw.max(for_text)
 }
 
-/// Centres across the rows: each row's slots (`sizes.0`, `gap` apart)
-/// packed in order, every row centred against the longest; a slot's centre
+/// Room between a band and its frame: a blank and the frame line.
+pub const FRAME: usize = 2;
+
+/// Room a row's slots of band `b` take: their sizes and the gaps between them.
+fn row_len(row: &[usize], b: usize, layout: (&[usize], &[usize], usize)) -> usize {
+    let (size, bands, gap) = layout;
+    let in_band: Vec<usize> = row.iter().copied().filter(|s| bands[*s] == b).collect();
+    in_band.iter().map(|s| size[*s]).sum::<usize>() + gap * in_band.len().saturating_sub(1)
+}
+
+/// First and last point of every band: as wide as its widest row, framed
+/// bands with [`FRAME`] on each side, `gap` between bands. An empty band
+/// gets an empty span `(1, 0)`.
+fn band_spans(layered: &Layered, layout: (&[usize], &[usize], usize)) -> Vec<(usize, usize)> {
+    let (_, bands, gap) = layout;
+    let count = bands.iter().max().map_or(1, |m| m + 1);
+    let mut spans = vec![(1, 0); count];
+    let mut at = 0;
+    for (b, span) in spans.iter_mut().enumerate() {
+        let width = layered.rows.iter().map(|r| row_len(r, b, layout)).max().unwrap_or(0);
+        if width == 0 {
+            continue;
+        }
+        let room = if b > 0 {
+            FRAME
+        } else {
+            0
+        };
+        at += room;
+        *span = (at, at + width - 1);
+        at += width + room + gap;
+    }
+    spans
+}
+
+/// Centres across the rows, and the extent of every band. Every band takes
+/// the room of its widest row and each row is centred in its band (without
+/// subgraphs: one band, rows centred against the longest). A slot's centre
 /// is `sizes.1` past its start.
-pub(super) fn pack(layered: &Layered, sizes: (&[usize], &[usize]), gap: usize) -> Vec<usize> {
+pub(super) fn pack(
+    layered: &Layered,
+    sizes: (&[usize], &[usize]),
+    gap: usize,
+    bands: &[usize],
+) -> (Vec<usize>, Vec<(usize, usize)>) {
     let (size, anchor) = sizes;
-    let row_len =
-        |row: &Vec<usize>| -> usize { row.iter().map(|s| size[*s]).sum::<usize>() + gap * row.len().saturating_sub(1) };
-    let longest = layered.rows.iter().map(row_len).max().unwrap_or(0);
+    let layout = (size, bands, gap);
+    let spans = band_spans(layered, layout);
     let mut center = vec![0; layered.slots.len()];
     for row in &layered.rows {
-        let mut at = (longest - row_len(row)) / 2;
-        for &s in row {
-            center[s] = at + anchor[s];
-            at += size[s] + gap;
+        for (b, span) in spans.iter().enumerate() {
+            let mut x = span.0 + (span.1 + 1 - span.0).saturating_sub(row_len(row, b, layout)) / 2;
+            for &s in row.iter().filter(|s| bands[**s] == b) {
+                center[s] = x + anchor[s];
+                x += size[s] + gap;
+            }
         }
     }
-    center
+    (center, spans)
 }
 
 /// Place every slot (top to bottom: across is columns, along is rows).
-pub fn place(graph: &Graph, layered: &Layered) -> Placed {
+pub fn place(graph: &Graph, layered: &Layered, bands: &[usize]) -> Placed {
     let boxes: Vec<(usize, usize)> = (0..layered.slots.len()).map(|s| slot_box(graph, layered, s)).collect();
     let width: Vec<usize> = (0..layered.slots.len())
         .map(|s| slot_width(graph, layered, s, boxes[s].0))
         .collect();
     let anchor: Vec<usize> = boxes.iter().map(|b| b.0 / 2).collect();
-    let center = pack(layered, (&width, &width.iter().map(|w| w / 2).collect::<Vec<_>>()), GAP);
+    let half: Vec<usize> = width.iter().map(|w| w / 2).collect();
+    let (center, spans) = pack(layered, (&width, &half), GAP, bands);
     Placed {
         center,
         width,
@@ -144,5 +187,6 @@ pub fn place(graph: &Graph, layered: &Layered) -> Placed {
         anchor,
         margin: MARGIN,
         avoid: Vec::new(),
+        bands: spans,
     }
 }

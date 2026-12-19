@@ -1,12 +1,13 @@
 //! Draw a layered graph left to right: a column of boxes, then the arrows
 //! across to the next column, and so on.
 
+use super::bands::{arrange, row_span};
+use super::frames::draw_frame;
 use super::gap_input::GapInput;
 use super::layered::Layered;
-use super::layers::layer;
 use super::model::Graph;
 use super::node_box::{box_size, draw_node};
-use super::order::order;
+use super::place::FRAME;
 use super::place_lr::place_lr;
 use super::placed::Placed;
 use super::render_gap::Gap;
@@ -21,18 +22,18 @@ pub fn render_lr(graph: &Graph) -> Canvas {
     if graph.nodes().is_empty() {
         return canvas;
     }
-    let mut layered = Layered::build(graph, &layer(graph));
-    order(&mut layered);
-    let placed = place_lr(graph, &layered);
+    let (layered, bands) = arrange(graph);
+    let placed = place_lr(graph, &layered, &bands);
     let input = GapInput {
         graph,
         layered: &layered,
         placed: &placed,
     };
-    let gaps: Vec<Gap> = (0..layered.rows.len().saturating_sub(1))
+    let mut gaps: Vec<Gap> = (0..layered.rows.len().saturating_sub(1))
         .map(|r| Gap::new(&input, r))
         .collect();
-    let cols = Columns::new(graph, &layered, &gaps);
+    let start = pad_for_frames(graph, (&layered, &bands), &mut gaps);
+    let cols = Columns::new(graph, &layered, &gaps, start);
     let mut grid = LineGrid::new();
     for r in 0..layered.rows.len() {
         draw_column(&mut canvas, &mut grid, graph, (&layered, &placed), (r, &cols));
@@ -41,7 +42,42 @@ pub fn render_lr(graph: &Graph) -> Canvas {
         draw_gap_lr(&mut canvas, &mut grid, gap, (r, &cols));
     }
     grid.paint(&mut canvas);
+    for (s, sub) in graph.subgraphs().iter().enumerate() {
+        frame_subgraph(&mut canvas, sub.title(), (&layered, &placed, &bands), (s, &cols));
+    }
     canvas
+}
+
+/// Room for frames: a frame's right line and a blank get columns of their
+/// own in the gap after its last column. Returns the first column's start
+/// (room for a frame's left line when one starts in the first column).
+fn pad_for_frames(graph: &Graph, at: (&Layered, &[usize]), gaps: &mut [Gap]) -> usize {
+    let (layered, bands) = at;
+    let mut start = 0;
+    for s in 0..graph.subgraphs().len() {
+        let Some((first, last)) = row_span(layered, bands, s + 1) else {
+            continue;
+        };
+        if let Some(gap) = gaps.get_mut(last) {
+            gap.pad = FRAME;
+        }
+        if first == 0 {
+            start = FRAME;
+        }
+    }
+    start
+}
+
+/// The frame of subgraph `at.0`: left of the heads into its first column,
+/// a blank after its last, a blank row above and below its band.
+fn frame_subgraph(canvas: &mut Canvas, title: &str, layout: (&Layered, &Placed, &[usize]), at: (usize, &Columns)) {
+    let (layered, placed, bands) = layout;
+    let (s, cols) = at;
+    let (Some((first, last)), Some((y0, y1))) = (row_span(layered, bands, s + 1), placed.band(s)) else {
+        return;
+    };
+    let (x0, x1) = (cols.left(first) - FRAME, cols.right(last) + FRAME);
+    draw_frame(canvas, title, (x0, y0 - FRAME), (x1, y1 + FRAME));
 }
 
 /// Boxes of column `r`, left aligned; pass slots get a line straight across.

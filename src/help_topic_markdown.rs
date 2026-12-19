@@ -46,9 +46,11 @@ A{{decision}}; arrows --> --- -.-> -.- ==> === --x --o (longer dashes are
 the same), labels -->|text| or -- text -->; chains A --> B --> C and
 groups A & B --> C; ; separates statements, %% starts a comment. An arrow
 back up (a loop) comes into its box from below, off centre, with a ▲.
+subgraph id [Title] ... end frames the nodes named inside it (a node stays
+in the first subgraph that names it; nested ones are drawn side by side).
 flowchart LR draws left to right (labels above the arrows, a loop back
 comes in with ◀); RL is drawn left to right and BT top to bottom.
-subgraph, classDef, style, click and the like are read but not drawn.
+classDef, style, click and the like are read but not drawn.
 ER diagrams (```mermaid erDiagram): entities, attribute blocks A { type
 name PK }, relationships A ||--o{ B : label (.. is dotted); each end's
 cardinality is written as 1, 0..1, 1..* or 0..*.

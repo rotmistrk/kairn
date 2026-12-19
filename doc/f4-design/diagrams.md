@@ -164,7 +164,16 @@ Not a language server process: the parsers already know the language.
     (`path` + tab + `diagram`), so a Markdown language server's problems
     stay. Ctrl-N in a block shown as text completes locally.
 
-Not yet: subgraphs, `RL`/`BT` as their own directions (drawn as `LR`/`TD`),
+11. Subgraphs: every slot is in band 0 or in its subgraph's band; rows
+    are sorted by band and every band keeps the same place across all
+    rows (as wide as its widest row, two cells of room each side), so a
+    frame holds only its members. Top to bottom, a row where a subgraph
+    starts gets one more row above its heads for the frame line; left to
+    right, a frame's right line gets two columns of its own. Frames are
+    drawn last on blank cells (arrows stay whole), the title where no arrow
+    crosses the top line, else on the bottom line.
+
+Not yet: nested subgraphs as nested frames (drawn side by side), `RL`/`BT` as their own directions (drawn as `LR`/`TD`),
 placement that pulls nodes under their parents.
 
 ## Decisions
