@@ -35,6 +35,11 @@ impl DiagramCache {
         self.drawn.iter().find(|(b, _)| b.contains(line)).map(|(b, p)| (b, p))
     }
 
+    /// Every block and its picture, in order.
+    pub fn blocks(&self) -> &[(Block, Picture)] {
+        &self.drawn
+    }
+
     /// Number of blocks.
     pub fn len(&self) -> usize {
         self.drawn.len()

@@ -11,11 +11,15 @@ use txv_edit::editor::Editor;
 use txv_edit::view::LineLayout;
 
 use super::md_diagram_cache::DiagramCache;
+use super::md_diagram_lang::DiagramLang;
 use super::md_diagram_paint::paint;
 use super::md_diagram_shown::Shown;
 use super::md_diagram_styles::DiagramStyles;
 use super::md_diagram_window::Window;
+use crate::diagram::fence::Block;
+use crate::diagram::picture::Picture;
 use crate::glyphs::glyphs;
+use crate::lsp::diagnostics::Diagnostic;
 use crate::settings::EditorSettings;
 
 /// Diagram state of one editor tab.
@@ -27,6 +31,9 @@ pub struct MdDiagrams {
     /// Text columns of the pane at the last draw.
     avail: Cell<usize>,
     cache: RefCell<DiagramCache>,
+    /// Colours, problems and signs for the blocks, and the state they were built for.
+    lang: DiagramLang,
+    lang_key: Option<(u64, Option<usize>, bool)>,
 }
 
 impl MdDiagrams {
@@ -37,6 +44,8 @@ impl MdDiagrams {
             window: Cell::new(Window::default()),
             avail: Cell::new(0),
             cache: RefCell::new(DiagramCache::default()),
+            lang: DiagramLang::default(),
+            lang_key: None,
         }
     }
 
@@ -139,6 +148,48 @@ impl MdDiagrams {
             count(picture.errors(), "error"),
             count(picture.warnings(), "warning")
         ))
+    }
+
+    pub fn lang(&self) -> &DiagramLang {
+        &self.lang
+    }
+
+    /// Rebuild the language help when the text or a block's state changed;
+    /// returns the new problems then (to report), else `None`.
+    pub fn refresh_lang(&mut self, editor: &Editor) -> Option<Vec<Diagnostic>> {
+        let revision = editor.buf().revision();
+        let key = (revision, self.editing.get(), self.rendered);
+        if self.lang_key == Some(key) {
+            return None;
+        }
+        self.lang_key = Some(key);
+        let mut cache = self.cache.borrow_mut();
+        cache.sync(revision, || editor.buf().content());
+        let (rendered, editing) = (self.rendered, self.editing.get());
+        let as_text = |b: &Block, p: &Picture| !rendered || editing == Some(b.open()) || !p.is_drawn();
+        let before = self.lang.problems().len();
+        self.lang = DiagramLang::build(cache.blocks(), editor.buf().line_count(), &as_text);
+        let changed = before > 0 || !self.lang.problems().is_empty();
+        changed.then(|| self.lang.problems().to_vec())
+    }
+
+    /// The block at `line` shown as text, with the text of its body.
+    pub fn text_block_at(&self, editor: &Editor, line: usize) -> Option<(Block, String)> {
+        let mut cache = self.cache.borrow_mut();
+        let revision = editor.buf().revision();
+        cache.sync(revision, || editor.buf().content());
+        let (block, picture) = cache.at(line)?;
+        let as_text = !self.rendered || self.editing.get() == Some(block.open()) || !picture.is_drawn();
+        if !as_text || line == block.open() || line == block.close() {
+            return None;
+        }
+        let content = editor.buf().content();
+        let body: Vec<&str> = content
+            .lines()
+            .skip(block.open() + 1)
+            .take(block.close() - block.open() - 1)
+            .collect();
+        Some((*block, body.join("\n")))
     }
 
     /// Open the block at `line` as text, or draw it again. `Err`: no diagram there.

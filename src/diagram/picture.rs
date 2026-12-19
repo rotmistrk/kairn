@@ -11,11 +11,15 @@ use super::graph::model::Graph;
 use super::graph::render::render as graph_render;
 use super::graph::render_lr::render_lr;
 use super::seq::{parse::parse as seq_parse, render::render as seq_render};
+use super::span::Span;
 
 /// A drawn block.
 #[derive(Debug, Clone)]
 pub struct Picture {
     canvas: Canvas,
+    /// What the parser saw: token spans and problems, by line of the body.
+    spans: Vec<Span>,
+    diagnostics: Vec<Diagnostic>,
     errors: usize,
     warnings: usize,
     first_error: Option<String>,
@@ -27,29 +31,30 @@ impl Picture {
         match kind {
             Kind::Sequence => {
                 let parsed = seq_parse(text);
-                Self::from(seq_render(parsed.model()), parsed.diagnostics())
+                Self::from(seq_render(parsed.model()), (parsed.diagnostics(), parsed.spans()))
             }
             Kind::Flow => {
                 let parsed = flow_parse(text);
-                Self::from(draw_graph(parsed.model()), parsed.diagnostics())
+                Self::from(draw_graph(parsed.model()), (parsed.diagnostics(), parsed.spans()))
             }
             Kind::Er => {
                 let parsed = er_parse(text);
-                Self::from(draw_graph(parsed.model()), parsed.diagnostics())
+                Self::from(draw_graph(parsed.model()), (parsed.diagnostics(), parsed.spans()))
             }
             Kind::Class => {
                 let parsed = class_parse(text);
-                Self::from(draw_graph(parsed.model()), parsed.diagnostics())
+                Self::from(draw_graph(parsed.model()), (parsed.diagnostics(), parsed.spans()))
             }
             Kind::Deps { left_to_right } => {
                 let mut parsed = deps_parse(text);
                 parsed.model.set_left_to_right(left_to_right);
-                Self::from(draw_graph(parsed.model()), parsed.diagnostics())
+                Self::from(draw_graph(parsed.model()), (parsed.diagnostics(), parsed.spans()))
             }
         }
     }
 
-    fn from(canvas: Canvas, diagnostics: &[Diagnostic]) -> Self {
+    fn from(canvas: Canvas, seen: (&[Diagnostic], &[Span])) -> Self {
+        let (diagnostics, spans) = seen;
         let of = |s| diagnostics.iter().filter(|d| d.severity() == s).count();
         // The first error, else the first warning.
         let first = diagnostics
@@ -59,10 +64,22 @@ impl Picture {
         let first_error = first.map(|d| format!("line {}: {}", d.line() + 1, d.message()));
         Self {
             canvas,
+            spans: spans.to_vec(),
+            diagnostics: diagnostics.to_vec(),
             errors: of(Severity::Error),
             warnings: of(Severity::Warning),
             first_error,
         }
+    }
+
+    /// Token spans of the body, for highlighting it as text.
+    pub fn spans(&self) -> &[Span] {
+        &self.spans
+    }
+
+    /// Problems found in the body.
+    pub fn diagnostics(&self) -> &[Diagnostic] {
+        &self.diagnostics
     }
 
     pub fn canvas(&self) -> &Canvas {

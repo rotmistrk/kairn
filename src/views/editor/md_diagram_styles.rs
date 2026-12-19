@@ -4,6 +4,7 @@ use txv_core::cell::{Attrs, Style};
 use txv_core::palette::{palette, StyleId};
 
 use crate::diagram::cell::Role;
+use crate::diagram::span::TokenRole;
 
 /// A style for each part of a diagram picture.
 #[derive(Debug, Clone, Copy)]
@@ -41,6 +42,18 @@ impl DiagramStyles {
             Role::Head => self.head,
             Role::Label => self.label,
             Role::Note => self.note,
+        }
+    }
+
+    /// The colour of a token of diagram text shown as text.
+    pub fn token(&self, role: TokenRole) -> Style {
+        let pal = palette();
+        match role {
+            TokenRole::Keyword => pal.style(StyleId::StateInfo),
+            TokenRole::Name => pal.style(StyleId::Bright),
+            TokenRole::Arrow => pal.style(StyleId::StateWarning),
+            TokenRole::Label => pal.style(StyleId::StateSuccess),
+            TokenRole::Comment => pal.style(StyleId::Dim),
         }
     }
 

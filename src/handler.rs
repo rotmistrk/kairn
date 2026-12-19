@@ -16,7 +16,7 @@ use crate::handler_badges_pty::sync_pty_badges;
 use crate::handler_badges_task::sync_task_badges;
 use crate::handler_build::{handle_build, handle_run, handle_test, handle_test_at_cursor, handle_test_file};
 use crate::handler_build_errors::{handle_next_error, handle_prev_error};
-use crate::handler_clipboard::{handle_clipboard_commands, update_problems_view};
+use crate::handler_clipboard::{handle_clipboard_commands, update_diagram_problems, update_problems_view};
 use crate::handler_close::{handle_app_quit, handle_file_closed, handle_save_all, handle_tab_close};
 use crate::handler_confirm::{handle_confirm_response, handle_set_confirm_context};
 use crate::handler_context::{broadcast_context, handle_cursor_moved, update_window_title};
@@ -214,6 +214,7 @@ fn dispatch_extended_cmd(ctx: &mut CommandContext, state: &mut AppState) {
         CM_TODO_NOTE_UPDATE => update_todo_note(ctx, state),
         CM_TODO_ACTION => handle_todo_action(ctx, state),
         CM_DIAGNOSTIC => update_problems_view(ctx),
+        CM_DIAGRAM_PROBLEMS => update_diagram_problems(ctx),
         _ => handle_clipboard_commands(ctx, state),
     }
 }

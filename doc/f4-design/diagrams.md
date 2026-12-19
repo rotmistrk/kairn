@@ -156,6 +156,14 @@ Not a language server process: the parsers already know the language.
    row and ports avoid separator rows; texts at an arrow's start sit on the
    arrow after its mark.
 
+10. Language help is built from what the parsers return (token spans,
+    diagnostics), per tab, when the text or a block's state changes:
+    colours (editor highlight ranges, background kept) and squiggly
+    underlines for blocks shown as text, gutter signs (on the fence line
+    of a picture), and the Problems list under a key of its own per file
+    (`path` + tab + `diagram`), so a Markdown language server's problems
+    stay. Ctrl-N in a block shown as text completes locally.
+
 Not yet: subgraphs, `RL`/`BT` as their own directions (drawn as `LR`/`TD`),
 placement that pulls nodes under their parents.
 

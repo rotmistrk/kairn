@@ -185,6 +185,8 @@ pub const CM_FIND_SYMBOL: CommandId = CM_APP_BASE + 200;
 pub const CM_KIRO_WAKE: CommandId = CM_APP_BASE + 201;
 /// Open the diagram under the cursor as text, or draw it again (M-d).
 pub const CM_DIAGRAM_FLIP: CommandId = CM_APP_BASE + 202;
+/// The problems of a file's diagram blocks changed (data: (path, Vec<Diagnostic>)).
+pub const CM_DIAGRAM_PROBLEMS: CommandId = CM_APP_BASE + 203;
 
 mod registry;
 pub use registry::register_commands;

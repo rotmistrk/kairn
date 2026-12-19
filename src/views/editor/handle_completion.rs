@@ -6,9 +6,11 @@ use txv_widgets::sidekick::{CM_SIDEKICK_HIDE, CM_SIDEKICK_NEXT, CM_SIDEKICK_PREV
 
 use super::delegate::KairnDelegate;
 use crate::commands::CM_LSP_COMPLETION;
+use crate::diagram::lang::completions;
 use crate::editor::Editor;
 use crate::lsp::completion_source::LspCompletionSource;
 use crate::lsp::requests::CompletionItem;
+use crate::lsp::response_parse::CompletionKind;
 
 impl KairnDelegate {
     pub(crate) fn handle_completion_key(&mut self, key: &KeyEvent, editor: &mut Editor) -> Option<HandleResult> {
@@ -59,6 +61,15 @@ impl KairnDelegate {
     }
 
     fn trigger_completion(&mut self, editor: &Editor) {
+        if self.is_markdown() {
+            if let Some((block, body)) = self.md_diagrams.text_block_at(editor, editor.cursor_line()) {
+                let items: Vec<CompletionItem> = completions(block.kind(), &body)
+                    .into_iter()
+                    .map(|(text, what)| CompletionItem::new(text, Some(what.to_string()), None, CompletionKind::Other))
+                    .collect();
+                return self.show_completion_items(&items, editor);
+            }
+        }
         self.emit(
             CM_LSP_COMPLETION,
             Some(Box::new((

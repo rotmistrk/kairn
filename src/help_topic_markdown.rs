@@ -27,6 +27,11 @@ cursor and the gutter is marked; j/k step over it (a picture taller than
 a wide one. Enter, M-d or :md-diagrams flip open it as text; moving off
 draws it again. Editing keys open it instead of editing. A block with
 problems says so in the status bar when you arrive on it.
+A block shown as text (opened, or :md-diagrams raw) has its keywords,
+names, arrows and labels coloured and its problems underlined; problems
+also get a ● in the gutter (on the fence line of a picture) and are listed
+in Problems. Ctrl-N in insert mode offers the block's names, keywords and
+arrows.
 Swim lanes: participant, actor, A->>B / -->> / -> / --> / -x / --x / -) / --)
 messages, Note left of / right of / over A[,B]. loop, alt, opt, par, rect,
 activate and the like are read but not drawn (a warning).

@@ -21,6 +21,10 @@ use crate::views::list_window::ListWindow;
 
 use draw::Entry;
 
+/// Suffix of the key under which a file's diagram problems are kept, next
+/// to its language server's (which they must not replace).
+pub const DIAGRAM_SOURCE: &str = "\tdiagram";
+
 pub struct ProblemsView {
     state: ViewState,
     /// Diagnostics keyed by file URI.
@@ -72,7 +76,8 @@ impl ProblemsView {
         let mut uris: Vec<_> = self.store.keys().cloned().collect();
         uris.sort();
         for uri in &uris {
-            let path = PathBuf::from(uri);
+            // A second list of problems for a file (its diagrams) is keyed `path` + DIAGRAM_SOURCE.
+            let path = PathBuf::from(uri.strip_suffix(DIAGRAM_SOURCE).unwrap_or(uri));
             if let Some(diags) = self.store.get(uri) {
                 for d in diags {
                     self.entries.push(Entry {

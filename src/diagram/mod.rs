@@ -13,6 +13,7 @@ pub mod er;
 pub mod fence;
 pub mod flow;
 pub mod graph;
+pub mod lang;
 pub mod parsed;
 pub mod picture;
 pub mod route;

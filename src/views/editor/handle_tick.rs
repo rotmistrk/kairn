@@ -7,8 +7,8 @@ use txv_core::prelude::HandleResult;
 
 use super::delegate::KairnDelegate;
 use crate::commands::{
-    ConfirmContext, ContentChanged, CM_CONFIRM, CM_CONTENT_CHANGED, CM_LSP_COMPLETION, CM_LSP_SIGNATURE_HELP,
-    CM_SET_CONFIRM_CONTEXT,
+    ConfirmContext, ContentChanged, CM_CONFIRM, CM_CONTENT_CHANGED, CM_DIAGRAM_PROBLEMS, CM_LSP_COMPLETION,
+    CM_LSP_SIGNATURE_HELP, CM_SET_CONFIRM_CONTEXT,
 };
 use crate::editor::keymap::EditorMode;
 use crate::editor::Editor;
@@ -33,6 +33,7 @@ impl KairnDelegate {
             self.refresh_gutter_signs_from(editor);
         }
         self.check_lsp_triggers(editor, tick);
+        self.refresh_diagram_lang(editor);
         self.check_autosave(editor, tick);
         self.sync_settings(editor);
         self.process_deferred(editor);
@@ -140,5 +141,23 @@ impl KairnDelegate {
             }
         }
         depth > 0
+    }
+}
+
+impl KairnDelegate {
+    /// Rebuild the diagram colours and problems when needed; report changed
+    /// problems to the Problems list (files only: a note has no path).
+    fn refresh_diagram_lang(&mut self, editor: &Editor) {
+        if !self.is_markdown() {
+            return;
+        }
+        let Some(problems) = self.md_diagrams.refresh_lang(editor) else {
+            return;
+        };
+        self.dirty = true;
+        if !self.path.as_os_str().is_empty() {
+            let path = self.path.to_string_lossy().into_owned();
+            self.emit(CM_DIAGRAM_PROBLEMS, Some(Box::new((path, problems))));
+        }
     }
 }

@@ -19,7 +19,7 @@ use crate::lsp::requests::CompletionItem;
 use crate::scripting::hooks::HookEvent;
 use crate::settings::EditorSettings;
 
-use super::delegate_diff::{diag_marker_style, diag_underline_style};
+use super::delegate_diff::diag_underline_style;
 use super::typed_key::TypedKey;
 
 /// Kairn's delegate: holds IDE state, provides draw info and event hooks.
@@ -80,26 +80,11 @@ impl EditorViewDelegate for KairnDelegate {
     }
 
     fn gutter_sign(&self, line: usize) -> Option<(char, Style)> {
-        if !self.show_gutter_signs() {
-            return None;
-        }
-        let app = app_palette();
-        self.gutter_signs
-            .iter()
-            .find(|(l, _)| *l == line)
-            .map(|(_, s)| match s {
-                GutterSign::Added => ('▎', app.diff().added()),
-                GutterSign::Modified => ('▎', app.git().modified()),
-                GutterSign::Deleted => ('▸', app.diff().deleted()),
-            })
+        self.git_sign(line)
     }
 
     fn gutter_sign_right(&self, line: usize) -> Option<(char, Style)> {
-        if !self.show_gutter_signs() {
-            return None;
-        }
-        let sev = self.diagnostic_severity_at(line)?;
-        Some(('●', diag_marker_style(sev)))
+        self.problem_sign(line)
     }
 
     fn extra_style(&self, line: usize, col: usize) -> Option<Style> {
@@ -112,8 +97,12 @@ impl EditorViewDelegate for KairnDelegate {
         None
     }
 
-    fn line_decorations(&self, _line: usize) -> &[LineDecoration] {
-        &[]
+    fn line_decorations(&self, line: usize) -> &[LineDecoration] {
+        self.md_diagrams.lang().decorations(line)
+    }
+
+    fn highlight_ranges(&self, line: usize) -> &[txv_edit::view::delegate::HighlightRange] {
+        self.md_diagrams.lang().ranges(line)
     }
 
     fn highlight_match_style(&self) -> Style {
