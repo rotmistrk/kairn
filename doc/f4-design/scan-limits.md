@@ -97,8 +97,15 @@ result is shown (the tree title, the Git panel).
   `handler_scan.rs`); `:help scan`. Rules from `~/.kairn/config.tcl` and
   at run time go to the user layer, those from `.kairn/init.tcl` to the
   project layer.
-- Next: the scans use the settings (repo discovery, tree, polling, Git
-  panel, file finder, grep), the budget and the warning; `state.dir`.
+- Done: repository discovery (`git_repo.rs`: tree colours, Git panel,
+  `:log`, commit, baselines) takes `repos-depth` and `ignore`, through a
+  cloneable `ScanLimits` handle (no global, so tests stay independent).
+- Done: the file tree (txv `EntryPolicy`, `views/tree_scan_policy.rs`):
+  `ignore` entries listed dim and italic, never loaded by filtering;
+  `hide` entries left out; `tree-depth` bounds filtering. A `:scan`
+  change broadcasts `CM_SCAN_CHANGED` and both views scan again.
+- Next: `poll`, file finder and grep, the budget and the warning;
+  `state.dir`.
 
 ## Measured (quiet machine, `~` with 67 repositories)
 

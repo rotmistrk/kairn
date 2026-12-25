@@ -26,4 +26,5 @@ pub mod todo_tree;
 pub mod tree;
 pub mod tree_colors;
 mod tree_handlers;
+mod tree_scan_policy;
 pub mod welcome;

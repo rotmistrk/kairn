@@ -187,6 +187,9 @@ pub const CM_KIRO_WAKE: CommandId = CM_APP_BASE + 201;
 pub const CM_DIAGRAM_FLIP: CommandId = CM_APP_BASE + 202;
 /// The problems of a file's diagram blocks changed (data: (path, Vec<Diagnostic>)).
 pub const CM_DIAGRAM_PROBLEMS: CommandId = CM_APP_BASE + 203;
+/// The scan limits changed (`scan set|add|del|reset`): the tree and the Git
+/// panel scan again within them (broadcast, no data).
+pub const CM_SCAN_CHANGED: CommandId = CM_APP_BASE + 204;
 
 mod registry;
 pub use registry::register_commands;

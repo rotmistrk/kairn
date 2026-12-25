@@ -15,7 +15,7 @@ use txv_core::prelude::*;
 use txv_widgets::{FileTreeData, TreeView};
 
 use crate::app_palette::app_palette;
-use crate::commands::{RootsChangedData, CM_FS_CHANGED, CM_OPEN_FILES_CHANGED, CM_ROOTS_CHANGED};
+use crate::commands::{RootsChangedData, CM_FS_CHANGED, CM_OPEN_FILES_CHANGED, CM_ROOTS_CHANGED, CM_SCAN_CHANGED};
 
 use crate::git_status::FileStatus;
 use crate::git_watcher::WatchHandle;
@@ -23,6 +23,7 @@ use crate::keymap::{ClassKeys, KeyDispatch, SharedBindings};
 use crate::perf::global as perf;
 use crate::scan::limits::ScanLimits;
 use crate::views::tree_colors::ColorJob;
+use crate::views::tree_scan_policy::ScanTreePolicy;
 use txv_core::keymap::KeyBound;
 
 /// The least time between two periodic git colour scans.
@@ -63,9 +64,13 @@ impl FileTreeView {
         view
     }
 
-    /// Use the config's scan limits (from now on, starting with a new scan).
+    /// List entries and scan for colours within the config's scan limits:
+    /// ignored entries are skipped, hidden ones left out (reloads the tree).
     pub fn set_scan_limits(&mut self, limits: ScanLimits) {
+        let policy = ScanTreePolicy::new(limits.clone());
         self.limits = limits;
+        self.inner.data_mut().set_entry_policy(Some(Box::new(policy)));
+        self.inner.mark_dirty();
         self.request_colors();
     }
 
@@ -247,6 +252,10 @@ impl FileTreeView {
                 self.inner.mark_dirty();
                 self.request_colors();
             }
+            return HandleResult::Ignored;
+        }
+        if id == CM_SCAN_CHANGED {
+            self.set_scan_limits(self.limits.clone());
             return HandleResult::Ignored;
         }
         if id == CM_OPEN_FILES_CHANGED {

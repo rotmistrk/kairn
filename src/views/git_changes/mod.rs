@@ -154,6 +154,10 @@ impl View for GitChangesView {
                 }
                 return HandleResult::Ignored;
             }
+            if *id == CM_SCAN_CHANGED {
+                self.needs_rebuild = true;
+                return HandleResult::Ignored;
+            }
             if *id == CM_GIT_BASE_CHANGED {
                 self.apply_diff_base(data);
                 return HandleResult::Consumed;
