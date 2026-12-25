@@ -132,6 +132,7 @@ mod handler_perf;
 mod handler_rename;
 pub mod handler_replace;
 pub mod handler_save;
+mod handler_scan;
 pub mod handler_script;
 pub mod handler_script_dispatch;
 pub mod handler_script_edit;

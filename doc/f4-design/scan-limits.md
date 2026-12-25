@@ -1,4 +1,4 @@
-# Scan limits: large directories, `~`, build junk (R6, draft)
+# Scan limits: large directories, `~`, build junk (R6)
 
 Problem: in a kairn started in `$HOME`, the file tree and the git scans cost
 180% CPU (5% in an empty directory). A directory like `~` or `/` cannot be
@@ -89,6 +89,16 @@ result is shown (the tree title, the Git panel).
 - A project's `.kairn/init.tcl` is applied after the user config and may
   set and remove (loosen as well as tighten).
 - Git colours for repos under `~` stay on, at `repos-depth 2`.
+
+## Status
+
+- Done: rules, groups, profiles and layers (`src/scan/`); the `scan`
+  command in Tcl and as `:scan` (`scripting/bridge_scan.rs`,
+  `handler_scan.rs`); `:help scan`. Rules from `~/.kairn/config.tcl` and
+  at run time go to the user layer, those from `.kairn/init.tcl` to the
+  project layer.
+- Next: the scans use the settings (repo discovery, tree, polling, Git
+  panel, file finder, grep), the budget and the warning; `state.dir`.
 
 ## Measured (quiet machine, `~` with 67 repositories)
 

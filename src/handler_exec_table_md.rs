@@ -1,4 +1,4 @@
-//! Dispatch table: the Markdown commands (tables and diagrams) and `perf`.
+//! Dispatch table: the Markdown commands (tables and diagrams), `perf` and `scan`.
 
 use crate::handler_exec::ExecEntry;
 
@@ -32,5 +32,11 @@ pub static TABLE_MD: &[ExecEntry] = &[
         description: "Where kairn spends its time (perf [show | on [MS] | off | reset])",
         requires_arg: false,
         handler: crate::handler_perf::cmd_perf,
+    },
+    ExecEntry {
+        names: &["scan"],
+        description: "Scan limits of roots (scan show ?PATH? | set|add|del PATTERN -opt value | reset | groups)",
+        requires_arg: false,
+        handler: crate::handler_scan::cmd_scan,
     },
 ];

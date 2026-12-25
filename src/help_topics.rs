@@ -16,6 +16,7 @@ use crate::help_topic_select::help_select;
 use crate::help_topic_tcl::help_tcl;
 use crate::help_topic_tutorial::help_tutorial;
 use crate::help_topic_views::{help_csv, help_editor, help_struct, help_terminal, help_todo, help_tree};
+use crate::scan::help::help_scan;
 
 /// (topic, what it is), in the order the overview lists them.
 pub const TOPICS: &[(&str, &str)] = &[
@@ -34,6 +35,7 @@ pub const TOPICS: &[(&str, &str)] = &[
     ("tcl", "Tcl scripting"),
     ("hooks", "Event hooks"),
     ("mcp", "MCP server and tool permissions"),
+    ("scan", "Scan limits in large directories, ~ and /"),
 ];
 
 /// Binding classes whose keys are on a topic page (not listed apart).
@@ -62,6 +64,7 @@ pub fn generate_topic(topic: &str, bindings: &[KeyHelpEntry]) -> String {
         "keys" => help_keys_from_bindings(bindings),
         "tcl" => help_tcl(),
         "mcp" => help_mcp(),
+        "scan" => help_scan(),
         "hooks" => help_hooks(),
         "commands" => help_commands(),
         "keymap" => help_keymap(),

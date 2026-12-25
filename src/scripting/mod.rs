@@ -8,6 +8,7 @@ mod bridge_keymap;
 mod bridge_keymap_opts;
 mod bridge_lsp;
 mod bridge_mcp_perm;
+mod bridge_scan;
 mod bridge_split;
 mod bridge_statusbar;
 mod bridge_statusbar_paging;
@@ -36,6 +37,8 @@ use rusticle::value::TclValue;
 use crate::commands::ViewContext;
 use crate::lsp::config_commands::register_lsp_commands;
 use crate::mcp::permissions::PermissionHandle;
+use crate::scan::layer::Layer;
+use crate::scan::state::{ScanHandle, ScanState};
 
 use self::hooks::HookRegistry;
 
@@ -45,6 +48,7 @@ pub struct ScriptEngine {
     commands: Arc<Mutex<Vec<ScriptCommand>>>,
     snapshot: Arc<Mutex<StateSnapshot>>,
     pub(crate) hook_registry: Arc<Mutex<HookRegistry>>,
+    scan: ScanHandle,
 }
 
 impl ScriptEngine {
@@ -53,7 +57,9 @@ impl ScriptEngine {
         let snapshot: Arc<Mutex<StateSnapshot>> = Arc::new(Mutex::new(StateSnapshot::default()));
         let hook_registry: Arc<Mutex<HookRegistry>> = Arc::new(Mutex::new(HookRegistry::new()));
 
+        let scan = ScanState::shared(&env::var("HOME").unwrap_or_default());
         let mut interp = Interpreter::new();
+        bridge_scan::register(&mut interp, scan.clone(), snapshot.clone());
         bridge_editor::register(&mut interp, commands.clone(), snapshot.clone());
         bridge_view::register(&mut interp, commands.clone());
         bridge_system::register(&mut interp, snapshot.clone(), commands.clone());
@@ -79,6 +85,20 @@ impl ScriptEngine {
             commands,
             snapshot,
             hook_registry,
+            scan,
+        }
+    }
+
+    /// The scan limits set by `scan` commands (shared with the app).
+    pub fn scan(&self) -> &ScanHandle {
+        &self.scan
+    }
+
+    /// Makes `scan set|add|del|reset` edit `layer` from now on.
+    fn set_scan_layer(&self, layer: Layer) {
+        match self.scan.lock() {
+            Ok(mut state) => state.set_layer(layer),
+            Err(e) => log::error!("scan config unavailable: {e}"),
         }
     }
 
@@ -238,6 +258,7 @@ impl ScriptEngine {
     /// Plugins are handled separately by PluginManager.
     pub fn load_config(&mut self, root_dir: &Path) -> Vec<String> {
         let mut warnings = Vec::new();
+        self.set_scan_layer(Layer::User);
         let home = env::var("HOME").unwrap_or_default();
         if !home.is_empty() {
             let config = Path::new(&home).join(".kairn/config.tcl");
@@ -247,7 +268,9 @@ impl ScriptEngine {
         }
         let project_init = root_dir.join(".kairn/init.tcl");
         if project_init.exists() {
+            self.set_scan_layer(Layer::Project);
             warnings.extend(self.load_file_reporting(&project_init));
+            self.set_scan_layer(Layer::User);
         }
         warnings
     }

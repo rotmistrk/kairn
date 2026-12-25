@@ -59,6 +59,10 @@ proc hook {subcmd args} {}
 # MCP tool permissions: mcp-permission <tool>|*read|*write allow|confirm|deny
 proc mcp-permission {tool permission} {}
 
+# Scan limits per root pattern (:help scan)
+proc scan {subcmd args} {}
+# Subcommands: set add del reset show groups
+
 # System/environment
 proc system {subcmd args} {}
 # Subcommands: exec env set-env root-dir roots add-root remove-root

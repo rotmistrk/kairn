@@ -59,6 +59,7 @@ const MORE_NAMESPACES: &str = "\
   statusbar show hide list clear paging verbosity    (:help keymap)
   hook     add remove list                           (:help hooks)
   mcp-permission <tool>|*read|*write allow|confirm|deny  (:help mcp)
+  scan     set add del reset show groups             (:help scan)
 
   system   exec env set-env root-dir roots add-root remove-root
            home-dir platform user hostname short-pwd busy

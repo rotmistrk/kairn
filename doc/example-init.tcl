@@ -43,6 +43,14 @@ set editor.tabstop 4
 # switches one tab; M-d (or Enter on a picture) opens the one under the cursor.
 # set md.diagrams rendered
 
+# ─── Scan limits ─────────────────────────────────────────────────────────────
+# What kairn skips and how deep it looks, per root pattern (`:help scan`,
+# `:scan show`). Built in: ~ skips Library, caches, node_modules, ...;
+# / and /home read one level; elsewhere build junk is skipped.
+# scan add * -ignore @build              ;# also skip build/ dist/ out/
+# scan del ~ -ignore Music               ;# built-in entries can be removed
+# scan set ~/work/** -repos-depth 4 -poll 5s
+
 # ─── File Tree ───────────────────────────────────────────────────────────────
 # File/dir icons require a Nerd Font (https://www.nerdfonts.com/).
 # set tree.icons true            ;# show Nerd Font icons in file tree (default: false)

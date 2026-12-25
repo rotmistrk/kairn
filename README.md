@@ -236,6 +236,7 @@ Diagram text has language help without a language server: a block shown as text 
 | `lsp start\|stop\|restart` | LSP control |
 | `md-tables` / `md-sort` / `md-fmt` | Markdown tables: raw or drawn / sort / align |
 | `perf [show \| on [MS] \| off \| reset]` | Where kairn spends its time: `on` records how long background tasks, ticks, commands and scans take (calls over MS, default 2, are logged at WARN); `show` lists the biggest users with the load and thread count in the message ring (F6) |
+| `scan [show [PATH] \| set\|add\|del PATTERN -option value \| reset PATTERN \| groups]` | Scan limits: what kairn skips and how deep it looks in `~`, `/` and large directories (`:help scan`) |
 | `fmt!` | Format with the built-in formatter |
 | `welcome` | Welcome screen |
 | *anything else* | Evaluated as Tcl script |
@@ -290,6 +291,7 @@ Any M-x command that isn't a built-in is evaluated as Tcl. Available namespaces:
 | `keymap` | bind, unbind, prefix, list, actions, classes |
 | `statusbar` | show, hide, list, clear, paging, verbosity |
 | `hook` | add, remove, list (events: `:help hooks`) |
+| `scan` | set, add, del, reset, show, groups: scan limits per root pattern (`:help scan`) |
 | `mcp-permission` | `mcp-permission <tool>\|*read\|*write allow\|confirm\|deny` |
 | `system` | exec, env, set-env, root-dir, roots, add-root, remove-root, home-dir, platform, user, hostname, short-pwd, busy, clipboard-get, clipboard-set |
 
