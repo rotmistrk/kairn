@@ -7,9 +7,9 @@ const INTRO: &str = "\
 ─── Scan limits ─────────────────────────────
   Where kairn runs decides how much it scans: in ~ or / it skips
   Library, caches, node_modules and the like, looks for repositories
-  less deep and does not poll. Applied to repository discovery (tree
-  colours, Git panel, :log), the file tree, the file and symbol
-  finders and grep; -budget and -warn are not used yet.
+  less deep and does not poll, and says so at startup. Applied to
+  repository discovery (tree colours, Git panel, :log), the file tree,
+  the file and symbol finders and grep.
 
 ─── Settings ──────────────────────────────
   -ignore LIST       not scanned or searched; listed in the tree, dim
@@ -19,8 +19,9 @@ const INTRO: &str = "\
   -poll TIME|off     how often the git scans rerun on their own (tree
                      colours, Git panel; off: only when files change)
   -tree-depth N|unlimited   how deep the tree reads on its own
-  -budget TIME/N     time and entries one scan may use (2s/50k)
-  -warn on|off       say when a limit applied
+  -budget TIME/N     time and entries a repository search or the file
+                     finder's listing may use (2s/50k); logged when hit
+  -warn on|off       the startup note on what the limits change
 
 ─── Commands ──────────────────────────────
   scan set PATTERN -option value ...  set a value, or replace a list

@@ -9,6 +9,7 @@ use txv_core::complete::{Completer, CompletionVisitor};
 use txv_widgets::fuzzy_match_positions;
 
 use crate::completer_entry::Entry;
+use crate::scan::budget::Budget;
 use crate::scan::effective::Effective;
 use crate::scan::limits::ScanLimits;
 use crate::scan::walk::skip_ignored;
@@ -77,7 +78,16 @@ fn collect_files(root: &Path, limits: &Effective) -> Vec<String> {
     builder.hidden(true);
     let walker = skip_ignored(&mut builder, root, limits).build();
     let mut files = Vec::new();
+    let mut budget = Budget::new(limits);
     for entry in walker.flatten() {
+        if !budget.spend() {
+            log::warn!(
+                "file finder: listing {} stopped at its budget ({}); `:scan show`",
+                root.display(),
+                budget.describe()
+            );
+            break;
+        }
         if entry.file_type().is_some_and(|ft| ft.is_file()) {
             let path_str = entry.path().to_string_lossy();
             if path_str.len() > prefix_len {

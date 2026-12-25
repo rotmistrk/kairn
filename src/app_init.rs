@@ -3,6 +3,7 @@
 use std::path::Path;
 use std::sync::Once;
 
+use txv_core::message::Message;
 use txv_core::program::Program;
 use txv_widgets::sidekick_manager::SidekickManager;
 use txv_widgets::tiled_workspace;
@@ -75,6 +76,7 @@ pub fn build_app_with_config(root_dir: &Path, config: LoadedConfig) -> (Program,
         app_state.editor().command_history().clone(),
     );
     let mut program = Program::new(Box::new(status), Box::new(desktop));
+    note_scan_limits(&program, &app_state, root_dir);
     program.insert_named("sidekick", Box::new(SidekickManager::new()));
 
     (program, app_state)
@@ -140,5 +142,15 @@ fn apply_scan_limits(desktop: &mut txv_widgets::tiled_workspace::TiledWorkspace,
         } else if let Some(git) = any.downcast_mut::<GitChangesView>() {
             git.set_scan_limits(state.scripting().scan_limits());
         }
+    }
+}
+
+/// Say once, at startup, what the scan limits change for the root (`~`, `/`).
+fn note_scan_limits(program: &Program, state: &AppState, root: &Path) {
+    if let Some(note) = state.scripting().scan_limits().startup_note(root) {
+        let msg = Message::info("scan", note);
+        program
+            .sink()
+            .push_command(txv_widgets::CM_STATUS_MESSAGE, Some(Box::new(msg)));
     }
 }

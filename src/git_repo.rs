@@ -11,6 +11,7 @@ use std::path::{Path, PathBuf};
 use git2::Repository;
 use ignore::WalkBuilder;
 
+use crate::scan::budget::Budget;
 use crate::scan::effective::Effective;
 use crate::scan::limits::ScanLimits;
 use crate::scan::walk::is_ignored_below;
@@ -71,7 +72,8 @@ fn repos_below(root: &Path, limits: &Effective) -> Vec<PathBuf> {
     let depth = usize::try_from(limits.repos_depth()).unwrap_or(usize::MAX);
     let base = root.to_path_buf();
     let ignored = limits.clone();
-    WalkBuilder::new(root)
+    let mut budget = Budget::new(limits);
+    let found = WalkBuilder::new(root)
         .max_depth(Some(depth))
         .hidden(true)
         .git_ignore(true)
@@ -86,9 +88,18 @@ fn repos_below(root: &Path, limits: &Effective) -> Vec<PathBuf> {
                 None
             }
         })
+        .take_while(|_| budget.spend())
         .filter(|e| e.depth() > 0 && e.path().join(".git").exists())
         .map(|e| e.into_path())
-        .collect()
+        .collect();
+    if budget.stopped() {
+        log::warn!(
+            "git: repository search in {} stopped at its budget ({}); `:scan show`",
+            root.display(),
+            budget.describe()
+        );
+    }
+    found
 }
 
 /// Current branch of the repository holding `path` (a file or directory):

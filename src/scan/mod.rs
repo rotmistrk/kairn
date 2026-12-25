@@ -2,6 +2,7 @@
 //! Pure logic (`limits` canonicalizes roots; `help` is the `:help scan`
 //! page); see `doc/f4-design/scan-limits.md`.
 
+pub mod budget;
 pub mod change;
 pub mod config;
 pub mod describe;
@@ -18,8 +19,11 @@ mod profiles;
 pub mod rule;
 pub mod state;
 pub mod walk;
+pub mod warning;
 
 #[cfg(test)]
 mod command_tests;
+#[cfg(test)]
+mod note_tests;
 #[cfg(test)]
 mod tests;

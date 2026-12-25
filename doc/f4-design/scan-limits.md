@@ -110,7 +110,15 @@ result is shown (the tree title, the Git panel).
   root's setting.
 - Done: grep, the file finder and the symbol finder skip `ignore`
   entries (`scan/walk.rs`, shared with repository discovery).
-- Next: the budget and the warning; `state.dir`.
+- Done: the startup note (`scan/warning.rs`): what the root's limits
+  change against the general (`*`) settings, once, in the status bar
+  and the message ring; `warn off` silences it. Only the starting root
+  (not roots added later).
+- Done: the budget (`scan/budget.rs`) stops repository discovery and the
+  file finder's listing, logged at WARN. Not yet: saying so in the tree
+  title or the Git panel, and a budget for grep (which the user starts
+  and can cancel).
+- Next: `state.dir`.
 
 ## Measured (quiet machine, `~` with 67 repositories)
 

@@ -59,3 +59,24 @@ fn a_scan_change_at_run_time_applies_at_once() {
     assert!(!h.content_contains("notes.txt"));
     assert!(h.content_contains("node_modules"));
 }
+
+#[test]
+fn startup_says_what_the_limits_change() {
+    let dir = project();
+    let root = dir.path().canonicalize().unwrap();
+    let init = format!("{INIT}scan set {} -repos-depth 1 -poll off\n", root.display());
+    std::fs::write(dir.path().join(".kairn/init.tcl"), init).unwrap();
+    let mut h = TestHarness::with_size(dir.path(), 100, 30);
+    h.run_cycles(3);
+    let ring: Vec<String> = h
+        .state
+        .messages()
+        .lock()
+        .map(|r| r.entries().iter().map(|m| m.text().to_string()).collect())
+        .unwrap_or_default();
+    let want = format!(
+        "{}: repos searched 1 level deep; polling off. `:scan show`",
+        root.display()
+    );
+    assert!(ring.contains(&want), "{ring:?}");
+}

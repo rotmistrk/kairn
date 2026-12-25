@@ -49,6 +49,20 @@ impl ScanConfig {
         self.rules.retain(|(l, _)| *l != layer);
     }
 
+    /// The general settings: the rules for `*` alone, every layer (what
+    /// the startup note compares a root's settings with).
+    pub fn general(&self) -> Effective {
+        let mut eff = Effective::default();
+        let mut rules: Vec<&(Layer, Rule)> = self.rules.iter().filter(|(_, r)| r.pattern().text() == "*").collect();
+        rules.sort_by_key(|(layer, _)| *layer);
+        for (layer, rule) in rules {
+            if let Err(group) = eff.apply(rule.change(), *layer) {
+                log::warn!("unknown scan group {group}");
+            }
+        }
+        eff
+    }
+
     /// Settings for the canonical root `path`. Layers apply in order;
     /// within a layer, a more specific pattern applies after a general one.
     /// A rule naming an unknown group is skipped and reported in the `Err`s.
