@@ -10,6 +10,7 @@ use txv_widgets::tree_view::TreeData;
 use crate::git_status::FileStatus;
 use crate::git_status_nodes::compute_git_nodes;
 use crate::git_status_params::GitStatusParams;
+use crate::scan::limits::ScanLimits;
 
 use super::change_node::ChangeNode;
 
@@ -23,6 +24,8 @@ pub struct GitChangesData {
     root_labels: Vec<String>,
     /// Git diff base commits per root. When set, shows diff vs these commits.
     diff_base: HashMap<PathBuf, String>,
+    /// How far repository discovery goes (the `scan` command's settings).
+    limits: ScanLimits,
 }
 
 impl GitChangesData {
@@ -33,6 +36,7 @@ impl GitChangesData {
             root_badge_colors: Vec::new(),
             root_labels: Vec::new(),
             diff_base: HashMap::new(),
+            limits: ScanLimits::default(),
         };
         data.rebuild(root);
         data
@@ -51,6 +55,15 @@ impl GitChangesData {
     /// Set disambiguated display labels for root headers.
     pub fn set_root_labels(&mut self, labels: Vec<String>) {
         self.root_labels = labels;
+    }
+
+    /// Use the config's scan limits for the next rebuilds.
+    pub fn set_limits(&mut self, limits: ScanLimits) {
+        self.limits = limits;
+    }
+
+    pub(crate) fn limits(&self) -> &ScanLimits {
+        &self.limits
     }
 
     /// Set the diff base commit hashes per root.
@@ -97,6 +110,7 @@ impl GitChangesData {
             root_badge_colors: self.root_badge_colors.clone(),
             root_labels: self.root_labels.clone(),
             collapsed: self.collapsed_keys(),
+            limits: self.limits.clone(),
         };
         let nodes = compute_git_nodes(&params, &|| false);
         self.apply_nodes(nodes);

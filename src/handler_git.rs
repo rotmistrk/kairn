@@ -68,7 +68,7 @@ fn commit_staged(state: &AppState, msg: &str) -> Message {
     let roots: Vec<PathBuf> = state.roots().all().iter().map(|r| r.path().to_path_buf()).collect();
     let paths = RootPaths::from_roots(state.roots());
     let mut committed = Vec::new();
-    for repo in workspace_git_roots(&roots) {
+    for repo in workspace_git_roots(&roots, &state.scripting().scan_limits()) {
         match has_staged_changes(&repo) {
             Ok(false) => continue,
             Ok(true) => {}

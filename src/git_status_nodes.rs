@@ -24,7 +24,7 @@ pub(crate) fn compute_git_nodes(params: &GitStatusParams, cancelled: &dyn Fn() -
 
 fn compute_single_root(nodes: &mut Vec<ChangeNode>, params: &GitStatusParams, cancelled: &dyn Fn() -> bool) {
     let root = params.roots.first().cloned().unwrap_or_else(|| PathBuf::from("."));
-    let git_roots = discover_git_roots(&root);
+    let git_roots = discover_git_roots(&root, &params.limits.for_root(&root));
     if cancelled() {
         return;
     }
@@ -41,7 +41,7 @@ fn compute_multi_root(nodes: &mut Vec<ChangeNode>, params: &GitStatusParams, can
         if cancelled() {
             return;
         }
-        let git_roots = discover_git_roots(root);
+        let git_roots = discover_git_roots(root, &params.limits.for_root(root));
         let by_status = collect_statuses(root, &git_roots, &params.diff_base);
         if cancelled() || by_status.is_empty() {
             continue;

@@ -21,6 +21,7 @@ use crate::git_status::FileStatus;
 use crate::git_watcher::WatchHandle;
 use crate::keymap::{ClassKeys, KeyDispatch, SharedBindings};
 use crate::perf::global as perf;
+use crate::scan::limits::ScanLimits;
 use crate::views::tree_colors::ColorJob;
 use txv_core::keymap::KeyBound;
 
@@ -36,6 +37,8 @@ pub struct FileTreeView {
     pub(super) filter_active: bool,
     pub(super) marked: HashSet<PathBuf>,
     colors: ColorJob,
+    /// What the colour scans may cover (the `scan` command's settings).
+    limits: ScanLimits,
     /// The live `tree` key bindings.
     pub(super) keys: ClassKeys,
 }
@@ -53,10 +56,17 @@ impl FileTreeView {
             filter_active: false,
             marked: HashSet::new(),
             colors: ColorJob::new(),
+            limits: ScanLimits::default(),
             keys: ClassKeys::new(Self::binding_class(), bindings),
         };
         view.request_colors();
         view
+    }
+
+    /// Use the config's scan limits (from now on, starting with a new scan).
+    pub fn set_scan_limits(&mut self, limits: ScanLimits) {
+        self.limits = limits;
+        self.request_colors();
     }
 
     pub fn set_show_icons(&mut self, on: bool) {
@@ -76,6 +86,7 @@ impl FileTreeView {
             filter_active: false,
             marked: HashSet::new(),
             colors: ColorJob::new(),
+            limits: ScanLimits::default(),
             keys: ClassKeys::new(Self::binding_class(), bindings),
         };
         view.request_colors();
@@ -85,14 +96,15 @@ impl FileTreeView {
     /// Scan git status for the colours in the background (one scan at a time).
     pub(super) fn request_colors(&mut self) {
         let roots = self.color_roots();
-        self.colors.request(roots, status_color);
+        self.colors.request(roots, self.limits.clone(), status_color);
     }
 
     /// The periodic form of [`request_colors`](Self::request_colors): at most
     /// once per [`POLL_COLORS`], for a tree without a watcher to say when.
     pub(super) fn poll_colors(&mut self) {
         let roots = self.color_roots();
-        self.colors.request_polled(roots, status_color, POLL_COLORS);
+        self.colors
+            .request_polled(roots, self.limits.clone(), status_color, POLL_COLORS);
     }
 
     fn color_roots(&mut self) -> Vec<PathBuf> {

@@ -19,6 +19,7 @@ use txv_core::cell::Color;
 use crate::git_repo::discover_git_roots;
 use crate::git_status::{collect_git_status, FileStatus};
 use crate::perf::global as perf;
+use crate::scan::limits::ScanLimits;
 
 /// The colour of every path with a git status.
 pub type Colors = HashMap<PathBuf, Color>;
@@ -47,19 +48,25 @@ impl ColorJob {
         }
     }
 
-    /// Scan `roots` in the background; while a scan runs, remember that
-    /// another is wanted.
-    pub fn request(&mut self, roots: Vec<PathBuf>, status_color: fn(FileStatus) -> Color) {
-        self.request_with(move || scan(&roots, status_color));
+    /// Scan `roots` (within their scan limits) in the background; while a
+    /// scan runs, remember that another is wanted.
+    pub fn request(&mut self, roots: Vec<PathBuf>, limits: ScanLimits, status_color: fn(FileStatus) -> Color) {
+        self.request_with(move || scan(&roots, &limits, status_color));
     }
 
     /// Like [`request`](Self::request) for a periodic poll: nothing when the
     /// last scan started less than `min` ago.
-    pub fn request_polled(&mut self, roots: Vec<PathBuf>, status_color: fn(FileStatus) -> Color, min: Duration) {
+    pub fn request_polled(
+        &mut self,
+        roots: Vec<PathBuf>,
+        limits: ScanLimits,
+        status_color: fn(FileStatus) -> Color,
+        min: Duration,
+    ) {
         if self.last_start.is_some_and(|t| t.elapsed() < min) {
             return;
         }
-        self.request(roots, status_color);
+        self.request(roots, limits, status_color);
     }
 
     /// Run `scan` in the background unless one runs already (then note the request).
@@ -106,10 +113,10 @@ impl ColorJob {
 }
 
 /// Colours for every repository `roots` cover, by absolute path.
-fn scan(roots: &[PathBuf], status_color: fn(FileStatus) -> Color) -> Colors {
+fn scan(roots: &[PathBuf], limits: &ScanLimits, status_color: fn(FileStatus) -> Color) -> Colors {
     let mut colors = Colors::new();
     for root in roots {
-        for repo in discover_git_roots(root) {
+        for repo in discover_git_roots(root, &limits.for_root(root)) {
             for (rel, status) in collect_git_status(&repo) {
                 colors.insert(repo.join(rel), status_color(status));
             }

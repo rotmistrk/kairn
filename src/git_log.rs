@@ -97,10 +97,12 @@ fn compute_log(request: &LogRequest) -> LogState {
 
 /// Repositories to walk, each in the color of the workspace root it is under.
 fn selected_repos(request: &LogRequest) -> Vec<(PathBuf, Color)> {
-    let all = request
-        .roots()
-        .iter()
-        .flat_map(|(root, color)| discover_git_roots(root).into_iter().map(move |repo| (repo, *color)));
+    let all = request.roots().iter().flat_map(|(root, color)| {
+        let limits = request.scan_limits().for_root(root);
+        discover_git_roots(root, &limits)
+            .into_iter()
+            .map(move |repo| (repo, *color))
+    });
     match request.repo().map(repo_key) {
         Some(only) => all.filter(|(repo, _)| repo_key(repo) == only).collect(),
         None => all.collect(),

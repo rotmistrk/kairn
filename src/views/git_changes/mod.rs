@@ -15,6 +15,7 @@ use crate::git_status_params::GitStatusParams;
 use crate::git_watcher::WatchHandle;
 use crate::keymap::{ClassKeys, KeyDispatch, SharedBindings};
 use crate::perf::global as perf;
+use crate::scan::limits::ScanLimits;
 use txv_core::keymap::KeyBound;
 
 pub use self::data::GitChangesData;
@@ -86,6 +87,12 @@ impl GitChangesView {
             task: None,
             waker: Waker::noop(),
         }
+    }
+
+    /// Use the config's scan limits, starting with a new scan.
+    pub fn set_scan_limits(&mut self, limits: ScanLimits) {
+        self.inner.data_mut().set_limits(limits);
+        self.needs_rebuild = true;
     }
 
     /// Set the waker for async notifications.
@@ -219,6 +226,7 @@ impl GitChangesView {
             root_badge_colors: self.inner.data_mut().badge_colors().to_vec(),
             root_labels: self.inner.data_mut().labels().to_vec(),
             collapsed,
+            limits: self.inner.data_mut().limits().clone(),
         };
         self.task = Some(git_status_async(params, self.waker.clone()));
     }

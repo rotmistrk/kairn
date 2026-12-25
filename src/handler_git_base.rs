@@ -97,7 +97,7 @@ fn snapshot(state: &mut AppState, repo: &Path, commit: String, time: i64) -> Str
 
 fn workspace_repos(state: &AppState) -> Vec<PathBuf> {
     let roots: Vec<PathBuf> = state.roots().all().iter().map(|r| r.path().to_path_buf()).collect();
-    workspace_git_roots(&roots)
+    workspace_git_roots(&roots, &state.scripting().scan_limits())
 }
 
 /// Short id of the newest commit on HEAD's history not newer than `time`.

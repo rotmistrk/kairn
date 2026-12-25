@@ -6,6 +6,7 @@ use std::path::{Path, PathBuf};
 use txv_core::cell::Color;
 
 use crate::git_log_pages::LogPages;
+use crate::scan::limits::ScanLimits;
 
 /// A log query. Re-running it with a larger limit loads more.
 #[derive(Clone, Debug)]
@@ -16,6 +17,7 @@ pub struct LogRequest {
     repo: Option<PathBuf>,
     pages: LogPages,
     limit: usize,
+    scan: ScanLimits,
 }
 
 impl LogRequest {
@@ -29,6 +31,7 @@ impl LogRequest {
             repo: None,
             pages,
             limit: pages.first(),
+            scan: ScanLimits::default(),
         }
     }
 
@@ -45,6 +48,15 @@ impl LogRequest {
     /// Only this repository (its working tree); None for all.
     pub fn with_repo(self, repo: Option<PathBuf>) -> Self {
         Self { repo, ..self }
+    }
+
+    /// Find repositories within these scan limits.
+    pub fn with_scan_limits(self, scan: ScanLimits) -> Self {
+        Self { scan, ..self }
+    }
+
+    pub fn scan_limits(&self) -> &ScanLimits {
+        &self.scan
     }
 
     /// The same query with the next page of commits.

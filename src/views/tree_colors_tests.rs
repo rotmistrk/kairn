@@ -70,13 +70,13 @@ fn a_poll_inside_the_minimum_interval_does_nothing() {
         Color::Reset
     }
     let mut job = ColorJob::new();
-    job.request_polled(Vec::new(), plain, Duration::from_secs(60));
+    job.request_polled(Vec::new(), ScanLimits::default(), plain, Duration::from_secs(60));
     wait_until_done(&job);
     assert!(job.take().is_some(), "the first poll scans");
-    job.request_polled(Vec::new(), plain, Duration::from_secs(60));
+    job.request_polled(Vec::new(), ScanLimits::default(), plain, Duration::from_secs(60));
     assert!(!job.is_running(), "the second is too soon");
     assert!(!job.rerun_due());
-    job.request_polled(Vec::new(), plain, Duration::ZERO);
+    job.request_polled(Vec::new(), ScanLimits::default(), plain, Duration::ZERO);
     wait_until_done(&job);
     assert!(job.take().is_some(), "with no minimum it scans again");
 }

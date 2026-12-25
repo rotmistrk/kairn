@@ -50,7 +50,8 @@ pub fn open_git_log(ctx: &mut CommandContext, state: &mut AppState, arg: &str) {
     let request = LogRequest::new(roots, state.settings().log_pages())
         .with_branch(branch)
         .with_file(file)
-        .with_repo(repo);
+        .with_repo(repo)
+        .with_scan_limits(state.scripting().scan_limits());
     close_tab_by_title(desktop, SlotId::Tools, "Log");
     let mut view = GitLogView::new(request, repos, state.bindings().clone());
     view.set_current_base(state.diff_base.clone());
@@ -62,7 +63,7 @@ pub fn open_git_log(ctx: &mut CommandContext, state: &mut AppState, arg: &str) {
 fn repo_choices(state: &AppState) -> Vec<(PathBuf, String)> {
     let paths = RootPaths::from_roots(state.roots());
     let roots: Vec<PathBuf> = state.roots().all().iter().map(|r| r.path().to_path_buf()).collect();
-    workspace_git_roots(&roots)
+    workspace_git_roots(&roots, &state.scripting().scan_limits())
         .into_iter()
         .map(|repo| {
             let name = paths.repo_name(&repo);

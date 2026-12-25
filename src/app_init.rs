@@ -55,6 +55,7 @@ pub fn build_app_with_config(root_dir: &Path, config: LoadedConfig) -> (Program,
     apply_tree_icons(&mut desktop, &app_state);
     apply_tree_connectors(&mut desktop, &app_state);
     apply_todo_clipboard(&mut desktop, &app_state);
+    apply_scan_limits(&mut desktop, &app_state);
     let mut completer = AppCompleter::new(root_dir.to_path_buf(), app_state.scripting().command_list().clone());
     completer.set_lsp_languages(app_state.lsp_languages().clone());
     completer.set_roots(app_state.scripting().completer_roots().clone());
@@ -119,6 +120,24 @@ fn apply_todo_clipboard(desktop: &mut txv_widgets::tiled_workspace::TiledWorkspa
         };
         if let Some(todo) = view.as_any_mut().and_then(|a| a.downcast_mut::<TodoTreeView>()) {
             todo.clipboard = Some(state.editor().clipboard().clone());
+        }
+    }
+}
+
+/// The file tree and the Git panel scan within the config's scan limits.
+fn apply_scan_limits(desktop: &mut txv_widgets::tiled_workspace::TiledWorkspace, state: &AppState) {
+    use crate::views::git_changes::GitChangesView;
+    let Some(panel) = desktop.panel_mut(0) else {
+        return;
+    };
+    for i in 0..panel.tab_count() {
+        let Some(any) = panel.view_at_mut(i).and_then(|v| v.as_any_mut()) else {
+            continue;
+        };
+        if let Some(tree) = any.downcast_mut::<FileTreeView>() {
+            tree.set_scan_limits(state.scripting().scan_limits());
+        } else if let Some(git) = any.downcast_mut::<GitChangesView>() {
+            git.set_scan_limits(state.scripting().scan_limits());
         }
     }
 }

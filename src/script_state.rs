@@ -3,6 +3,7 @@
 use std::time::{Duration, Instant};
 
 use crate::completer::{CommandList, RootsList};
+use crate::scan::limits::ScanLimits;
 use crate::scripting::hooks::HookTrigger;
 use crate::scripting::plugins::PluginManager;
 use crate::scripting::ScriptEngine;
@@ -36,6 +37,11 @@ impl ScriptState {
 
     pub(crate) fn script(&self) -> &ScriptEngine {
         &self.script
+    }
+
+    /// The scan limits the `scan` command sets, for background scans.
+    pub(crate) fn scan_limits(&self) -> ScanLimits {
+        ScanLimits::new(self.script().scan().clone())
     }
 
     pub(crate) fn script_mut(&mut self) -> &mut ScriptEngine {
