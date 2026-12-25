@@ -24,5 +24,6 @@ pub mod struct_view;
 pub mod terminal;
 pub mod todo_tree;
 pub mod tree;
+pub mod tree_colors;
 mod tree_handlers;
 pub mod welcome;

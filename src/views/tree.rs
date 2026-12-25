@@ -5,11 +5,9 @@ mod tree_dired;
 #[path = "tree_keys.rs"]
 mod tree_keys;
 
-use std::collections::HashMap;
 use std::collections::HashSet;
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex};
-use std::thread;
+use std::time::Duration;
 
 use txv_core::cell::Color;
 use txv_core::cursor::{CursorRequest, CursorShape};
@@ -19,11 +17,14 @@ use txv_widgets::{FileTreeData, TreeView};
 use crate::app_palette::app_palette;
 use crate::commands::{RootsChangedData, CM_FS_CHANGED, CM_OPEN_FILES_CHANGED, CM_ROOTS_CHANGED};
 
-use crate::git_repo::discover_git_roots;
-use crate::git_status::{collect_git_status, FileStatus};
+use crate::git_status::FileStatus;
 use crate::git_watcher::WatchHandle;
 use crate::keymap::{ClassKeys, KeyDispatch, SharedBindings};
+use crate::views::tree_colors::ColorJob;
 use txv_core::keymap::KeyBound;
+
+/// The least time between two periodic git colour scans.
+const POLL_COLORS: Duration = Duration::from_secs(10);
 
 pub struct FileTreeView {
     pub(crate) inner: TreeView<FileTreeData>,
@@ -33,7 +34,7 @@ pub struct FileTreeView {
     pub(super) refresh_counter: u16,
     pub(super) filter_active: bool,
     pub(super) marked: HashSet<PathBuf>,
-    pending_colors: Arc<Mutex<Option<HashMap<PathBuf, Color>>>>,
+    colors: ColorJob,
     /// The live `tree` key bindings.
     pub(super) keys: ClassKeys,
 }
@@ -50,7 +51,7 @@ impl FileTreeView {
             refresh_counter: 0,
             filter_active: false,
             marked: HashSet::new(),
-            pending_colors: Arc::new(Mutex::new(None)),
+            colors: ColorJob::new(),
             keys: ClassKeys::new(Self::binding_class(), bindings),
         };
         view.request_colors();
@@ -73,54 +74,50 @@ impl FileTreeView {
             refresh_counter: 0,
             filter_active: false,
             marked: HashSet::new(),
-            pending_colors: Arc::new(Mutex::new(None)),
+            colors: ColorJob::new(),
             keys: ClassKeys::new(Self::binding_class(), bindings),
         };
         view.request_colors();
         view
     }
 
-    /// Spawn background thread to compute git status colors.
+    /// Scan git status for the colours in the background (one scan at a time).
     pub(super) fn request_colors(&mut self) {
-        let roots: Vec<PathBuf> = self
-            .inner
+        let roots = self.color_roots();
+        self.colors.request(roots, status_color);
+    }
+
+    /// The periodic form of [`request_colors`](Self::request_colors): at most
+    /// once per [`POLL_COLORS`], for a tree without a watcher to say when.
+    pub(super) fn poll_colors(&mut self) {
+        let roots = self.color_roots();
+        self.colors.request_polled(roots, status_color, POLL_COLORS);
+    }
+
+    fn color_roots(&mut self) -> Vec<PathBuf> {
+        self.inner
             .data_mut()
             .all_roots()
             .iter()
             .map(|p| p.to_path_buf())
-            .collect();
-        let slot = Arc::clone(&self.pending_colors);
-        thread::spawn(move || {
-            // Keyed by absolute path: every repository each root covers.
-            let mut colors: HashMap<PathBuf, Color> = HashMap::new();
-            for root in &roots {
-                for repo in discover_git_roots(root) {
-                    for (rel, status) in collect_git_status(&repo) {
-                        colors.insert(repo.join(rel), status_color(status));
-                    }
-                }
-            }
-            if let Ok(mut guard) = slot.lock() {
-                *guard = Some(colors);
-            }
-        });
+            .collect()
     }
 
-    /// Apply pending colors if background computation finished.
+    /// Apply the colours of a finished scan, and start the scan a request
+    /// kept while it ran.
     pub(super) fn apply_pending_colors(&mut self) -> bool {
-        let colors = {
-            let Ok(mut guard) = self.pending_colors.lock() else {
-                return false;
-            };
-            guard.take()
+        let applied = match self.colors.take() {
+            Some(c) => {
+                self.inner.data_mut().set_colors(c);
+                self.inner.mark_dirty();
+                true
+            }
+            None => false,
         };
-        if let Some(c) = colors {
-            self.inner.data_mut().set_colors(c);
-            self.inner.mark_dirty();
-            true
-        } else {
-            false
+        if self.colors.rerun_due() {
+            self.request_colors();
         }
+        applied
     }
 
     /// Signal that a save occurred (immediate refresh trigger).

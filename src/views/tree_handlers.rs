@@ -32,7 +32,7 @@ impl FileTreeView {
             self.refresh_counter = 0;
             self.inner.data_mut().refresh();
             self.inner.mark_dirty();
-            self.request_colors();
+            self.poll_colors();
         }
         HandleResult::Ignored
     }
