@@ -10,6 +10,7 @@ use crate::handler_open_view::{open_editor_view, try_open_structured};
 use crate::open_files::active_file;
 use crate::views::editor::{EditorView, EditorViewDiffExt};
 use txv_widgets::tiled_workspace::TiledWorkspace;
+use txv_widgets::TabLabel;
 
 pub(crate) use crate::handler_open_view::open_as_csv;
 
@@ -57,5 +58,5 @@ pub(crate) fn toggle_view_mode(desktop: &mut dyn View, sink: &EventSink, state: 
     } else {
         open_editor_view(&path, state)
     };
-    try_insert_tab(d, state, sink, SlotId::Center, title, view);
+    try_insert_tab(d, state, sink, SlotId::Center, TabLabel::new(title), view);
 }

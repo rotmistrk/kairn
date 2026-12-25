@@ -4,6 +4,7 @@
 mod helpers;
 use helpers::{temp_project, TestHarness};
 use txv_core::event::{KeyCode, KeyMod};
+use txv_widgets::TabLabel;
 
 fn alt(ch: char) -> (KeyCode, KeyMod) {
     (KeyCode::Char(ch), KeyMod::ALT)
@@ -87,7 +88,7 @@ fn real_flow_editor_yy_then_mx_paste() {
 #[test]
 fn real_flow_editor_yy_then_todo_paste() {
     use kairn::handler::downcast_desktop;
-    use kairn::slots::{focus_tab_by_title, SlotId};
+    use kairn::slots::{focus_tab, SlotId};
 
     let todo = r#"{"version":"1","title":"Test","items":[{"title":"existing","id":"x1"}]}"#;
     let dir = temp_project(&[("a.txt", "todo paste\n"), (".kairn.todo", todo)]);
@@ -106,7 +107,7 @@ fn real_flow_editor_yy_then_todo_paste() {
     // Focus todo panel
     let desktop = h.program.desktop_mut();
     if let Some(d) = downcast_desktop(desktop) {
-        focus_tab_by_title(d, SlotId::Left, "Todo");
+        focus_tab(d, SlotId::Left, &TabLabel::new("Todo"));
         d.focus_panel(SlotId::Left as usize);
     }
     h.run_cycles(3);

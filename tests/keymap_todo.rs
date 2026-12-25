@@ -9,6 +9,7 @@ use fixtures::keymap::{mx, status_row};
 use fixtures::keys::key;
 use helpers::{temp_project, TestHarness};
 use txv_core::event::{KeyCode, KeyMod};
+use txv_widgets::TabLabel;
 
 const H: u16 = 24;
 
@@ -22,9 +23,9 @@ fn todo_file(titles: &[&str]) -> String {
 
 fn focus_todo(h: &mut TestHarness) {
     use kairn::handler::downcast_desktop;
-    use kairn::slots::{focus_tab_by_title, SlotId};
+    use kairn::slots::{focus_tab, SlotId};
     if let Some(d) = downcast_desktop(h.program.desktop_mut()) {
-        focus_tab_by_title(d, SlotId::Left, "Todo");
+        focus_tab(d, SlotId::Left, &TabLabel::new("Todo"));
         d.focus_panel(SlotId::Left as usize);
     }
     h.run_cycles(2);

@@ -1,6 +1,6 @@
 mod helpers;
 
-use helpers::{temp_project, TestHarness};
+use helpers::{tab_text, temp_project, TestHarness};
 use txv_core::event::{KeyCode, KeyMod};
 
 #[test]
@@ -39,12 +39,12 @@ fn shell_tabs_get_systematic_names() {
     let dir = temp_project(&[("a.rs", "aaa")]);
     let mut h = TestHarness::new(dir.path());
     h.run_cycles(1);
-    assert!(h.contains("Shell:0"));
+    assert!(h.contains(&tab_text(&["Shell", "0"])));
     // Open another shell
     h.inject_key(KeyCode::Char('≈'), KeyMod::default());
     h.inject_str("shell\n");
     h.run_cycles(1);
-    assert!(h.contains("Shell:1"));
+    assert!(h.contains(&tab_text(&["Shell", "1"])));
 }
 
 #[test]
@@ -73,7 +73,7 @@ fn rename_changes_tool_tab_title() {
     h.inject_key(KeyCode::Char('≈'), KeyMod::default());
     h.inject_str("tab-rename myserver\n");
     h.run_cycles(1);
-    assert!(h.contains("Shell:myserver"));
+    assert!(h.contains(&tab_text(&["Shell", "myserver"])));
 }
 
 #[test]

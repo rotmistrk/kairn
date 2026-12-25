@@ -13,8 +13,10 @@ use crate::handler_close::{closed_tab_at, on_tab_removed};
 use crate::handler_evict::try_insert_tab;
 use crate::handler_undo::{undo_redo_view, History};
 use crate::open_files::{file_key, focus_open_file};
+use crate::slots::{find_tab_by_key, tab_key};
 use crate::views::editor::{build as editor_build, EditorView, EditorViewDiffExt, EditorViewExt};
 use crate::views::terminal::TerminalView;
+use txv_widgets::TabLabel;
 
 pub(crate) fn mcp_open_file(
     desktop: &mut TiledWorkspace,
@@ -41,7 +43,7 @@ pub(crate) fn mcp_open_file(
             }
             Err(_) => Box::new(editor_build::new_file(&path, defaults, state.bindings())),
         };
-        try_insert_tab(desktop, state, sink, SlotId::Center, title, view);
+        try_insert_tab(desktop, state, sink, SlotId::Center, TabLabel::new(title), view);
     }
     Ok(serde_json::json!({"opened": rel_path}))
 }
@@ -95,11 +97,8 @@ pub(crate) fn mcp_close_tab(
     let panel = desktop
         .panel_mut(SlotId::Center as usize)
         .ok_or_else(|| "No center panel".to_string())?;
-    // The MCP close_tab tool identifies tabs by title.
-    #[allow(deprecated)]
-    let idx = panel
-        .find_tab_by_title(name)
-        .ok_or_else(|| format!("Tab not found: {name}"))?;
+    // The MCP close_tab tool names tabs by key (`Kind` or `Kind:name`).
+    let idx = find_tab_by_key(panel, name).ok_or_else(|| format!("Tab not found: {name}"))?;
     let closed = closed_tab_at(panel, idx);
     panel.remove_tab(idx);
     on_tab_removed(state, &closed);
@@ -123,7 +122,7 @@ pub(crate) fn find_editor<'a>(desktop: &'a mut TiledWorkspace, name: &str) -> Re
     };
     // Match by title first, then by path suffix
     let idx = (0..panel.tab_count())
-        .find(|&i| panel.tab_title(i) == Some(name))
+        .find(|&i| panel.tab_label(i).is_some_and(|l| tab_key(l) == name))
         .or_else(|| {
             (0..panel.tab_count()).find(|&i| {
                 panel
@@ -157,16 +156,14 @@ pub(crate) fn mcp_send_terminal_input(
     let Some(panel) = desktop.panel_mut(SlotId::Tools as usize) else {
         return Err("Right panel not found".to_string());
     };
-    for i in 0..panel.tab_count() {
-        if panel.tab_title(i) == Some(name) {
-            let view = panel.view_at_mut(i).ok_or("View not accessible")?;
-            let any = view.as_any_mut().ok_or("View has no Any")?;
-            if let Some(term) = any.downcast_mut::<TerminalView>() {
-                term.write_input(input.as_bytes());
-                return Ok(serde_json::json!({"sent": true}));
-            }
-            return Err(format!("Tab '{name}' is not a terminal"));
+    if let Some(i) = find_tab_by_key(panel, name) {
+        let view = panel.view_at_mut(i).ok_or("View not accessible")?;
+        let any = view.as_any_mut().ok_or("View has no Any")?;
+        if let Some(term) = any.downcast_mut::<TerminalView>() {
+            term.write_input(input.as_bytes());
+            return Ok(serde_json::json!({"sent": true}));
         }
+        return Err(format!("Tab '{name}' is not a terminal"));
     }
     Err(format!("Terminal tab not found: {name}"))
 }

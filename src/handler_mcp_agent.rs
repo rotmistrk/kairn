@@ -18,16 +18,16 @@ pub(crate) fn mcp_agent_event(
     event: [&str; 4],
 ) -> Result<Value, String> {
     let [tab, session_id, name, detail] = event;
-    if let Some(title) = state.claude_registry().title_of(tab) {
+    if let Some(label) = state.claude_registry().label_of(tab) {
         // Claude keeps a conversation only once it has a prompt: bind from then on.
         let changed = name == "UserPromptSubmit" && state.claude_registry_mut().bind_session(tab, session_id);
-        apply_claude_event(desktop, &title, name, detail);
+        apply_claude_event(desktop, &label, name, detail);
         if changed {
             save_now(desktop, state);
         }
         return Ok(json!({"ok": true, "known": true, "changed": changed}));
     }
-    let known = state.kiro_registry().title_of(tab).is_some();
+    let known = state.kiro_registry().label_of(tab).is_some();
     let changed = state.kiro_registry_mut().bind_session(tab, session_id);
     refresh_if_new(state, session_id);
     if changed {

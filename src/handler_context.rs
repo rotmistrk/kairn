@@ -12,7 +12,7 @@ use txv_widgets::tiled_workspace::types::SplitDir;
 use crate::app_state::AppState;
 use crate::commands::{ViewContext, CM_CONTEXT_UPDATE};
 use crate::context_terminal::terminal_scroll_mode;
-use crate::desktop::{active_tab_title, slot_from, SlotId};
+use crate::desktop::{active_tab_label, slot_from, tab_key, SlotId};
 use crate::handler::downcast_desktop;
 use crate::open_files::active_file;
 use crate::status_items::mode_indicator;
@@ -25,7 +25,7 @@ pub fn broadcast_context(ctx: &mut CommandContext, state: &mut AppState) {
         return;
     };
     let slot = slot_from(desktop.focused_panel());
-    let title = active_tab_title(desktop, slot).unwrap_or("").to_string();
+    let title = active_tab_label(desktop, slot).map(tab_key).unwrap_or_default();
     // The branch follows the file tab: the active center file's repository.
     let branch_path = active_file(desktop).unwrap_or_else(|| state.root_dir().clone());
     let git_branch = state.ui_mut().branch_cache_mut().branch_for(&branch_path).to_string();

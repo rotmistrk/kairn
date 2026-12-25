@@ -13,7 +13,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use fixtures::tabs::desktop;
-use helpers::TestHarness;
+use helpers::{tab_text, TestHarness};
 use kairn::root_paths::RootPaths;
 use kairn::slots::SlotId;
 use kairn::task_format::grouped;
@@ -201,7 +201,7 @@ fn script_grep_opens_a_results_tab() {
     mx(&mut h, "find-ok");
     wait_for_screen(&mut h, &format!("40 matches in {} lines (", module.lines().count()));
     assert!(
-        h.contains("grep:Response::ok"),
+        h.contains(&tab_text(&["grep", "Response::ok"])),
         "results tab title:\n{}",
         h.screen_text()
     );

@@ -8,7 +8,7 @@ mod helpers;
 use std::time::{Duration, Instant};
 
 use fixtures::keymap::mx;
-use helpers::{temp_project, TestHarness};
+use helpers::{tab_text, temp_project, TestHarness};
 
 /// Run cycles until `text` is on the screen (the search runs on a worker
 /// thread) or 10 seconds pass.
@@ -34,7 +34,7 @@ fn tcl_grep_with_minus_i_ignores_case() {
     let ring = fixtures::keymap::ring(&h);
     assert!(wait_for(&mut h, "Reorder point"), "{ring:?}\n{}", h.screen_text());
     assert!(
-        h.content_contains("grep:-i REORDER"),
+        h.content_contains(&tab_text(&["grep", "-i REORDER"])),
         "the tab names the search: {}",
         h.screen_text()
     );

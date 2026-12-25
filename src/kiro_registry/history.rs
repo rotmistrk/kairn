@@ -2,6 +2,8 @@
 
 use std::collections::BTreeMap;
 
+use txv_widgets::TabLabel;
+
 use super::KiroTabRegistry;
 use crate::kiro_named_tab::NamedTab;
 use crate::kiro_session::{now_secs, KiroSession};
@@ -17,11 +19,11 @@ pub enum Renamed {
 }
 
 impl KiroTabRegistry {
-    /// The tab titled `title` was closed. With a session it joins the history
+    /// The tab labelled `label` was closed. With a session it joins the history
     /// (at most `keep` closed tabs, oldest dropped first); without one there is
     /// nothing to reopen, so it is forgotten.
-    pub fn close(&mut self, title: &str, keep: usize) {
-        let Some(name) = self.name_in(title) else {
+    pub fn close(&mut self, label: &TabLabel, keep: usize) {
+        let Some(name) = self.name_in(label) else {
             return;
         };
         let Some(entry) = self.entries.get_mut(name).filter(|e| e.open) else {
@@ -57,19 +59,19 @@ impl KiroTabRegistry {
         }
     }
 
-    /// Rename open tab `old_title` to `new_title`.
+    /// Rename open tab `old` to `new`.
     ///
     /// # Errors
     /// A message when another open tab already has the new name.
-    pub fn rename(&mut self, old_title: &str, new_title: &str) -> Result<Renamed, String> {
-        let (Some(old), Some(new)) = (self.name_in(old_title), self.name_in(new_title)) else {
+    pub fn rename(&mut self, old: &TabLabel, new: &TabLabel) -> Result<Renamed, String> {
+        let (Some(old), Some(new)) = (self.name_in(old), self.name_in(new)) else {
             return Ok(Renamed::NotKiro);
         };
         if old == new || !self.entries.get(old).is_some_and(|e| e.open) {
             return Ok(Renamed::NotKiro);
         }
         let replaced = match self.entries.get(new) {
-            Some(e) if e.open => return Err(format!("a Kiro tab named {new_title} is already open")),
+            Some(e) if e.open => return Err(format!("a {} tab named {new} is already open", self.kind)),
             Some(_) => Renamed::ReplacedClosed,
             None => Renamed::Done,
         };

@@ -7,7 +7,7 @@ fn registry_with_closed(name: &str, session: &str, agent: &str) -> KiroTabRegist
     let mut r = KiroTabRegistry::default();
     let tab = r.open(name, Some(session), None, Some(agent));
     let _ = tab;
-    r.close(&format!("Kiro:{name}"), 50);
+    r.close(&txv_widgets::TabLabel::named("Kiro", name), 50);
     r
 }
 

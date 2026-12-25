@@ -7,6 +7,7 @@ mod helpers;
 
 use fixtures::keys::{colon, escape, key, keys};
 use fixtures::session::{open_session, Session};
+use helpers::tab_text;
 use txv_core::event::{KeyCode, KeyMod};
 
 const PLANS: [&str; 3] = ["free", "team", "enterprise"];
@@ -44,7 +45,10 @@ fn where_order_and_limit_replace_the_table() {
         "select $account_id, $seats where $seats > 45 && $plan == \"team\" order by 2 desc, 1 limit 4",
     );
     let screen = s.h.screen_text();
-    assert!(screen.contains("query:accounts.csv"), "title shows a query:\n{screen}");
+    assert!(
+        screen.contains(&tab_text(&["query", "accounts.csv"])),
+        "title shows a query:\n{screen}"
+    );
     assert!(screen.contains("account_id") && screen.contains("seats"), "{screen}");
     assert!(!screen.contains("owner_email"), "only the selected columns:\n{screen}");
     let want: Vec<usize> = (0..ROWS).filter(|i| i % 3 == 1 && seats(*i) > 45).collect();
@@ -91,7 +95,7 @@ fn noselect_and_select_star_bring_the_table_back() {
             "{restore}:\n{screen}"
         );
         assert!(
-            !screen.contains("query:"),
+            !screen.contains(&tab_text(&["query", ""])),
             "{restore}: title is the file again\n{screen}"
         );
     }

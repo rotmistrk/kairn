@@ -3,38 +3,45 @@
 use txv_core::cell::Style;
 use txv_core::prelude::*;
 
+use txv_widgets::TabLabel;
+
 use crate::commands::CM_KIRO_WAKE;
+use crate::slots::tab_key;
 
 /// Placeholder for a restored Kiro tab; asks for the real terminal (once) when
 /// it gets focus or a key.
 pub struct KiroDormantView {
     state: ViewState,
+    label: TabLabel,
     title: String,
     lines: Vec<String>,
     requested: bool,
 }
 
 impl KiroDormantView {
-    pub fn new(title: &str, session_id: Option<&str>, agent: Option<&str>) -> Self {
+    /// The placeholder of agent tab `label` (its kind names the product).
+    pub fn new(label: &TabLabel, session_id: Option<&str>, agent: Option<&str>) -> Self {
+        let title = tab_key(label);
         let session = match session_id {
             Some(id) => format!("resumes session {id}"),
             None => "starts a new conversation".to_string(),
         };
-        let product = title.split(':').next().unwrap_or("Kiro");
+        let product = label.kind();
         let which = match (agent, product) {
             (Some(a), _) => format!(" (agent {a})"),
             (None, "Kiro") => " (agent kairn)".to_string(),
             (None, _) => String::new(),
         };
         let lines = vec![
-            title.to_string(),
+            title.clone(),
             format!("{session}{which}"),
             String::new(),
             format!("{product} starts when you use this tab."),
         ];
         Self {
             state: ViewState::default(),
-            title: title.to_string(),
+            label: label.clone(),
+            title,
             lines,
             requested: false,
         }
@@ -53,7 +60,7 @@ impl KiroDormantView {
             return;
         }
         self.requested = true;
-        self.state.put_command(CM_KIRO_WAKE, Some(Box::new(self.title.clone())));
+        self.state.put_command(CM_KIRO_WAKE, Some(Box::new(self.label.clone())));
     }
 }
 

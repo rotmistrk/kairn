@@ -2,7 +2,7 @@
 
 mod helpers;
 
-use helpers::{temp_project, TestHarness};
+use helpers::{tab_text, temp_project, TestHarness};
 use txv_core::event::{KeyCode, KeyMod};
 
 /// Open a file in the editor and position cursor.
@@ -140,7 +140,7 @@ fn results_view_shows_grep_title() {
     h.dispatch_command(
         kairn::commands::CM_SHOW_RESULTS,
         Some(Box::new((
-            "grep: todo".to_string(),
+            txv_widgets::TabLabel::named("grep", "todo"),
             vec![kairn::views::results::ResultEntry::new(
                 dir.path().join("src/main.rs"),
                 0,
@@ -152,7 +152,7 @@ fn results_view_shows_grep_title() {
     h.run_cycles(2);
 
     // The results tab should be visible with the title
-    assert!(h.contains("grep:") || h.content_contains("todo!("));
+    assert!(h.contains(&tab_text(&["grep", "todo"])) && h.content_contains("todo!("));
 }
 
 #[test]
@@ -165,7 +165,7 @@ fn results_view_enter_opens_file() {
     h.dispatch_command(
         kairn::commands::CM_SHOW_RESULTS,
         Some(Box::new((
-            "References: bar".to_string(),
+            txv_widgets::TabLabel::named("References", "bar"),
             vec![kairn::views::results::ResultEntry::new(
                 dir.path().join("src/foo.rs"),
                 1,

@@ -19,8 +19,10 @@ use crate::kiro_launch::LaunchArgs;
 use crate::kiro_session::new_tab_id;
 use crate::mcp::current_bin;
 use crate::mcp::socket_path::socket_path;
+use crate::slots::tab_key;
 use crate::term_settings::TermSettings;
 use crate::views::terminal::new_kiro_terminal_argv;
+use txv_widgets::TabLabel;
 
 /// The directory of the files handed to Claude (`--settings` and friends).
 fn files_dir(state: &AppState) -> PathBuf {
@@ -74,7 +76,7 @@ fn start_tab(
     launch: &LaunchArgs,
 ) {
     let registry = state.claude_registry();
-    let title = registry.title_of_name(name);
+    let label = registry.label_of_name(name);
     let saved = registry.entry(name).filter(|e| !e.is_open() && !launch.fresh());
     let resume = saved.and_then(|e| e.session_id()).map(str::to_string);
     let tab_id = new_tab_id();
@@ -82,7 +84,8 @@ fn start_tab(
         Ok(term) => term,
         Err(e) => return report(sink, Message::error("claude", e)),
     };
-    try_insert_tab(desktop, state, sink, SlotId::Tools, title.clone(), term);
+    let title = tab_key(&label);
+    try_insert_tab(desktop, state, sink, SlotId::Tools, label, term);
     state.claude_registry_mut().open(name, None, Some(&tab_id), None);
     let verb = if resume.is_some() {
         "Resumed"
@@ -92,16 +95,16 @@ fn start_tab(
     report(sink, Message::info("claude", format!("{verb}: {title}")));
 }
 
-/// Replace the placeholder at `idx` with the real Claude terminal of tab `title`.
+/// Replace the placeholder at `idx` with the real Claude terminal of tab `label`.
 pub(crate) fn wake_claude_tab(
     desktop: &mut TiledWorkspace,
     state: &mut AppState,
     sink: &txv_core::prelude::EventSink,
     idx: usize,
-    title: &str,
+    label: &TabLabel,
 ) {
     let registry = state.claude_registry();
-    let (Some(tab_id), Some(name)) = (registry.tab_id_of(title), registry.name_in(title)) else {
+    let (Some(tab_id), Some(name)) = (registry.tab_id_of(label), registry.name_in(label)) else {
         return;
     };
     let session = registry.session_of(tab_id);
@@ -111,6 +114,6 @@ pub(crate) fn wake_claude_tab(
                 panel.replace_view(idx, term);
             }
         }
-        Err(e) => report(sink, Message::error("claude", format!("{title}: {e}"))),
+        Err(e) => report(sink, Message::error("claude", format!("{}: {e}", tab_key(label)))),
     }
 }

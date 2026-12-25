@@ -10,10 +10,12 @@ use std::time::Duration;
 use fixtures::tabs::desktop;
 use helpers::{temp_project, TestHarness};
 use kairn::kiro_session_list::KiroSessionList;
-use kairn::slots::{focus_tab_by_title, insert_tab, SlotId};
+use kairn::slots::tab_key;
+use kairn::slots::{focus_tab, insert_tab, SlotId};
 use kairn::views::kiro_dormant::KiroDormantView;
 use txv_core::event::{KeyCode, KeyMod};
 use txv_widgets::PtyTerminal;
+use txv_widgets::TabLabel;
 
 /// A harness with two restored Kiro tabs: review (session sess_r) and notes (none).
 fn restored() -> (tempfile::TempDir, TestHarness) {
@@ -33,7 +35,7 @@ fn is_dormant(h: &mut TestHarness, title: &str) -> bool {
     let Some(panel) = desktop(h).panel_mut(SlotId::Tools as usize) else {
         return false;
     };
-    let Some(idx) = (0..panel.tab_count()).find(|&i| panel.tab_title(i) == Some(title)) else {
+    let Some(idx) = (0..panel.tab_count()).find(|&i| panel.tab_label(i).map(tab_key).as_deref() == Some(title)) else {
         return false;
     };
     panel
@@ -50,8 +52,8 @@ fn messages(h: &TestHarness) -> Vec<String> {
         .unwrap_or_default()
 }
 
-fn use_tab(h: &mut TestHarness, title: &str) {
-    focus_tab_by_title(desktop(h), SlotId::Tools, title);
+fn use_tab(h: &mut TestHarness, label: &TabLabel) {
+    focus_tab(desktop(h), SlotId::Tools, label);
     h.inject_key(KeyCode::F(4), KeyMod::default());
     h.run_cycles(2);
     h.inject_key(KeyCode::Char('x'), KeyMod::default());
@@ -62,7 +64,7 @@ fn use_tab(h: &mut TestHarness, title: &str) {
 fn restored_tabs_wait_as_placeholders_and_say_what_they_resume() {
     let (_dir, mut h) = restored();
     assert!(is_dormant(&mut h, "Kiro:review") && is_dormant(&mut h, "Kiro:notes"));
-    use_tab(&mut h, "Kiro:review");
+    use_tab(&mut h, &TabLabel::named("Kiro", "review"));
     let screen = h.screen_text();
     assert!(
         screen.contains("resumes session sess_r (agent kairn)"),
@@ -84,13 +86,13 @@ fn using_a_placeholder_starts_kiro_in_it() {
     h.state
         .kiro_restore_mut()
         .set_list(KiroSessionList::with_ids(&["sess_r"]));
-    use_tab(&mut h, "Kiro:review");
+    use_tab(&mut h, &TabLabel::named("Kiro", "review"));
     assert!(!is_dormant(&mut h, "Kiro:review"), "Kiro runs in the tab now");
     assert!(is_dormant(&mut h, "Kiro:notes"), "the other tab still waits");
     let tab = h
         .state
         .kiro_registry()
-        .tab_id_of("Kiro:review")
+        .tab_id_of(&TabLabel::named("Kiro", "review"))
         .unwrap_or_default()
         .to_string();
     assert_eq!(h.state.kiro_registry().session_of(&tab), Some("sess_r"));
@@ -102,12 +104,12 @@ fn a_session_kiro_no_longer_has_starts_fresh_and_says_so() {
     h.state
         .kiro_restore_mut()
         .set_list(KiroSessionList::with_ids(&["something-else"]));
-    use_tab(&mut h, "Kiro:review");
+    use_tab(&mut h, &TabLabel::named("Kiro", "review"));
     assert!(!is_dormant(&mut h, "Kiro:review"));
     let tab = h
         .state
         .kiro_registry()
-        .tab_id_of("Kiro:review")
+        .tab_id_of(&TabLabel::named("Kiro", "review"))
         .unwrap_or_default()
         .to_string();
     assert_eq!(
@@ -145,11 +147,16 @@ fn a_session_busy_elsewhere_goes_back_to_a_placeholder_and_is_tried_again() {
     let script = "echo 'Failed to start session: Session is active in another process (PID 4242)'; exit 1";
     let term =
         PtyTerminal::spawn_command("sh", &["-c", script], dir.path(), 80, 24).unwrap_or_else(|e| panic!("spawn: {e}"));
-    insert_tab(desktop(&mut h), SlotId::Tools, "Kiro:busy", Box::new(term));
+    insert_tab(
+        desktop(&mut h),
+        SlotId::Tools,
+        TabLabel::named("Kiro", "busy"),
+        Box::new(term),
+    );
     h.state
         .kiro_restore_mut()
         .set_list(KiroSessionList::with_ids(&["sess_b"]));
-    h.state.kiro_restore_mut().watch("Kiro:busy", 1);
+    h.state.kiro_restore_mut().watch(&TabLabel::named("Kiro", "busy"), 1);
     for _ in 0..100 {
         h.run_cycles(1);
         std::thread::sleep(Duration::from_millis(20));
@@ -158,7 +165,7 @@ fn a_session_busy_elsewhere_goes_back_to_a_placeholder_and_is_tried_again() {
         }
     }
     assert!(is_dormant(&mut h, "Kiro:busy"), "back to a placeholder");
-    focus_tab_by_title(desktop(&mut h), SlotId::Tools, "Kiro:busy");
+    focus_tab(desktop(&mut h), SlotId::Tools, &TabLabel::named("Kiro", "busy"));
     h.inject_key(KeyCode::F(4), KeyMod::default());
     h.run_cycles(2);
     assert!(

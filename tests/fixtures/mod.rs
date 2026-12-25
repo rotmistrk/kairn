@@ -12,6 +12,7 @@ use std::path::{Path, PathBuf};
 
 use tempfile::TempDir;
 
+pub mod agent_tabs;
 pub mod diagrams;
 pub mod keymap;
 pub mod keys;

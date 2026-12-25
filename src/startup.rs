@@ -170,16 +170,16 @@ pub fn start_kiro_restore(app_state: &mut AppState) {
     if app_state.settings().kiro().lazy_restore() {
         return;
     }
-    let mut titles = Vec::new();
+    let mut labels = Vec::new();
     for kind in [AgentKind::Kiro, AgentKind::Claude] {
         let registry = app_state.registry(kind);
         if registry.any_session() {
-            registry.visit_open(&mut |name, _| titles.push(registry.title_of_name(name)));
+            registry.visit_open(&mut |name, _| labels.push(registry.label_of_name(name)));
         }
     }
     let now = Instant::now();
-    for title in titles {
-        app_state.kiro_restore_mut().request(&title, now, now, 1);
+    for label in labels {
+        app_state.kiro_restore_mut().request(&label, now, now, 1);
     }
 }
 

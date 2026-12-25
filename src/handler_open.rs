@@ -7,7 +7,7 @@ use txv_core::prelude::*;
 use txv_core::program::CommandContext;
 
 use crate::commands::*;
-use crate::desktop::{close_tab_by_title, SlotId};
+use crate::desktop::{close_tab, SlotId};
 use crate::handler::{downcast_desktop, AppState};
 use crate::handler_evict::try_insert_tab;
 use crate::handler_open_titles::sync_titles_immediate;
@@ -23,7 +23,9 @@ fn initial_title(path: &Path) -> String {
 }
 pub(crate) use crate::handler_open_diff::{activate_diff_on_focused, open_as_csv, toggle_view_mode};
 use crate::handler_open_view::{open_editor, try_open_structured};
+use crate::slots::tab_key;
 use crate::views::editor::{build as editor_build, EditorView, EditorViewExt};
+use txv_widgets::TabLabel;
 
 /// Handle Ctrl+P file finder submit — convert relative path to OpenFileRequest.
 pub(crate) fn handle_open_file(ctx: &mut CommandContext, state: &mut AppState, focus_center: bool) {
@@ -84,11 +86,18 @@ fn goto_in_active_editor(desktop: &mut dyn View, req: &OpenFileRequest) {
 fn handle_fresh_open(ctx: &mut CommandContext, state: &mut AppState, req: &OpenFileRequest, focus_center: bool) {
     let sink = ctx.sink().clone();
     if let Some(desktop) = downcast_desktop(ctx.desktop_mut()) {
-        close_tab_by_title(desktop, SlotId::Center, "Welcome");
+        close_tab(desktop, SlotId::Center, &TabLabel::new("Welcome"));
         let path = &req.path;
         let title = initial_title(path);
         let view: Box<dyn View> = try_open_structured(path, state).unwrap_or_else(|| open_editor(path, state, req));
-        try_insert_tab(desktop, state, &sink, SlotId::Center, title.clone(), view);
+        try_insert_tab(
+            desktop,
+            state,
+            &sink,
+            SlotId::Center,
+            TabLabel::new(title.clone()),
+            view,
+        );
         state.ui_mut().set_tab_titles_dirty(true);
         if focus_center {
             desktop.focus_panel(SlotId::Center as usize);
@@ -113,7 +122,7 @@ pub(crate) fn handle_edit_file(desktop: &mut dyn View, sink: &EventSink, state: 
     if !focus_open_file(d, &path) {
         let title = initial_title(&path);
         let view: Box<dyn View> = try_open_structured(&path, state).unwrap_or_else(|| create_editor_view(&path, state));
-        try_insert_tab(d, state, sink, SlotId::Center, title, view);
+        try_insert_tab(d, state, sink, SlotId::Center, TabLabel::new(title), view);
         state.ui_mut().set_tab_titles_dirty(true);
     }
     d.focus_panel(SlotId::Center as usize);
@@ -165,20 +174,21 @@ pub(crate) fn handle_shell_output(ctx: &mut CommandContext, state: &mut AppState
 }
 
 pub(crate) fn handle_show_results(ctx: &mut CommandContext, state: &mut AppState) {
-    let (title, entries) = {
+    let (label, entries) = {
         let Some(boxed) = ctx.data().as_ref() else {
             return;
         };
-        let Some((t, e)) = boxed.downcast_ref::<(String, Vec<ResultEntry>)>() else {
+        let Some((t, e)) = boxed.downcast_ref::<(TabLabel, Vec<ResultEntry>)>() else {
+            log::warn!("CM_SHOW_RESULTS without a (TabLabel, Vec<ResultEntry>) payload");
             return;
         };
         (t.clone(), e.clone())
     };
     let sink = ctx.sink().clone();
     if let Some(desktop) = downcast_desktop(ctx.desktop_mut()) {
-        let view = ResultsView::new(&title, entries, state.bindings().clone())
+        let view = ResultsView::new(&tab_key(&label), entries, state.bindings().clone())
             .with_roots(RootPaths::from_roots(state.roots()));
-        try_insert_tab(desktop, state, &sink, SlotId::Tools, title, Box::new(view));
+        try_insert_tab(desktop, state, &sink, SlotId::Tools, label, Box::new(view));
         desktop.focus_panel(SlotId::Tools as usize);
     }
 }

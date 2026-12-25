@@ -11,6 +11,7 @@ use crate::views::editor::{build as editor_build, EditorView, EditorViewExt};
 
 use super::editor_open::EditorOpen;
 use super::schema::SessionState;
+use txv_widgets::TabLabel;
 
 pub(super) fn restore_split(
     desktop: &mut TiledWorkspace,
@@ -65,7 +66,7 @@ fn insert_into_second_panel(desktop: &mut TiledWorkspace, editor: EditorView, ti
         .split_panel(SlotId::Center as usize)
         .is_none_or(|sp| sp.child_count() <= 1)
     {
-        desktop.split_in_place(Box::new(editor), title);
+        desktop.split_in_place(Box::new(editor), TabLabel::new(title));
         return;
     }
     let Some(sp) = desktop.split_panel_mut(SlotId::Center as usize) else {
@@ -77,7 +78,7 @@ fn insert_into_second_panel(desktop: &mut TiledWorkspace, editor: EditorView, ti
     let Some(tp) = child.as_any_mut().and_then(|a| a.downcast_mut::<TabPanel>()) else {
         return;
     };
-    tp.insert_tab(title, Box::new(editor));
+    tp.insert_tab(TabLabel::new(title), Box::new(editor));
 }
 
 fn set_second_panel_active(desktop: &mut TiledWorkspace, split: &super::schema::SplitState) {

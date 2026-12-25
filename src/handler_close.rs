@@ -15,6 +15,7 @@ use crate::open_files::view_file;
 use crate::slots::SlotId;
 use crate::tab_save::save_if_dirty;
 use crate::views::editor::{EditorView, EditorViewExt};
+use txv_widgets::TabLabel;
 
 /// Handle CM_APP_QUIT: always confirm before quitting.
 pub(crate) fn handle_app_quit(ctx: &mut CommandContext, state: &mut AppState) {
@@ -127,21 +128,21 @@ fn close_active_tab(ctx: &mut CommandContext, panel_id: usize) {
 
 /// Describe tab `idx` before it is removed (see [`on_tab_removed`]).
 pub(crate) fn closed_tab_at(panel: &mut TabPanel, idx: usize) -> ClosedTab {
-    let title = panel.tab_title(idx).unwrap_or_default().to_string();
+    let label = panel.tab_label(idx).cloned().unwrap_or_else(|| TabLabel::new(""));
     let buffer = panel
         .view_at_mut(idx)
         .and_then(|v| v.as_any_mut())
         .and_then(|a| a.downcast_ref::<EditorView>())
         .and_then(|ev| ev.buffer_id());
-    ClosedTab::new(title, buffer)
+    ClosedTab::new(label, buffer)
 }
 
 /// Bookkeeping for a removed tab. Every code path that removes a tab calls
 /// this exactly once (directly, or via CM_FILE_CLOSED).
 pub(crate) fn on_tab_removed(state: &mut AppState, closed: &ClosedTab) {
     let keep = state.settings().kiro().history();
-    state.kiro_registry.close(closed.title(), keep);
-    state.claude_registry.close(closed.title(), keep);
+    state.kiro_registry.close(closed.label(), keep);
+    state.claude_registry.close(closed.label(), keep);
     state.ui_mut().set_tab_titles_dirty(true);
     if let Some(id) = closed.buffer() {
         state.workspace_mut().buffers_mut().release(id);
@@ -202,7 +203,7 @@ pub(crate) fn handle_file_closed(ctx: &mut CommandContext, state: &mut AppState)
             insert_tab(
                 desktop,
                 SlotId::Center,
-                "Welcome",
+                TabLabel::new("Welcome"),
                 Box::new(WelcomeView::new(state.root_dir().clone(), state.bindings().clone())),
             );
         }

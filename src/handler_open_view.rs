@@ -16,6 +16,7 @@ use crate::structured::StructuredDoc;
 use crate::views::csv_view::CsvView;
 use crate::views::editor::{build as editor_build, EditorViewDiffExt, EditorViewExt};
 use crate::views::struct_view::StructuredView;
+use txv_widgets::TabLabel;
 
 pub(crate) fn open_editor_view(path: &Path, state: &mut AppState) -> Box<dyn View> {
     let syntax_theme = state.current_syntax_theme().to_string();
@@ -136,5 +137,5 @@ pub(crate) fn open_as_csv(desktop: &mut dyn View, sink: &EventSink, state: &mut 
     );
     csv.set_clipboard(state.editor().clipboard().clone());
     let view: Box<dyn View> = Box::new(csv);
-    try_insert_tab(d, state, sink, SlotId::Center, title, view);
+    try_insert_tab(d, state, sink, SlotId::Center, TabLabel::new(title), view);
 }

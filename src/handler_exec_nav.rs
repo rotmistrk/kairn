@@ -16,6 +16,8 @@ use txv_widgets::tiled_workspace::commands::{
 use txv_widgets::tiled_workspace::types::LayoutMode;
 
 use crate::handler::{downcast_desktop, AppState};
+use crate::slots::tab_key;
+use txv_widgets::TabLabel;
 
 pub(crate) fn cmd_cycle_subpanel(ctx: &mut CommandContext, _state: &mut AppState, _arg: &str) {
     ctx.sink().push_command(CM_TW_CYCLE_SUBPANEL, None);
@@ -117,13 +119,12 @@ pub(crate) fn cmd_tab_rename(ctx: &mut CommandContext, state: &mut AppState, arg
         return;
     };
     let slot = desktop.focused_panel();
-    let old_title = desktop.panel(slot).and_then(|p| p.active_title().map(String::from));
-    let kind = old_title
-        .as_deref()
-        .and_then(AgentKind::of_title)
-        .filter(|k| state.registry(*k).contains(old_title.as_deref().unwrap_or("")));
-    let new_part = if let Some(kind) = kind {
-        match rename_agent(state, &sink, kind, old_title.as_deref().unwrap_or(""), arg) {
+    let Some(old) = desktop.panel(slot).and_then(|p| p.active_label().cloned()) else {
+        return;
+    };
+    let kind = AgentKind::of_label(&old).filter(|k| state.registry(*k).contains(&old));
+    let new_name = if let Some(kind) = kind {
+        match rename_agent(state, &sink, kind, &old, arg) {
             Some(name) => name,
             None => return,
         }
@@ -131,13 +132,13 @@ pub(crate) fn cmd_tab_rename(ctx: &mut CommandContext, state: &mut AppState, arg
         arg.to_string()
     };
     if let Some(panel) = desktop.panel_mut(slot) {
-        panel.rename_user_part(&new_part);
+        panel.rename_active(Some(&new_name));
     }
 }
 
 /// Rename an agent tab's entry first: the name is cleaned up and must not be
 /// open already. Returns the name to put in the title, `None` to stop.
-fn rename_agent(state: &mut AppState, sink: &EventSink, kind: AgentKind, old_title: &str, arg: &str) -> Option<String> {
+fn rename_agent(state: &mut AppState, sink: &EventSink, kind: AgentKind, old: &TabLabel, arg: &str) -> Option<String> {
     let name = match sanitize_name(arg) {
         Ok(name) => name,
         Err(e) => {
@@ -145,8 +146,9 @@ fn rename_agent(state: &mut AppState, sink: &EventSink, kind: AgentKind, old_tit
             return None;
         }
     };
-    let new_title = state.registry(kind).title_of_name(name.as_str());
-    match state.registry_mut(kind).rename(old_title, &new_title) {
+    let new = state.registry(kind).label_of_name(name.as_str());
+    let new_title = tab_key(&new);
+    match state.registry_mut(kind).rename(old, &new) {
         Err(e) => {
             push_status(sink, Message::error("rename", e));
             return None;

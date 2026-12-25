@@ -5,12 +5,13 @@ use txv_core::prelude::*;
 
 use crate::app_state::AppState;
 use crate::commands::{ConfirmContext, CM_CONFIRM, CM_SET_CONFIRM_CONTEXT};
-use crate::desktop::SlotId;
+use crate::desktop::{tab_key, SlotId};
 use crate::eviction::PendingTab;
 use crate::handler_close::{closed_tab_at, on_tab_removed};
 use crate::settings::KiroEvict;
 use crate::views::editor::{EditorView, EditorViewExt};
 use txv_widgets::tiled_workspace::TiledWorkspace;
+use txv_widgets::TabLabel;
 
 /// Try to insert a tab, handling eviction if at capacity.
 /// Returns true if the tab was inserted immediately.
@@ -20,7 +21,7 @@ pub fn try_insert_tab(
     state: &mut AppState,
     sink: &EventSink,
     slot: SlotId,
-    title: String,
+    label: TabLabel,
     view: Box<dyn View>,
 ) -> bool {
     state.pending_mut().set_pending_tab(None);
@@ -31,20 +32,20 @@ pub fn try_insert_tab(
     };
     let count = panel.tab_count();
     if max == 0 || count < max {
-        desktop.insert_tab(slot as usize, &title, view);
+        desktop.insert_tab(slot as usize, label, view);
         return true;
     }
 
     let lru_idx = match desktop.panel(slot as usize).and_then(|p| p.lru_index()) {
         Some(i) => i,
         None => {
-            desktop.insert_tab(slot as usize, &title, view);
+            desktop.insert_tab(slot as usize, label, view);
             return true;
         }
     };
 
     if can_evict_lru(desktop, state, slot, lru_idx) {
-        evict_and_insert(desktop, state, slot, lru_idx, title, view);
+        evict_and_insert(desktop, state, slot, lru_idx, label, view);
         return true;
     }
 
@@ -54,7 +55,7 @@ pub fn try_insert_tab(
     trigger_close_prompt(desktop, sink, slot, lru_idx);
     state
         .pending_mut()
-        .set_pending_tab(Some(PendingTab { slot, title, view }));
+        .set_pending_tab(Some(PendingTab { slot, label, view }));
     false
 }
 
@@ -68,8 +69,8 @@ fn can_evict_lru(desktop: &mut TiledWorkspace, state: &AppState, slot: SlotId, l
     // A Kiro tab can be reopened by name, so `kiro.evict close` closes it without asking.
     state.settings().kiro().evict() == KiroEvict::Close
         && panel
-            .tab_title(lru_idx)
-            .is_some_and(|t| state.kiro_registry().contains(t) || state.claude_registry().contains(t))
+            .tab_label(lru_idx)
+            .is_some_and(|l| state.kiro_registry().contains(l) || state.claude_registry().contains(l))
 }
 
 fn evict_and_insert(
@@ -77,7 +78,7 @@ fn evict_and_insert(
     state: &mut AppState,
     slot: SlotId,
     lru_idx: usize,
-    title: String,
+    label: TabLabel,
     view: Box<dyn View>,
 ) {
     if state.settings().editor_defaults().autosave() {
@@ -88,7 +89,7 @@ fn evict_and_insert(
         panel.remove_tab(lru_idx);
         on_tab_removed(state, &closed);
     }
-    desktop.insert_tab(slot as usize, &title, view);
+    desktop.insert_tab(slot as usize, label, view);
 }
 
 fn autosave_tab(desktop: &mut TiledWorkspace, slot: SlotId, idx: usize) {
@@ -108,7 +109,8 @@ fn trigger_close_prompt(desktop: &mut TiledWorkspace, sink: &EventSink, slot: Sl
     let Some(panel) = desktop.panel_mut(slot as usize) else {
         return;
     };
-    let title = panel.tab_title(idx).unwrap_or_default().to_string();
+    let label = panel.tab_label(idx).cloned().unwrap_or_else(|| TabLabel::new(""));
+    let title = tab_key(&label);
     let Some(view) = panel.view_at_mut(idx) else {
         return;
     };
@@ -125,7 +127,7 @@ fn trigger_close_prompt(desktop: &mut TiledWorkspace, sink: &EventSink, slot: Sl
         // Anything else that refuses to close is still running (a terminal).
         None => {
             let question = format!("Panel full: close {title} (still running)? [y]es [n]o");
-            ask(sink, ConfirmContext::EvictTab(title), &question);
+            ask(sink, ConfirmContext::EvictTab(label), &question);
         }
     }
 }
@@ -138,7 +140,7 @@ fn ask(sink: &EventSink, context: ConfirmContext, question: &str) {
 /// The user declined closing the oldest tab: the queued tab is not opened.
 pub fn drop_pending_insert(state: &mut AppState, sink: &EventSink) {
     if let Some(pending) = state.pending_mut().take_pending_tab() {
-        let text = format!("{} not opened: the panel is full (tabs.max)", pending.title);
+        let text = format!("{} not opened: the panel is full (tabs.max)", tab_key(&pending.label));
         sink.push_command(
             txv_widgets::CM_STATUS_MESSAGE,
             Some(Box::new(Message::warn("tabs", text))),
@@ -159,5 +161,5 @@ pub fn complete_pending_insert(desktop: &mut TiledWorkspace, state: &mut AppStat
         panel.remove_tab(active);
         on_tab_removed(state, &closed);
     }
-    desktop.insert_tab(slot as usize, &pending.title, pending.view);
+    desktop.insert_tab(slot as usize, pending.label, pending.view);
 }

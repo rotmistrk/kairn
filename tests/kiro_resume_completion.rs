@@ -13,10 +13,12 @@ use kairn::kiro_registry::KiroTabRegistry;
 use kairn::kiro_session_info::KiroSessionInfo;
 use kairn::kiro_session_list::KiroSessionList;
 use kairn::mcp::commands::McpCommandQueue;
-use kairn::slots::{focus_tab_by_title, SlotId};
+use kairn::slots::tab_key;
+use kairn::slots::{focus_tab, SlotId};
 use txv_core::complete::Completer;
 use txv_core::event::{KeyCode, KeyMod};
 use txv_core::run::Waker;
+use txv_widgets::TabLabel;
 
 fn sessions() -> KiroSessionList {
     let mut list: Vec<KiroSessionInfo> = (0..40)
@@ -87,7 +89,7 @@ fn a_session_a_tab_has_shows_the_tab() {
     let mut registry = KiroTabRegistry::default();
     registry.open("review", Some("sess_build"), None, None);
     registry.open("notes", Some("sess_docs"), None, None);
-    registry.close("Kiro:notes", 50);
+    registry.close(&TabLabel::named("Kiro", "notes"), 50);
     registry.publish_names();
     let got = complete(&registry, &sessions(), "kiro --resume-id=");
     assert!(got[0].1.ends_with("[Kiro:review]"), "{:?}", got[0]);
@@ -117,8 +119,9 @@ fn kiro_titles(h: &mut TestHarness) -> Vec<String> {
         return Vec::new();
     };
     (0..panel.tab_count())
-        .filter_map(|i| panel.tab_title(i).map(str::to_string))
-        .filter(|t| t.starts_with("Kiro"))
+        .filter_map(|i| panel.tab_label(i))
+        .filter(|l| l.is_kind("Kiro"))
+        .map(tab_key)
         .collect()
 }
 
@@ -135,7 +138,7 @@ fn resuming_a_session_that_a_tab_has_open_goes_to_that_tab() {
     );
     let active = desktop(&mut h)
         .panel(SlotId::Tools as usize)
-        .and_then(|p| p.active_title().map(str::to_string));
+        .and_then(|p| p.active_label().map(tab_key));
     assert_eq!(active.as_deref(), Some("Kiro:review"));
 }
 
@@ -143,7 +146,7 @@ fn resuming_a_session_that_a_tab_has_open_goes_to_that_tab() {
 fn resuming_a_session_of_a_closed_tab_reopens_it_under_its_name() {
     let (_dir, mut h) = harness();
     run(&mut h, "kiro --resume-id=sess_y --name=audit");
-    focus_tab_by_title(desktop(&mut h), SlotId::Tools, "Kiro:audit");
+    focus_tab(desktop(&mut h), SlotId::Tools, &TabLabel::named("Kiro", "audit"));
     h.inject_key(KeyCode::F(4), KeyMod::default());
     h.run_cycles(2);
     h.dispatch_command(CM_TAB_CLOSE, None);

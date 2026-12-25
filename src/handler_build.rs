@@ -7,7 +7,7 @@ use txv_core::view::EventSink;
 use txv_widgets::tiled_workspace::TiledWorkspace;
 
 use crate::build;
-use crate::desktop::{close_tab_by_title, SlotId};
+use crate::desktop::{close_tab, SlotId};
 use crate::handler::{downcast_desktop, AppState};
 use crate::handler_evict::try_insert_tab;
 use crate::open_files::active_file;
@@ -18,6 +18,7 @@ use crate::term_settings::TermSettings;
 use crate::views::editor::EditorView;
 use crate::views::results::ResultsView;
 use crate::views::terminal::new_shell_with_command;
+use txv_widgets::TabLabel;
 
 /// Handle :build — spawn async build, show results in right panel.
 pub fn handle_build(ctx: &mut CommandContext, state: &mut AppState) {
@@ -46,7 +47,7 @@ pub fn handle_run(ctx: &mut CommandContext, state: &mut AppState) {
         return;
     };
     if let Some(desktop) = downcast_desktop(ctx.desktop_mut()) {
-        close_tab_by_title(desktop, SlotId::Tools, "Run");
+        close_tab(desktop, SlotId::Tools, &TabLabel::new("Run"));
         let term = new_shell_with_command(
             &cmd,
             state.root_dir(),
@@ -115,7 +116,7 @@ pub(crate) fn open_build_tab(
 ) -> Result<(), String> {
     let waker = state.ui().waker().clone().unwrap_or_else(Waker::noop);
     let task = TaskHandle::new(build::run_async(cmd, state.root_dir(), waker)?);
-    close_tab_by_title(desktop, SlotId::Tools, title);
+    close_tab(desktop, SlotId::Tools, &TabLabel::new(title));
     let view = ResultsView::for_task(
         title,
         RootPaths::from_roots(state.roots()),
@@ -123,7 +124,14 @@ pub(crate) fn open_build_tab(
         TaskKind::Build,
         state.bindings().clone(),
     );
-    try_insert_tab(desktop, state, sink, SlotId::Tools, title.to_string(), Box::new(view));
+    try_insert_tab(
+        desktop,
+        state,
+        sink,
+        SlotId::Tools,
+        TabLabel::new(title),
+        Box::new(view),
+    );
     desktop.focus_panel(SlotId::Tools as usize);
     state.build_mut().start(title);
     Ok(())

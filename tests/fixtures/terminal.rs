@@ -12,6 +12,7 @@ use txv_widgets::{PageKeys, PtyTerminal};
 
 use crate::fixtures::tabs::desktop;
 use crate::helpers::TestHarness;
+use txv_widgets::TabLabel;
 
 /// How long a test waits for the program's output before failing.
 const WAIT: Duration = Duration::from_secs(20);
@@ -42,7 +43,7 @@ fn spawn(cwd: &Path, script: &str) -> PtyTerminal {
 }
 
 fn show(h: &mut TestHarness, term: PtyTerminal, ready: &str) {
-    insert_tab(desktop(h), SlotId::Tools, "Build", Box::new(term));
+    insert_tab(desktop(h), SlotId::Tools, TabLabel::new("Build"), Box::new(term));
     h.inject_key(KeyCode::F(4), KeyMod::default());
     h.run_cycles(2);
     h.inject_key(KeyCode::F(5), KeyMod::default());

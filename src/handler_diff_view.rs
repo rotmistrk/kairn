@@ -11,6 +11,7 @@ use crate::handler_evict::try_insert_tab;
 use crate::views::diff_view::DiffView;
 use crate::views::editor::diff_model::DiffState;
 use crate::views::editor::{EditorView, EditorViewDiffExt, EditorViewExt};
+use txv_widgets::TabLabel;
 
 pub(crate) fn handle_diff_open_view(ctx: &mut CommandContext, state: &mut AppState) {
     let Some(boxed) = ctx.data().as_ref() else {
@@ -41,7 +42,14 @@ pub(crate) fn handle_diff_open_view(ctx: &mut CommandContext, state: &mut AppSta
     } else {
         DiffView::new(ds, &content, path, show_numbers, state.bindings().clone())
     };
-    try_insert_tab(desktop, state, &sink, SlotId::Center, title, Box::new(diff_view));
+    try_insert_tab(
+        desktop,
+        state,
+        &sink,
+        SlotId::Center,
+        TabLabel::new(title),
+        Box::new(diff_view),
+    );
 }
 
 pub(crate) fn handle_diff_exit(ctx: &mut CommandContext) {

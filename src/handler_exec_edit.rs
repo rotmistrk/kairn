@@ -4,7 +4,7 @@ use txv_core::message::Message;
 use txv_core::program::CommandContext;
 
 use crate::commands::*;
-use crate::desktop::{focus_tab_by_title, next_tab_name, SlotId};
+use crate::desktop::{focus_tab, next_tab_label, tab_key, SlotId};
 use crate::handler::{downcast_desktop, AppState};
 use crate::handler_evict::try_insert_tab;
 use crate::handler_git_base::base_change_for;
@@ -20,6 +20,7 @@ use crate::term_settings::TermSettings;
 use crate::views::help::HelpView;
 use crate::views::problems::ProblemsView;
 use crate::views::terminal::new_shell_terminal_with_config;
+use txv_widgets::TabLabel;
 
 pub(crate) fn cmd_blame(ctx: &mut CommandContext, _state: &mut AppState, _arg: &str) {
     ctx.sink().push_command(CM_BLAME, None);
@@ -85,7 +86,7 @@ pub(crate) fn cmd_help(ctx: &mut CommandContext, state: &mut AppState, arg: &str
     let topic = arg.trim();
     let sink = ctx.sink().clone();
     if let Some(desktop) = downcast_desktop(ctx.desktop_mut()) {
-        if topic.is_empty() && focus_tab_by_title(desktop, SlotId::Center, "Help") {
+        if topic.is_empty() && focus_tab(desktop, SlotId::Center, &TabLabel::new("Help")) {
             return;
         }
         let help = HelpView::new(topic, state.bindings().clone());
@@ -131,7 +132,7 @@ pub(crate) fn cmd_clipboard(ctx: &mut CommandContext, state: &mut AppState, _arg
 pub(crate) fn cmd_problems(ctx: &mut CommandContext, state: &mut AppState, _arg: &str) {
     let sink = ctx.sink().clone();
     if let Some(desktop) = downcast_desktop(ctx.desktop_mut()) {
-        if !focus_tab_by_title(desktop, SlotId::Tools, "Problems") {
+        if !focus_tab(desktop, SlotId::Tools, &TabLabel::new("Problems")) {
             let problems = ProblemsView::new(state.root_dir(), state.bindings().clone())
                 .with_roots(RootPaths::from_roots(state.roots()));
             try_insert_tab(
@@ -198,12 +199,13 @@ pub(crate) fn cmd_save_force(ctx: &mut CommandContext, state: &mut AppState, arg
 pub(crate) fn cmd_shell(ctx: &mut CommandContext, state: &mut AppState, _arg: &str) {
     let sink = ctx.sink().clone();
     if let Some(desktop) = downcast_desktop(ctx.desktop_mut()) {
-        let name = next_tab_name(desktop, SlotId::Tools, "Shell");
+        let name = next_tab_label(desktop, SlotId::Tools, "Shell");
         let term = new_shell_terminal_with_config(&TermSettings::shell(state.settings(), state.bindings()));
-        try_insert_tab(desktop, state, &sink, SlotId::Tools, name.clone(), term);
+        let shown = tab_key(&name);
+        try_insert_tab(desktop, state, &sink, SlotId::Tools, name, term);
         sink.push_command(
             txv_widgets::CM_STATUS_MESSAGE,
-            Some(Box::new(Message::info("shell", format!("Started: {name}")))),
+            Some(Box::new(Message::info("shell", format!("Started: {shown}")))),
         );
     }
 }

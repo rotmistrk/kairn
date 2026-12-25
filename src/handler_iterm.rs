@@ -12,7 +12,8 @@ use txv_widgets::tab_panel::TabPanel;
 use crate::handler::{downcast_desktop, AppState};
 use crate::handler_context::open_tty_for_title;
 use crate::iterm_out::ItermOut;
-use crate::kiro_registry::is_agent_title;
+use crate::kiro_registry::is_agent_label;
+use crate::slots::tab_key;
 use crate::slots::SlotId;
 
 /// Start reporting when `terminal.iterm2` says so (never in tests).
@@ -54,10 +55,10 @@ pub(crate) fn sync_iterm(ctx: &mut CommandContext, state: &mut AppState) {
     };
     let mut tabs = Vec::new();
     for i in 0..panel.tab_count() {
-        let title = panel.tab_title(i).unwrap_or_default().to_string();
-        if !is_agent_title(&title) {
+        let Some(label) = panel.tab_label(i).filter(|l| is_agent_label(l)) else {
             continue;
-        }
+        };
+        let title = tab_key(label);
         let badge = pty_at(panel, i)
             .filter(|p| !p.is_exited())
             .and_then(|p| p.signal_badge());

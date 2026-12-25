@@ -14,9 +14,11 @@ use crate::handler::{downcast_desktop, AppState};
 use crate::handler_evict::try_insert_tab;
 use crate::handler_exec_edit::push_status;
 use crate::root_paths::RootPaths;
+use crate::slots::tab_key;
 use crate::task_handle::TaskHandle;
 use crate::task_progress::TaskKind;
 use crate::views::results::ResultsView;
+use txv_widgets::TabLabel;
 
 /// Start a search for `re` over all workspace roots, owned by the returned handle.
 pub(crate) fn start_search(state: &AppState, re: Regex) -> Result<TaskHandle, String> {
@@ -33,9 +35,9 @@ pub(crate) fn open_grep_tab(ctx: &mut CommandContext, state: &mut AppState, arg:
             return;
         }
     };
-    let title = format!("grep:{}", arg.trim());
+    let label = TabLabel::named("grep", arg.trim());
     let view = ResultsView::for_task(
-        &title,
+        &tab_key(&label),
         RootPaths::from_roots(state.roots()),
         task,
         TaskKind::Search,
@@ -43,7 +45,7 @@ pub(crate) fn open_grep_tab(ctx: &mut CommandContext, state: &mut AppState, arg:
     );
     let sink = ctx.sink().clone();
     if let Some(desktop) = downcast_desktop(ctx.desktop_mut()) {
-        try_insert_tab(desktop, state, &sink, SlotId::Tools, title, Box::new(view));
+        try_insert_tab(desktop, state, &sink, SlotId::Tools, label, Box::new(view));
         desktop.focus_panel(SlotId::Tools as usize);
     }
 }

@@ -2,6 +2,7 @@
 
 use crate::desktop::SlotId;
 use crate::lsp::diagnostics::Severity;
+use crate::slots::{find_tab_by_key, tab_key};
 use crate::views::editor::{EditorView, EditorViewExt};
 use txv_widgets::tiled_workspace::TiledWorkspace;
 
@@ -10,14 +11,12 @@ pub(crate) fn find_editor<'a>(desktop: &'a mut TiledWorkspace, name: &str) -> Re
     let Some(panel) = desktop.panel_mut(SlotId::Center as usize) else {
         return Err("Panel not found".to_string());
     };
-    for i in 0..panel.tab_count() {
-        if panel.tab_title(i) == Some(name) {
-            let view = panel.view_at_mut(i).ok_or("View not accessible")?;
-            let any = view.as_any_mut().ok_or("View has no Any")?;
-            return any
-                .downcast_mut::<EditorView>()
-                .ok_or_else(|| format!("Tab '{name}' is not an editor"));
-        }
+    if let Some(i) = find_tab_by_key(panel, name) {
+        let view = panel.view_at_mut(i).ok_or("View not accessible")?;
+        let any = view.as_any_mut().ok_or("View has no Any")?;
+        return any
+            .downcast_mut::<EditorView>()
+            .ok_or_else(|| format!("Tab '{name}' is not an editor"));
     }
     Err(format!("Tab not found: {name}"))
 }
@@ -88,7 +87,7 @@ pub(crate) fn mcp_get_diagnostics(desktop: &mut TiledWorkspace, name: &str) -> R
     };
     let mut all_diags = Vec::new();
     for i in 0..panel.tab_count() {
-        let title = panel.tab_title(i).unwrap_or_default().to_string();
+        let title = panel.tab_label(i).map(tab_key).unwrap_or_default();
         if !name.is_empty() && title != name {
             continue;
         }

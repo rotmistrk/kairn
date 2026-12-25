@@ -12,6 +12,7 @@ use std::time::{Duration, Instant};
 use fixtures::tabs::desktop;
 use helpers::TestHarness;
 use kairn::mcp::commands::{McpAction, McpCommandQueue};
+use kairn::slots::tab_key;
 use kairn::slots::SlotId;
 use kairn::task_progress::TaskState;
 use kairn::views::results::ResultsView;
@@ -76,7 +77,7 @@ fn project(build_script: &str) -> (tempfile::TempDir, PathBuf, TestHarness) {
 
 fn results_view<'a>(h: &'a mut TestHarness, title: &str) -> Option<&'a ResultsView> {
     let panel = desktop(h).panel_mut(SlotId::Tools as usize)?;
-    let idx = (0..panel.tab_count()).find(|&i| panel.tab_title(i) == Some(title))?;
+    let idx = (0..panel.tab_count()).find(|&i| panel.tab_label(i).map(tab_key).as_deref() == Some(title))?;
     panel.view_at_mut(idx)?.as_any_mut()?.downcast_ref::<ResultsView>()
 }
 

@@ -13,6 +13,7 @@ use crate::handler::downcast_desktop;
 use crate::handler_script_util::{fire_hooks_for_event, run_hook_scripts};
 use crate::open_files::{open_file_paths, view_file};
 use crate::scripting::hooks::HookEvent;
+use crate::slots::tab_key;
 
 pub(crate) fn watch_hooks(ctx: &mut CommandContext, state: &mut AppState) {
     let now = Instant::now();
@@ -44,7 +45,7 @@ fn observe(ctx: &mut CommandContext) -> (Vec<PathBuf>, Option<String>) {
     let active = desktop.panel_mut(slot).and_then(|panel| {
         let file = panel.active_view_mut().and_then(view_file);
         file.map(|p| p.to_string_lossy().to_string())
-            .or_else(|| panel.active_title().map(str::to_string))
+            .or_else(|| panel.active_label().map(tab_key))
     });
     (files, active)
 }

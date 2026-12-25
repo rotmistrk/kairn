@@ -114,8 +114,9 @@ set terminal.scrollback 2000
 # starts them all when kairn starts. Either way a session Kiro no longer has
 # starts a new conversation, and one still open in another process is retried.
 # set kiro.lazy-restore on
-# Kiro tabs write their state after the badge: "word" (default) shows
-# Kiro:review ◐ working; "glyph" shows only the badge, as other terminal tabs.
+# Kiro tabs write their state before the badge: "word" (default) shows
+# Kiro│review│<Kiro's title>│working ◐; "glyph" shows only the badge, as
+# other terminal tabs.
 # set kiro.tab-status word
 # With each prompt, tell Kiro which file and line you are at (the active
 # editor, its cursor and selection, the git branch). Off by default.

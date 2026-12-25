@@ -13,6 +13,7 @@ use txv_widgets::tab_panel::TabPanel;
 use txv_widgets::tiled_workspace::TiledWorkspace;
 
 use crate::helpers::TestHarness;
+use kairn::slots::tab_key;
 
 /// One center tab: its title and the file its view holds (if any).
 #[derive(Debug, Clone)]
@@ -44,7 +45,7 @@ pub fn center_tabs(h: &mut TestHarness) -> Vec<Tab> {
             continue;
         };
         for i in 0..panel.tab_count() {
-            let title = panel.tab_title(i).unwrap_or_default().to_string();
+            let title = panel.tab_label(i).map(tab_key).unwrap_or_default();
             let path = panel.view_at_mut(i).and_then(view_file);
             tabs.push(Tab { title, path });
         }
@@ -117,5 +118,20 @@ pub fn assert_titles_match_views(h: &mut TestHarness, root: &Path) {
             tab.title,
             tab.path
         );
+    }
+}
+
+/// Activate the tab of `slot` whose key (`Kind` or `Kind:name`, built from
+/// its label) is `key`. True when there was one.
+pub fn focus_key(h: &mut TestHarness, slot: SlotId, key: &str) -> bool {
+    let Some(panel) = desktop(h).panel_mut(slot as usize) else {
+        return false;
+    };
+    match kairn::slots::find_tab_by_key(panel, key) {
+        Some(idx) => {
+            panel.set_active(idx);
+            true
+        }
+        None => false,
     }
 }

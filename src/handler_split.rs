@@ -13,6 +13,7 @@ use crate::desktop::SlotId;
 use crate::handler::{downcast_desktop, AppState};
 use crate::handler_split_nav::open_into_editor;
 use crate::views::editor::{build as editor_build, EditorView, EditorViewExt};
+use txv_widgets::TabLabel;
 
 pub(crate) fn handle_split(ctx: &mut CommandContext, state: &mut AppState) {
     let (vertical, file) = {
@@ -80,10 +81,10 @@ fn handle_split_new(
     file: Option<String>,
     direction: SplitDir,
 ) {
-    let title = desktop
+    let label = desktop
         .panel(SlotId::Center as usize)
-        .and_then(|p| p.active_title().map(String::from))
-        .unwrap_or_default();
+        .and_then(|p| p.active_label().cloned())
+        .unwrap_or_else(|| TabLabel::new(""));
 
     let new_pane: Box<dyn View> = if let Some(ref filename) = file {
         open_second_file(state, filename)
@@ -98,7 +99,7 @@ fn handle_split_new(
     if let Some(sp) = desktop.split_panel_mut(SlotId::Center as usize) {
         sp.set_direction(direction);
     }
-    desktop.split_in_place(new_pane, &title);
+    desktop.split_in_place(new_pane, label);
 }
 
 pub(crate) fn handle_split_close(ctx: &mut CommandContext, _state: &mut AppState) {

@@ -9,6 +9,7 @@ use std::path::{PathBuf, MAIN_SEPARATOR};
 use txv_core::disambiguate::{disambiguate, Side};
 use txv_core::program::CommandContext;
 use txv_widgets::tab_panel::TabPanel;
+use txv_widgets::TabLabel;
 
 use crate::commands::CM_OPEN_FILES_CHANGED;
 use crate::desktop::SlotId;
@@ -110,12 +111,12 @@ pub(crate) fn disambiguate_panel(panel: &mut TabPanel, root: &std::path::Path, o
     for (i, rel) in rel_paths.iter().enumerate() {
         if let Some(&title) = label_map.get(rel.as_str()) {
             if !title.is_empty() {
-                let shown = if shows_query(panel, i) {
-                    format!("query:{title}")
+                let label = if shows_query(panel, i) {
+                    TabLabel::named("query", title)
                 } else {
-                    title.to_string()
+                    TabLabel::new(title)
                 };
-                panel.set_title(i, shown);
+                panel.set_label(i, label);
             }
         }
     }

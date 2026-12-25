@@ -2,16 +2,19 @@
 
 use std::time::{Duration, Instant};
 
+use txv_core::cell::Style;
+
 use txv_core::program::CommandContext;
 use txv_widgets::pty_terminal::PtyTerminal;
 use txv_widgets::tab_panel::TabPanel;
+use txv_widgets::TabLabel;
 
 use crate::app_palette::app_palette;
 use crate::desktop::SlotId;
 use crate::glyphs::glyphs;
 use crate::handler::{downcast_desktop, AppState};
 use crate::handler_badges_signal::{forward_notifications, signal_badge};
-use crate::kiro_registry::is_agent_title;
+use crate::kiro_registry::is_agent_label;
 use crate::spinner::spinner_frame;
 
 /// Sync PTY activity badges on terminal tabs in the tools panel.
@@ -72,8 +75,8 @@ pub(crate) fn pty_exited(panel: &mut TabPanel, i: usize) -> bool {
 }
 
 /// Kiro tabs write their state out (`kiro.tab-status word`, the default).
-fn status_words(state: &AppState, title: &str) -> bool {
-    is_agent_title(title) && state.settings().kiro().tab_status_words()
+fn status_words(state: &AppState, label: Option<&TabLabel>) -> bool {
+    label.is_some_and(is_agent_label) && state.settings().kiro().tab_status_words()
 }
 
 /// The scroll badge of tab `i`, if its terminal is in scroll mode.
@@ -90,43 +93,48 @@ fn scroll_badge(panel: &mut TabPanel, i: usize) -> Option<&'static str> {
     }
 }
 
+/// Set tab `i`'s badge and, on agent tabs, its status word.
 fn apply_pty_badge(panel: &mut TabPanel, state: &AppState, i: usize, now: Instant, idle_dur: Duration, spinner: char) {
+    let words = status_words(state, panel.tab_label(i));
+    let (badge, word) = match pty_badge(panel, state, i, (now, idle_dur), spinner) {
+        Some((text, style, word)) => ((Some(text), Some(style)), word),
+        // Neither busy nor idle yet: no badge (also clears a scroll badge).
+        None => ((None, None), ""),
+    };
+    panel.bar_mut().set_badge_styled(i, badge.0, badge.1);
+    panel.set_status(
+        i,
+        if words {
+            word
+        } else {
+            ""
+        },
+    );
+}
+
+/// Badge glyph, style and state word of terminal tab `i`; `None`: no badge.
+/// `idle` is now and how long without output counts as idle.
+fn pty_badge(
+    panel: &mut TabPanel,
+    state: &AppState,
+    i: usize,
+    idle: (Instant, Duration),
+    spinner: char,
+) -> Option<(String, Style, &'static str)> {
     let palette = &app_palette();
     if let Some(badge) = scroll_badge(panel, i) {
-        panel
-            .bar_mut()
-            .set_badge_styled(i, Some(format!(" {badge}")), Some(palette.badge().scroll()));
-        return;
+        return Some((badge.to_string(), palette.badge().scroll(), ""));
     }
-    let title = panel.tab_title(i).unwrap_or_default().to_string();
     if pty_exited(panel, i) {
-        let text = if status_words(state, &title) {
-            " ● exited"
-        } else {
-            " ●"
-        };
-        panel
-            .bar_mut()
-            .set_badge_styled(i, Some(text.to_string()), Some(palette.badge().exited()));
-    } else if let Some((text, style)) = signal_badge(panel, i, spinner, status_words(state, &title)) {
-        panel.bar_mut().set_badge_styled(i, Some(text), Some(style));
+        return Some(("●".to_string(), palette.badge().exited(), "exited"));
+    }
+    if let Some(found) = signal_badge(panel, i, spinner) {
+        return Some(found);
+    }
+    let last = state.ui().pty_last_output().get(&i)?;
+    if idle.0.duration_since(*last) <= idle.1 {
+        Some((spinner.to_string(), palette.badge().busy(), ""))
     } else {
-        let is_busy = state
-            .ui()
-            .pty_last_output()
-            .get(&i)
-            .is_some_and(|&last| now.duration_since(last) <= idle_dur);
-        if is_busy {
-            panel
-                .bar_mut()
-                .set_badge_styled(i, Some(format!(" {spinner}")), Some(palette.badge().busy()));
-        } else if state.ui().pty_last_output().contains_key(&i) {
-            panel
-                .bar_mut()
-                .set_badge_styled(i, Some(" ○".to_string()), Some(palette.badge().idle()));
-        } else {
-            // Neither busy nor idle yet: no badge (also clears a scroll badge).
-            panel.bar_mut().set_badge_styled(i, None, None);
-        }
+        Some(("○".to_string(), palette.badge().idle(), ""))
     }
 }

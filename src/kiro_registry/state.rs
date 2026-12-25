@@ -7,6 +7,10 @@ use crate::kiro_name::sanitize_name;
 use crate::kiro_session::{new_tab_id, KiroSession};
 use crate::session::schema::{KiroSessionState, KiroTabState, KiroTabStatus};
 
+/// The old list format saved whole tab titles (`Kiro:review`) as names; only
+/// that stored data is read this way, never what a tab shows.
+const LEGACY_TITLE_PREFIX: &str = "Kiro:";
+
 impl KiroTabRegistry {
     /// Everything to save, keyed by name.
     pub fn to_state(&self) -> BTreeMap<String, KiroTabState> {
@@ -64,7 +68,7 @@ impl KiroTabRegistry {
 
     fn load_legacy(&mut self, legacy: &[KiroSessionState]) {
         for (i, old) in legacy.iter().enumerate() {
-            let raw = self.name_in(old.name()).unwrap_or(old.name());
+            let raw = old.name().strip_prefix(LEGACY_TITLE_PREFIX).unwrap_or(old.name());
             let saved = KiroTabState {
                 state: KiroTabStatus::Open,
                 session_id: old.session_id().map(str::to_string),

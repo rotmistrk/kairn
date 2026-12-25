@@ -1,6 +1,8 @@
 //! The coding agents kairn runs in terminal tabs.
 
-use crate::kiro_registry::{KiroTabRegistry, CLAUDE_PREFIX, TITLE_PREFIX};
+use txv_widgets::TabLabel;
+
+use crate::kiro_registry::{KiroTabRegistry, CLAUDE_KIND, KIRO_KIND};
 
 /// Which agent a tab runs.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -26,23 +28,28 @@ impl AgentKind {
         }
     }
 
-    /// The agent a tab title belongs to, `None` for other tabs.
-    pub fn of_title(title: &str) -> Option<Self> {
-        if title.starts_with(TITLE_PREFIX) {
+    /// The agent a tab label belongs to, `None` for other tabs.
+    pub fn of_label(label: &TabLabel) -> Option<Self> {
+        if label.is_kind(KIRO_KIND) {
             Some(Self::Kiro)
-        } else if title.starts_with(CLAUDE_PREFIX) {
+        } else if label.is_kind(CLAUDE_KIND) {
             Some(Self::Claude)
         } else {
             None
         }
     }
 
+    /// The kind of this agent's tab labels.
+    pub fn kind(self) -> &'static str {
+        match self {
+            Self::Kiro => KIRO_KIND,
+            Self::Claude => CLAUDE_KIND,
+        }
+    }
+
     /// A registry of this agent's tabs.
     pub fn new_registry(self) -> KiroTabRegistry {
-        KiroTabRegistry::with_prefix(match self {
-            Self::Kiro => TITLE_PREFIX,
-            Self::Claude => CLAUDE_PREFIX,
-        })
+        KiroTabRegistry::with_kind(self.kind())
     }
 }
 

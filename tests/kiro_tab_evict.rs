@@ -6,13 +6,15 @@
 mod fixtures;
 mod helpers;
 
-use fixtures::tabs::desktop;
+use fixtures::tabs::{desktop, focus_key};
 use helpers::{temp_project, TestHarness};
 use kairn::commands::CM_EXECUTE_COMMAND;
 use kairn::settings::KiroEvict;
-use kairn::slots::{focus_tab_by_title, insert_tab, SlotId};
+use kairn::slots::tab_key;
+use kairn::slots::{insert_tab, SlotId};
 use txv_core::event::{KeyCode, KeyMod};
 use txv_widgets::PtyTerminal;
+use txv_widgets::TabLabel;
 
 /// A harness whose tools panel is full and whose least recently used tab is
 /// `Kiro:busy`, a real running process with a session.
@@ -22,13 +24,18 @@ fn full_panel_with_busy_kiro(evict: KiroEvict) -> (tempfile::TempDir, TestHarnes
     h.run_cycles(2);
     let term = PtyTerminal::spawn_command("sh", &["-c", "exec cat"], dir.path(), 80, 24)
         .unwrap_or_else(|e| panic!("spawn: {e}"));
-    insert_tab(desktop(&mut h), SlotId::Tools, "Kiro:busy", Box::new(term));
+    insert_tab(
+        desktop(&mut h),
+        SlotId::Tools,
+        TabLabel::named("Kiro", "busy"),
+        Box::new(term),
+    );
     h.state
         .kiro_registry_mut()
         .open("busy", Some("sess_busy"), None, Some("kairn"));
     let others: Vec<String> = titles(&mut h).into_iter().filter(|t| t != "Kiro:busy").collect();
     for t in &others {
-        focus_tab_by_title(desktop(&mut h), SlotId::Tools, t);
+        focus_key(&mut h, SlotId::Tools, t);
         h.run_cycles(1);
     }
     let count = titles(&mut h).len();
@@ -42,7 +49,7 @@ fn titles(h: &mut TestHarness) -> Vec<String> {
         return Vec::new();
     };
     (0..panel.tab_count())
-        .filter_map(|i| panel.tab_title(i).map(str::to_string))
+        .filter_map(|i| panel.tab_label(i).map(tab_key))
         .collect()
 }
 

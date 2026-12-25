@@ -19,6 +19,7 @@ use kairn::mcp::snapshot::McpSnapshot;
 use serde_json::{json, Value};
 use std::sync::{Arc, Mutex};
 use txv_core::run::Waker;
+use txv_widgets::TabLabel;
 
 const HOOK_JSON: &str = r#"{"session_id":"sess_abc","hook_event_name":"UserPromptSubmit","cwd":"/p","prompt":"hi"}"#;
 
@@ -143,7 +144,7 @@ fn the_session_id_reaches_the_tab_and_the_state_file() {
     let dir = temp_project(&[("a.txt", "")]);
     let mut h = TestHarness::new(dir.path());
     h.state.set_mcp_commands(McpCommandQueue::new(Waker::noop()));
-    let tab = h.state.kiro_registry_mut().register("Kiro:review");
+    let tab = h.state.kiro_registry_mut().register(&TabLabel::named("Kiro", "review"));
     let action = |session: &str| McpAction::AgentEvent {
         tab: tab.clone(),
         session_id: session.to_string(),

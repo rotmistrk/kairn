@@ -8,10 +8,11 @@ use std::path::Path;
 use std::time::{Duration, Instant};
 
 use fixtures::tabs::desktop;
-use helpers::{temp_project, TestHarness};
+use helpers::{tab_text, temp_project, TestHarness};
 use kairn::slots::{insert_tab, SlotId};
 use txv_core::event::{KeyCode, KeyMod};
 use txv_widgets::PtyTerminal;
+use txv_widgets::TabLabel;
 
 fn harness() -> (tempfile::TempDir, TestHarness) {
     let dir = temp_project(&[("README.md", "")]);
@@ -20,11 +21,11 @@ fn harness() -> (tempfile::TempDir, TestHarness) {
     (dir, h)
 }
 
-/// A tab titled `title` whose program reports Kiro state `kiro_state` and stays.
-fn tab_reporting(h: &mut TestHarness, dir: &Path, title: &str, kiro_state: &str) {
+/// A tab labelled `label` whose program reports Kiro state `kiro_state` and stays.
+fn tab_reporting(h: &mut TestHarness, dir: &Path, label: TabLabel, kiro_state: &str) {
     let script = format!("printf '\\033]7501;state={kiro_state}:app=kiro-cli\\007'; exec cat");
     let term = PtyTerminal::spawn_command("sh", &["-c", &script], dir, 80, 24).unwrap_or_else(|e| panic!("spawn: {e}"));
-    insert_tab(desktop(h), SlotId::Tools, title, Box::new(term));
+    insert_tab(desktop(h), SlotId::Tools, label, Box::new(term));
     h.inject_key(KeyCode::F(4), KeyMod::default());
     h.run_cycles(2);
 }
@@ -54,16 +55,21 @@ fn wait_until_line(h: &mut TestHarness, title: &str, done: impl Fn(&str) -> bool
 #[test]
 fn a_working_kiro_tab_says_working() {
     let (dir, mut h) = harness();
-    tab_reporting(&mut h, dir.path(), "Kiro:review", "working");
-    let line = wait_for_line(&mut h, "Kiro:review", "working");
+    tab_reporting(&mut h, dir.path(), TabLabel::named("Kiro", "review"), "working");
+    let line = wait_for_line(&mut h, &tab_text(&["Kiro", "review"]), "working");
     assert!(line.contains("working"), "tab line: {line:?}");
 }
 
 #[test]
 fn a_waiting_kiro_tab_says_waiting() {
     let (dir, mut h) = harness();
-    tab_reporting(&mut h, dir.path(), "Kiro:review", "blocked:kind=permission");
-    let line = wait_for_line(&mut h, "Kiro:review", "waiting");
+    tab_reporting(
+        &mut h,
+        dir.path(),
+        TabLabel::named("Kiro", "review"),
+        "blocked:kind=permission",
+    );
+    let line = wait_for_line(&mut h, &tab_text(&["Kiro", "review"]), "waiting");
     assert!(line.contains('⏸') && line.contains("waiting"), "tab line: {line:?}");
 }
 
@@ -71,10 +77,10 @@ fn a_waiting_kiro_tab_says_waiting() {
 fn glyph_mode_and_other_tabs_show_no_word() {
     let (dir, mut h) = harness();
     h.state.settings_mut().kiro_mut().set_tab_status_words(false);
-    tab_reporting(&mut h, dir.path(), "Kiro:quiet", "working");
-    tab_reporting(&mut h, dir.path(), "Build", "working");
+    tab_reporting(&mut h, dir.path(), TabLabel::named("Kiro", "quiet"), "working");
+    tab_reporting(&mut h, dir.path(), TabLabel::new("Build"), "working");
     let spinning = |line: &str| "◐◑◒◓".chars().any(|c| line.contains(c));
-    let kiro = wait_until_line(&mut h, "Kiro:quiet", spinning);
+    let kiro = wait_until_line(&mut h, &tab_text(&["Kiro", "quiet"]), spinning);
     let build = wait_until_line(&mut h, "Build", spinning);
     assert!(
         spinning(&kiro) && spinning(&build),
@@ -84,4 +90,24 @@ fn glyph_mode_and_other_tabs_show_no_word() {
         !kiro.contains("working") && !build.contains("working"),
         "kiro: {kiro:?} build: {build:?}"
     );
+}
+
+#[test]
+fn the_tab_keeps_its_name_beside_the_programs_title_and_ends_with_the_state() {
+    let (dir, mut h) = harness();
+    let script = "printf '\\033]0;kiro: Read the todo\\007\\033]7501;state=working:app=kiro-cli\\007'; exec cat";
+    let term =
+        PtyTerminal::spawn_command("sh", &["-c", script], dir.path(), 80, 24).unwrap_or_else(|e| panic!("spawn: {e}"));
+    insert_tab(
+        desktop(&mut h),
+        SlotId::Tools,
+        TabLabel::named("Kiro", "feature"),
+        Box::new(term),
+    );
+    h.inject_key(KeyCode::F(4), KeyMod::default());
+    h.run_cycles(2);
+    let want = tab_text(&["Kiro", "feature", "kiro: Read the todo", "working"]);
+    let with_badge = |line: &str| "◐◑◒◓".chars().any(|c| line.contains(&format!("{want} {c}")));
+    let line = wait_until_line(&mut h, &want, with_badge);
+    assert!(with_badge(&line), "name, title, state, then the badge: {line:?}");
 }

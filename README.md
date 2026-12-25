@@ -46,6 +46,8 @@ Wide (≥300 cols):        Tall (≤200 cols):
 ```
 
 Panels: Left (tree/git/todo tabs) · Center (editor) · Right/Bottom (terminal).
+A tab shows its index, kind and name, the program's own title (terminals),
+then a state word and a badge: `₂Kiro│review│kiro: Read the todo…│working ◐`.
 Auto-switches between Wide and Tall based on terminal width (configurable thresholds).
 
 ## Key Bindings
@@ -185,8 +187,8 @@ Diagram text has language help without a language server: a block shown as text 
 | `save` | Save current file |
 | `close` | Close current tab |
 | `shell` | New shell tab |
-| `claude [--name=tab] [--new] [claude options]` | Claude Code tab `Claude:tab`, named, saved and restored like Kiro tabs (see Claude Code below) |
-| `kiro [--agent=name] [--name=tab] [--new]` | Kiro AI tab `Kiro:tab` (default: the smallest free number). An open name is focused; a closed one is reopened with its conversation, `--new` starts it fresh. Tabs are saved as they change and restored with their own session (`kiro.restore`); closed ones are kept (`kiro.history`) and completed by `--name=`; `--resume-id=` completes every Kiro session of the project |
+| `claude [--name=tab] [--new] [claude options]` | Claude Code tab `Claude│tab`, named, saved and restored like Kiro tabs (see Claude Code below) |
+| `kiro [--agent=name] [--name=tab] [--new]` | Kiro AI tab `Kiro│tab` (default: the smallest free number). An open name is focused; a closed one is reopened with its conversation, `--new` starts it fresh. Tabs are saved as they change and restored with their own session (`kiro.restore`); closed ones are kept (`kiro.history`) and completed by `--name=`; `--resume-id=` completes every Kiro session of the project |
 | `build` / `run` / `test` | Build integration |
 | `test-file` / `test-at-cursor` | Targeted tests |
 | `next-error` / `prev-error` | Error navigation |
@@ -356,7 +358,7 @@ Features:
 
 ## Claude Code
 
-`M-x claude` runs Claude Code in a tools-panel tab (`Claude:0`, `Claude:review` with `--name`). Names, history (`kiro.history`), eviction (`kiro.evict`), rename and `--name=` completion work as for Kiro tabs. A tab is saved with its conversation after its first prompt and restored with `claude --resume`.
+`M-x claude` runs Claude Code in a tools-panel tab (`Claude│0`, `Claude│review` with `--name`). Names, history (`kiro.history`), eviction (`kiro.evict`), rename and `--name=` completion work as for Kiro tabs. A tab is saved with its conversation after its first prompt and restored with `claude --resume`.
 
 kairn starts Claude with its own files, kept next to the MCP socket and never written into the project or `~/.claude`: `--settings` (hooks), `--mcp-config` (kairn's MCP server) and `--append-system-prompt-file` (the agent SOP, `claude.sop`). Claude sends no terminal status signals, so the hooks report them: the tab shows working, waiting for approval (as soon as the permission prompt appears) and done, with the tool being run as its activity, and iTerm2 and notifications work as for Kiro. Your own `--resume`, `--continue` or `--session-id` replaces kairn's. Settings: `claude.cmd`, `claude.sop`. Design: `doc/f4-design/claude-code.md`.
 

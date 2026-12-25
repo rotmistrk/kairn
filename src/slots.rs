@@ -3,7 +3,9 @@
 use std::path::Path;
 
 use txv_core::prelude::View;
+use txv_widgets::tab_panel::TabPanel;
 use txv_widgets::tiled_workspace::TiledWorkspace;
+use txv_widgets::TabLabel;
 
 use crate::open_files::{file_key, focus_open_file};
 
@@ -59,41 +61,49 @@ pub fn focus_view_mut<T: View + 'static>(ws: &mut TiledWorkspace, slot: SlotId) 
     any.downcast_mut::<T>()
 }
 
-pub fn insert_tab(ws: &mut TiledWorkspace, slot: SlotId, title: impl Into<String>, view: Box<dyn View>) {
+pub fn insert_tab(ws: &mut TiledWorkspace, slot: SlotId, label: TabLabel, view: Box<dyn View>) {
     let id = slot as usize;
-    ws.insert_tab(id, title, view);
+    ws.insert_tab(id, label, view);
     if ws.is_hidden(id) {
         ws.set_hidden(id, false);
     }
 }
 
-#[allow(deprecated)]
-pub fn focus_tab_by_title(ws: &mut TiledWorkspace, slot: SlotId, title: &str) -> bool {
-    ws.panel_mut(slot as usize).is_some_and(|p| p.focus_tab_by_title(title))
+/// Activate the tab labelled `label` in `slot`. True when there was one.
+pub fn focus_tab(ws: &mut TiledWorkspace, slot: SlotId, label: &TabLabel) -> bool {
+    ws.panel_mut(slot as usize).is_some_and(|p| p.focus_tab(label))
 }
 
-#[allow(deprecated)]
-pub fn close_tab_by_title(ws: &mut TiledWorkspace, slot: SlotId, title: &str) -> bool {
-    ws.panel_mut(slot as usize).is_some_and(|p| p.close_tab_by_title(title))
+/// Close the tab labelled `label` in `slot`. True when there was one.
+pub fn close_tab(ws: &mut TiledWorkspace, slot: SlotId, label: &TabLabel) -> bool {
+    ws.panel_mut(slot as usize).is_some_and(|p| p.close_tab(label))
 }
 
-pub fn active_tab_title(ws: &TiledWorkspace, slot: SlotId) -> Option<&str> {
-    let panel = ws.panel(slot as usize)?;
-    panel.active_title()
+pub fn active_tab_label(ws: &TiledWorkspace, slot: SlotId) -> Option<&TabLabel> {
+    ws.panel(slot as usize).and_then(|p| p.active_label())
 }
 
-/// `PREFIX:N` with the smallest N no tab of the panel uses.
-pub fn next_tab_name(ws: &TiledWorkspace, slot: SlotId, prefix: &str) -> String {
-    let lead = format!("{prefix}:");
-    let used: Vec<usize> = ws.panel(slot as usize).map_or_else(Vec::new, |p| {
-        (0..p.tab_count())
-            .filter_map(|i| p.tab_title(i))
-            .filter_map(|t| t.strip_prefix(lead.as_str()))
-            .filter_map(|n| n.parse().ok())
-            .collect()
-    });
-    let free = (0..).find(|n| !used.contains(n)).unwrap_or_default();
-    format!("{lead}{free}")
+/// `KIND` `N` with the smallest N no tab of the panel uses.
+pub fn next_tab_label(ws: &TiledWorkspace, slot: SlotId, kind: &str) -> TabLabel {
+    let panel = ws.panel(slot as usize);
+    (0usize..)
+        .map(|n| TabLabel::named(kind, n.to_string()))
+        .find(|label| panel.is_none_or(|p| p.find_tab(label).is_none()))
+        .unwrap_or_else(|| TabLabel::new(kind))
+}
+
+/// The key a caller outside the UI (MCP, Tcl) names a tab by: `KIND` or
+/// `KIND:NAME`. Built from the label and compared whole, never split.
+pub fn tab_key(label: &TabLabel) -> String {
+    match label.name() {
+        Some(name) => format!("{}:{name}", label.kind()),
+        None => label.kind().to_string(),
+    }
+}
+
+/// The tab of `panel` whose key is `key`.
+pub fn find_tab_by_key(panel: &TabPanel, key: &str) -> Option<usize> {
+    (0..panel.tab_count()).find(|&i| panel.tab_label(i).is_some_and(|l| tab_key(l) == key))
 }
 
 /// Focus a center-panel tab whose EditorView has the given absolute path.

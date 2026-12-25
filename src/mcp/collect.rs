@@ -2,15 +2,22 @@
 
 use std::collections::HashMap;
 
+use txv_widgets::tab_panel::TabPanel;
 use txv_widgets::tiled_workspace::types::SplitDir;
 use txv_widgets::tiled_workspace::TiledWorkspace;
 
 use crate::desktop::{slot_from, SlotId};
+use crate::kiro_registry::KIRO_KIND;
 use crate::mcp::snapshot::{CursorPos, McpSnapshot, SelectionRange, TabInfo, TerminalInfo};
 use crate::message_ring::MsgLevel;
+use crate::slots::tab_key;
 use crate::views::editor::EditorView;
 use crate::views::problems::ProblemsView;
 use crate::views::results::ResultsView;
+use txv_widgets::TabLabel;
+
+/// An editor tab's modified flag, cursor and selection.
+type EditorState = (bool, Option<CursorPos>, Option<SelectionRange>);
 
 /// Collect current state from the desktop into a snapshot.
 pub fn collect_snapshot(desktop: &mut TiledWorkspace) -> McpSnapshot {
@@ -47,8 +54,9 @@ fn collect_tabs(desktop: &mut TiledWorkspace) -> Vec<TabInfo> {
         };
         let active_idx = panel.active_index();
         for i in 0..panel.tab_count() {
-            let title = panel.tab_title(i).unwrap_or_default().to_string();
-            let tab_type = classify_tab(slot, &title);
+            let label = panel.tab_label(i).cloned().unwrap_or_else(|| TabLabel::new(""));
+            let title = tab_key(&label);
+            let tab_type = classify_tab(slot, &label);
             let path = if tab_type == "editor" {
                 Some(title.clone())
             } else {
@@ -56,11 +64,7 @@ fn collect_tabs(desktop: &mut TiledWorkspace) -> Vec<TabInfo> {
             };
             let is_focused = slot == focused_slot && i == active_idx;
 
-            let (modified, cursor, selection) = if tab_type == "editor" {
-                extract_editor_state(panel.view_at_mut(i))
-            } else {
-                (false, None, None)
-            };
+            let (modified, cursor, selection) = editor_state(panel, i, tab_type);
 
             tabs.push(TabInfo {
                 name: title,
@@ -77,6 +81,15 @@ fn collect_tabs(desktop: &mut TiledWorkspace) -> Vec<TabInfo> {
         }
     }
     tabs
+}
+
+/// Modified flag, cursor and selection of tab `i` when it is an editor.
+fn editor_state(panel: &mut TabPanel, i: usize, tab_type: &str) -> EditorState {
+    if tab_type == "editor" {
+        extract_editor_state(panel.view_at_mut(i))
+    } else {
+        (false, None, None)
+    }
 }
 
 fn collect_split_state(desktop: &mut TiledWorkspace) -> (String, bool) {
@@ -99,9 +112,7 @@ fn collect_split_state(desktop: &mut TiledWorkspace) -> (String, bool) {
 }
 
 /// Extract cursor, modified, and selection state from an editor view.
-fn extract_editor_state(
-    view: Option<&mut (dyn txv_core::view::View + '_)>,
-) -> (bool, Option<CursorPos>, Option<SelectionRange>) {
+fn extract_editor_state(view: Option<&mut (dyn txv_core::view::View + '_)>) -> EditorState {
     let Some(v) = view else {
         return (false, None, None);
     };
@@ -137,8 +148,9 @@ pub fn collect_terminal_content(desktop: &mut TiledWorkspace) -> Vec<TerminalInf
         return terminals;
     };
     for i in 0..panel.tab_count() {
-        let title = panel.tab_title(i).unwrap_or_default().to_string();
-        let terminal_type = if title.starts_with("Kiro") {
+        let label = panel.tab_label(i).cloned().unwrap_or_else(|| TabLabel::new(""));
+        let title = tab_key(&label);
+        let terminal_type = if label.is_kind(KIRO_KIND) {
             "kiro"
         } else {
             "shell"
@@ -164,20 +176,21 @@ pub fn collect_terminal_content(desktop: &mut TiledWorkspace) -> Vec<TerminalInf
     terminals
 }
 
-fn classify_tab(slot: SlotId, title: &str) -> &'static str {
+fn classify_tab(slot: SlotId, label: &TabLabel) -> &'static str {
+    let is = |kinds: &[&str]| kinds.iter().any(|k| label.is_kind(k));
     match slot {
         SlotId::Left => "tree",
         SlotId::Tools => {
-            if title.starts_with("Kiro") {
+            if label.is_kind(KIRO_KIND) {
                 "kiro"
-            } else if title == "Problems" || title == "Messages" {
+            } else if is(&["Problems", "Messages"]) {
                 "view"
             } else {
                 "shell"
             }
         }
         SlotId::Center => {
-            if title == "Help" || title == "Welcome" || title.starts_with("grep:") || title.starts_with("Ref") {
+            if is(&["Help", "Welcome", "grep", "References"]) {
                 "view"
             } else {
                 "editor"
@@ -194,7 +207,7 @@ fn collect_center_contents(desktop: &mut TiledWorkspace) -> HashMap<String, Stri
             continue;
         };
         for i in 0..panel.tab_count() {
-            let title = panel.tab_title(i).unwrap_or_default().to_string();
+            let title = panel.tab_label(i).map(tab_key).unwrap_or_default();
             if contents.contains_key(&title) {
                 continue;
             }

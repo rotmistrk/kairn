@@ -6,6 +6,7 @@
 mod helpers;
 
 use helpers::{temp_project, TestHarness};
+use txv_widgets::TabLabel;
 
 fn create_nested_todo(dir: &std::path::Path, structure: &str) {
     std::fs::write(dir.join(".kairn.todo"), structure).unwrap();
@@ -18,10 +19,10 @@ fn read_todo(dir: &std::path::Path) -> duir_core::TodoFile {
 
 fn focus_todo(h: &mut TestHarness) {
     use kairn::handler::downcast_desktop;
-    use kairn::slots::{focus_tab_by_title, SlotId};
+    use kairn::slots::{focus_tab, SlotId};
     let desktop = h.program.desktop_mut();
     if let Some(d) = downcast_desktop(desktop) {
-        focus_tab_by_title(d, SlotId::Left, "Todo");
+        focus_tab(d, SlotId::Left, &TabLabel::new("Todo"));
         d.focus_panel(SlotId::Left as usize);
     }
     h.run_cycles(2);

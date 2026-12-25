@@ -19,6 +19,7 @@ use crate::views::terminal::{new_shell_terminal, new_shell_terminal_with_config}
 use crate::views::todo_tree::TodoTreeView;
 use crate::views::tree::FileTreeView;
 use crate::views::welcome::WelcomeView;
+use txv_widgets::TabLabel;
 
 pub fn create_workspace_shell() -> TiledWorkspace {
     let configs = vec![
@@ -81,25 +82,25 @@ fn build_workspace_with_terminal(root_dir: &Path, term: Box<dyn View>, bindings:
     let git_handle = watcher.as_ref().map(|w| WatchHandle::new(w.clone()));
 
     let tree = FileTreeView::new(root_dir.to_path_buf(), tree_handle, bindings.clone());
-    insert_tab(&mut ws, SlotId::Left, "Files", Box::new(tree));
+    insert_tab(&mut ws, SlotId::Left, TabLabel::new("Files"), Box::new(tree));
 
     let git_panel = GitChangesView::new(root_dir.to_path_buf(), git_handle, bindings.clone());
-    insert_tab(&mut ws, SlotId::Left, "Git", Box::new(git_panel));
+    insert_tab(&mut ws, SlotId::Left, TabLabel::new("Git"), Box::new(git_panel));
 
     let todo_panel = TodoTreeView::new(root_dir, bindings.clone());
-    insert_tab(&mut ws, SlotId::Left, "Todo", Box::new(todo_panel));
+    insert_tab(&mut ws, SlotId::Left, TabLabel::new("Todo"), Box::new(todo_panel));
 
     if let Some(panel) = ws.panel_mut(SlotId::Left as usize) {
         panel.set_active(0);
     }
 
     let welcome = WelcomeView::new(root_dir.to_path_buf(), bindings.clone());
-    insert_tab(&mut ws, SlotId::Center, "Welcome", Box::new(welcome));
+    insert_tab(&mut ws, SlotId::Center, TabLabel::new("Welcome"), Box::new(welcome));
 
-    insert_tab(&mut ws, SlotId::Tools, "Shell:0", term);
+    insert_tab(&mut ws, SlotId::Tools, TabLabel::named("Shell", "0"), term);
 
     let problems = ProblemsView::new(root_dir, bindings.clone());
-    insert_tab(&mut ws, SlotId::Tools, "Problems", Box::new(problems));
+    insert_tab(&mut ws, SlotId::Tools, TabLabel::new("Problems"), Box::new(problems));
 
     if let Some(panel) = ws.panel_mut(SlotId::Tools as usize) {
         panel.set_active(0);

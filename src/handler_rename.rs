@@ -8,6 +8,7 @@ use txv_widgets::tiled_workspace::TiledWorkspace;
 use crate::desktop::SlotId;
 use crate::handler::{downcast_desktop, AppState};
 use crate::views::editor::EditorView;
+use txv_widgets::TabLabel;
 
 pub(crate) fn drain_renames(ctx: &mut CommandContext, state: &mut AppState) {
     let events = state.rename_watcher.as_ref().map(|w| w.drain()).unwrap_or_default();
@@ -68,5 +69,5 @@ fn update_editor_path(panel: &mut txv_widgets::tab_panel::TabPanel, idx: usize, 
         .and_then(|n| n.to_str())
         .unwrap_or("untitled")
         .to_string();
-    panel.set_title(idx, &title);
+    panel.set_label(idx, TabLabel::new(title));
 }

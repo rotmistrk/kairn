@@ -1,6 +1,6 @@
 mod helpers;
 
-use helpers::{temp_project, TestHarness};
+use helpers::{tab_text, temp_project, TestHarness};
 
 #[test]
 fn top_line_has_box_drawing() {
@@ -64,7 +64,7 @@ fn tall_layout_single_chrome_for_bottom_panel() {
     // In tall mode (80 cols), Shell is at bottom. Count lines containing "Shell:0"
     let mut shell_lines = 0;
     for y in 0..23 {
-        if h.row(y).contains("Shell:0") {
+        if h.row(y).contains(&tab_text(&["Shell", "0"])) {
             shell_lines += 1;
         }
     }

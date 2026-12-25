@@ -11,10 +11,10 @@ use crate::handler_agent_name::{claim_name, report};
 use crate::handler_evict::try_insert_tab;
 use crate::kiro_launch::LaunchArgs;
 use crate::kiro_launch_plan::{option_value, LaunchPlan};
-use crate::kiro_registry::title_for;
 use crate::kiro_session::new_tab_id;
 use crate::kiro_session_list::Known;
 use crate::mcp::agent_patch::ensure_agent_patched;
+use crate::slots::tab_key;
 use crate::term_settings::TermSettings;
 use crate::views::terminal::new_kiro_terminal_argv;
 
@@ -32,7 +32,7 @@ pub(crate) fn cmd_kiro(ctx: &mut CommandContext, state: &mut AppState, arg: &str
     let Some(name) = claim_name(desktop, state, &sink, AgentKind::Kiro, &launch, preferred) else {
         return;
     };
-    let title = title_for(&name);
+    let label = state.kiro_registry().label_of_name(&name);
     let plan = plan_launch(state, &sink, &name, &launch);
     let patched_agent = match ensure_agent_patched(state.root_dir(), plan.agent()) {
         Ok(agent) => agent,
@@ -43,7 +43,7 @@ pub(crate) fn cmd_kiro(ctx: &mut CommandContext, state: &mut AppState, arg: &str
     let tab_id = new_tab_id();
     let term_settings = TermSettings::kiro(state.settings(), state.bindings());
     let term = new_kiro_terminal_argv(&argv, state.root_dir(), &term_settings, &tab_id, AgentKind::Kiro);
-    try_insert_tab(desktop, state, &sink, SlotId::Tools, title.clone(), term);
+    try_insert_tab(desktop, state, &sink, SlotId::Tools, label.clone(), term);
     let registry = state.kiro_registry_mut();
     registry.open(&name, plan.resume(), Some(&tab_id), Some(&patched_agent));
     let verb = if plan.resume().is_some() {
@@ -51,7 +51,7 @@ pub(crate) fn cmd_kiro(ctx: &mut CommandContext, state: &mut AppState, arg: &str
     } else {
         "Started"
     };
-    report(&sink, Message::info("kiro", format!("{verb}: {title}")));
+    report(&sink, Message::info("kiro", format!("{verb}: {}", tab_key(&label))));
 }
 
 /// For `--resume-id X` without `--name`: the tab that has X keeps its name.

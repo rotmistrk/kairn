@@ -24,7 +24,7 @@ fn references_show_relative_paths_and_context() {
     ];
     h.dispatch_command(
         CM_SHOW_RESULTS,
-        Some(Box::new(("References: greet".to_string(), entries))),
+        Some(Box::new((txv_widgets::TabLabel::named("References", "greet"), entries))),
     );
     h.run_cycles(2);
 

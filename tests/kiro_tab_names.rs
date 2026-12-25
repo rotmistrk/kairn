@@ -11,9 +11,11 @@ use kairn::commands::CM_EXECUTE_COMMAND;
 use kairn::kiro_registry::KiroTabRegistry;
 use kairn::mcp::commands::{McpAction, McpCommandQueue};
 use kairn::session;
+use kairn::slots::tab_key;
 use kairn::slots::SlotId;
 use txv_core::event::{KeyCode, KeyMod};
 use txv_core::run::Waker;
+use txv_widgets::TabLabel;
 
 fn harness() -> (tempfile::TempDir, TestHarness) {
     let dir = temp_project(&[("README.md", "# names\n")]);
@@ -34,7 +36,7 @@ fn tools_titles(h: &mut TestHarness) -> Vec<String> {
         return Vec::new();
     };
     (0..panel.tab_count())
-        .filter_map(|i| panel.tab_title(i).map(str::to_string))
+        .filter_map(|i| panel.tab_label(i).map(tab_key))
         .filter(|t| t.starts_with("Kiro"))
         .collect()
 }
@@ -62,7 +64,11 @@ fn a_named_tab_is_titled_kiro_colon_name_and_has_an_id() {
     let (_dir, mut h) = harness();
     run(&mut h, "kiro --name=review");
     assert_eq!(tools_titles(&mut h), ["Kiro:review"]);
-    assert!(h.state.kiro_registry().tab_id_of("Kiro:review").is_some());
+    assert!(h
+        .state
+        .kiro_registry()
+        .tab_id_of(&TabLabel::named("Kiro", "review"))
+        .is_some());
 }
 
 #[test]
@@ -81,7 +87,7 @@ fn an_open_name_is_focused_not_opened_twice() {
     assert_eq!(tools_titles(&mut h), ["Kiro:review", "Kiro:other"]);
     let active = desktop(&mut h)
         .panel(SlotId::Tools as usize)
-        .and_then(|p| p.active_title().map(str::to_string));
+        .and_then(|p| p.active_label().map(tab_key));
     assert_eq!(active.as_deref(), Some("Kiro:review"));
     assert!(messages(&h).iter().any(|m| m.contains("Kiro:review is already open")));
 }
@@ -143,12 +149,22 @@ fn opening_a_tab_saves_it_without_waiting_for_exit() {
 fn a_rename_keeps_the_tab_and_is_saved() {
     let (dir, mut h) = harness();
     run(&mut h, "kiro --name=review");
-    let id = h.state.kiro_registry().tab_id_of("Kiro:review").map(str::to_string);
+    let id = h
+        .state
+        .kiro_registry()
+        .tab_id_of(&TabLabel::named("Kiro", "review"))
+        .map(str::to_string);
     h.inject_key(KeyCode::F(4), KeyMod::default());
     h.run_cycles(2);
     run(&mut h, "tab-rename audit");
     assert_eq!(tools_titles(&mut h), ["Kiro:audit"]);
-    assert_eq!(h.state.kiro_registry().tab_id_of("Kiro:audit").map(str::to_string), id);
+    assert_eq!(
+        h.state
+            .kiro_registry()
+            .tab_id_of(&TabLabel::named("Kiro", "audit"))
+            .map(str::to_string),
+        id
+    );
     let tabs = saved_tabs(dir.path());
     assert!(
         tabs.get("audit").is_some() && tabs.get("review").is_none(),
@@ -163,7 +179,7 @@ fn a_session_id_from_the_hook_is_saved_with_the_tab() {
     let tab = h
         .state
         .kiro_registry()
-        .tab_id_of("Kiro:review")
+        .tab_id_of(&TabLabel::named("Kiro", "review"))
         .map(str::to_string)
         .unwrap_or_default();
     let reply = h
@@ -189,7 +205,7 @@ fn closing_a_kiro_tab_forgets_it_and_saves() {
     h.dispatch_command(kairn::commands::CM_TAB_CLOSE, None);
     h.run_cycles(4);
     assert_eq!(tools_titles(&mut h), ["Kiro:review"]);
-    assert!(!h.state.kiro_registry().contains("Kiro:other"));
+    assert!(!h.state.kiro_registry().contains(&TabLabel::named("Kiro", "other")));
     let tabs = saved_tabs(dir.path());
     assert!(tabs.get("review").is_some(), "saved: {tabs}");
     assert!(tabs.get("other").is_none(), "no session, nothing to reopen: {tabs}");
@@ -200,8 +216,16 @@ fn after_a_restart_the_tabs_come_back_with_names_ids_sessions_and_agents() {
     let (dir, mut h) = harness();
     run(&mut h, "kiro --name=review");
     run(&mut h, "kiro --name=notes");
-    let review = h.state.kiro_registry().tab_id_of("Kiro:review").map(str::to_string);
-    let notes = h.state.kiro_registry().tab_id_of("Kiro:notes").map(str::to_string);
+    let review = h
+        .state
+        .kiro_registry()
+        .tab_id_of(&TabLabel::named("Kiro", "review"))
+        .map(str::to_string);
+    let notes = h
+        .state
+        .kiro_registry()
+        .tab_id_of(&TabLabel::named("Kiro", "notes"))
+        .map(str::to_string);
     let tab = review.clone().unwrap_or_default();
     h.exec_mcp(McpAction::AgentEvent {
         tab,
@@ -217,8 +241,18 @@ fn after_a_restart_the_tabs_come_back_with_names_ids_sessions_and_agents() {
     let registry = KiroTabRegistry::from_state(saved.kiro_tabs(), saved.kiro_sessions());
     session::restore_kiro_tabs(desktop(&mut fresh), &registry);
     assert_eq!(tools_titles(&mut fresh), ["Kiro:review", "Kiro:notes"]);
-    assert_eq!(registry.tab_id_of("Kiro:review").map(str::to_string), review);
-    assert_eq!(registry.tab_id_of("Kiro:notes").map(str::to_string), notes);
+    assert_eq!(
+        registry
+            .tab_id_of(&TabLabel::named("Kiro", "review"))
+            .map(str::to_string),
+        review
+    );
+    assert_eq!(
+        registry
+            .tab_id_of(&TabLabel::named("Kiro", "notes"))
+            .map(str::to_string),
+        notes
+    );
     assert_eq!(registry.session_of(&review.unwrap_or_default()), Some("sess_7"));
     assert_eq!(registry.session_of(&notes.clone().unwrap_or_default()), None);
     assert_eq!(registry.agent_of(&notes.unwrap_or_default()), Some("kairn"));

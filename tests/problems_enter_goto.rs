@@ -6,13 +6,14 @@ use helpers::{temp_project, TestHarness};
 use kairn::commands::{OpenFileRequest, CM_DIAGNOSTIC, CM_OPEN_FILE_FOCUS};
 use kairn::lsp::diagnostics::{Diagnostic, Severity};
 use txv_core::event::{KeyCode, KeyMod};
+use txv_widgets::TabLabel;
 
 fn focus_problems(h: &mut TestHarness) {
     use kairn::handler::downcast_desktop;
-    use kairn::slots::{focus_tab_by_title, SlotId};
+    use kairn::slots::{focus_tab, SlotId};
     let desktop = h.program.desktop_mut();
     if let Some(d) = downcast_desktop(desktop) {
-        focus_tab_by_title(d, SlotId::Tools, "Problems");
+        focus_tab(d, SlotId::Tools, &TabLabel::new("Problems"));
         d.focus_panel(SlotId::Tools as usize);
     }
     h.run_cycles(2);

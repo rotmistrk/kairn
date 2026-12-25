@@ -14,6 +14,7 @@ use kairn::commands::{OpenFileRequest, CM_OPEN_FILE_FOCUS};
 use kairn::mcp::commands::{McpAction, McpCommandQueue};
 use serde_json::Value;
 use txv_core::run::Waker;
+use txv_widgets::TabLabel;
 
 const HOOK_JSON: &str = r#"{"session_id":"sess_c","hook_event_name":"UserPromptSubmit","cwd":"/p"}"#;
 
@@ -83,7 +84,7 @@ fn harness_with_file(context: bool) -> (tempfile::TempDir, TestHarness, String) 
     let path = h.state.root_dir().join("src/main.rs");
     h.dispatch_command(CM_OPEN_FILE_FOCUS, Some(Box::new(OpenFileRequest::new(path))));
     h.run_cycles(3);
-    let tab = h.state.kiro_registry_mut().register("Kiro:review");
+    let tab = h.state.kiro_registry_mut().register(&TabLabel::named("Kiro", "review"));
     (dir, h, tab)
 }
 

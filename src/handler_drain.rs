@@ -13,6 +13,7 @@ use crate::handler::{downcast_desktop, AppState};
 use crate::handler_evict::try_insert_tab;
 use crate::views::todo_tree::model::{get_item_mut, load_todo_file, save_todo_file};
 use crate::views::todo_tree::TodoTreeView;
+use txv_widgets::TabLabel;
 
 /// Refresh plugins: scan dirs, reload changed, unload removed.
 pub fn refresh_plugins(ctx: &mut CommandContext, state: &mut AppState) {
@@ -67,7 +68,7 @@ fn create_notes_tab(desktop: &mut TiledWorkspace, state: &mut AppState, sink: &t
     let store = CommandStore::new(CM_TODO_NOTE_SAVE, sink.clone());
     nv.set_store(Box::new(store));
     let view: Box<dyn View> = Box::new(nv);
-    try_insert_tab(desktop, state, sink, SlotId::Center, "Notes".to_string(), view);
+    try_insert_tab(desktop, state, sink, SlotId::Center, TabLabel::new("Notes"), view);
     focus_view_mut::<NotesView>(desktop, SlotId::Center);
 }
 

@@ -8,7 +8,7 @@ use git2::Repository;
 use txv_widgets::tiled_workspace::workspace_state::WorkspaceState;
 use txv_widgets::tiled_workspace::TiledWorkspace;
 
-use crate::desktop::{close_tab_by_title, insert_tab, LayoutMode, SlotId};
+use crate::desktop::{close_tab, insert_tab, LayoutMode, SlotId};
 use crate::kiro_registry::KiroTabRegistry;
 use crate::views::editor::{build as editor_build, EditorViewExt};
 use crate::views::kiro_dormant::KiroDormantView;
@@ -16,6 +16,7 @@ use crate::views::tree::FileTreeView;
 
 use super::editor_open::EditorOpen;
 use super::schema::SessionState;
+use txv_widgets::TabLabel;
 
 /// Apply restored layout mode and panel proportions to the desktop.
 pub fn restore_session(desktop: &mut TiledWorkspace, state: &SessionState) {
@@ -39,7 +40,7 @@ pub fn restore_tabs(desktop: &mut TiledWorkspace, state: &SessionState, open: &E
     if state.editor_tabs.is_empty() {
         return;
     }
-    close_tab_by_title(desktop, SlotId::Center, "Welcome");
+    close_tab(desktop, SlotId::Center, &TabLabel::new("Welcome"));
 
     let second_set: HashSet<usize> = state
         .split
@@ -124,7 +125,7 @@ fn open_tab_in_panel(desktop: &mut TiledWorkspace, tab: &super::schema::EditorTa
         .unwrap_or_else(|_| editor_build::new_file(&path, open.defaults, open.keys));
     editor.set_root_dir(discover_root_for(&path, open.root_dir));
     editor.goto(tab.line, tab.col);
-    insert_tab(desktop, SlotId::Center, title, Box::new(editor));
+    insert_tab(desktop, SlotId::Center, TabLabel::new(title), Box::new(editor));
 }
 
 /// Find the git root for a path, falling back to the given default root.
@@ -139,8 +140,8 @@ pub(super) fn discover_root_for(path: &Path, fallback: &Path) -> PathBuf {
 /// in their order. Kiro starts in it when the tab is used (CM_KIRO_WAKE).
 pub fn restore_kiro_tabs(desktop: &mut TiledWorkspace, registry: &KiroTabRegistry) {
     registry.visit_open(&mut |name, entry| {
-        let title = registry.title_of_name(name);
-        let view = KiroDormantView::new(&title, entry.session_id(), entry.agent());
-        insert_tab(desktop, SlotId::Tools, title, Box::new(view));
+        let label = registry.label_of_name(name);
+        let view = KiroDormantView::new(&label, entry.session_id(), entry.agent());
+        insert_tab(desktop, SlotId::Tools, label, Box::new(view));
     });
 }

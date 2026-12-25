@@ -6,10 +6,11 @@
 
 use std::path::PathBuf;
 
+use txv_core::cell::Color;
 use txv_core::message::Message;
 use txv_core::program::CommandContext;
 
-use crate::desktop::{close_tab_by_title, SlotId};
+use crate::desktop::{close_tab, SlotId};
 use crate::git_log_request::LogRequest;
 use crate::git_repo::workspace_git_roots;
 use crate::handler::{downcast_desktop, AppState};
@@ -18,6 +19,7 @@ use crate::handler_exec_edit::push_status;
 use crate::open_files::active_file;
 use crate::root_paths::RootPaths;
 use crate::views::git_log::GitLogView;
+use txv_widgets::TabLabel;
 
 /// Open the git log viewer as a singleton tab in the tools panel.
 pub fn open_git_log(ctx: &mut CommandContext, state: &mut AppState, arg: &str) {
@@ -41,22 +43,33 @@ pub fn open_git_log(ctx: &mut CommandContext, state: &mut AppState, arg: &str) {
         None
     };
     let branch = (!rest.is_empty() && rest != "%").then(|| rest.to_string());
-    let roots: Vec<_> = state
-        .roots()
-        .all()
-        .iter()
-        .map(|r| (r.path().to_path_buf(), r.color()))
-        .collect();
-    let request = LogRequest::new(roots, state.settings().log_pages())
+    let request = LogRequest::new(colored_roots(state), state.settings().log_pages())
         .with_branch(branch)
         .with_file(file)
         .with_repo(repo)
         .with_scan_limits(state.scripting().scan_limits());
-    close_tab_by_title(desktop, SlotId::Tools, "Log");
+    close_tab(desktop, SlotId::Tools, &TabLabel::new("Log"));
     let mut view = GitLogView::new(request, repos, state.bindings().clone());
     view.set_current_base(state.diff_base.clone());
-    try_insert_tab(desktop, state, &sink, SlotId::Tools, "Log".to_string(), Box::new(view));
+    try_insert_tab(
+        desktop,
+        state,
+        &sink,
+        SlotId::Tools,
+        TabLabel::new("Log"),
+        Box::new(view),
+    );
     desktop.focus_panel(SlotId::Tools as usize);
+}
+
+/// Every workspace root with its badge colour.
+fn colored_roots(state: &AppState) -> Vec<(PathBuf, Color)> {
+    state
+        .roots()
+        .all()
+        .iter()
+        .map(|r| (r.path().to_path_buf(), r.color()))
+        .collect()
 }
 
 /// Every workspace repository with its name, for `-r` and the `r` key.

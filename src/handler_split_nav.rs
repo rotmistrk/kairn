@@ -15,6 +15,7 @@ use crate::handler::{downcast_desktop, AppState};
 use crate::views::editor::diff_model::{build_diff_lines, DiffLine, DiffOpts, DiffState};
 use crate::views::editor::sbs_model::{split_for_side_by_side, SbsDiffState};
 use crate::views::editor::{build as editor_build, EditorView, EditorViewDiffExt, EditorViewExt};
+use txv_widgets::TabLabel;
 
 pub(crate) fn handle_diff_split(ctx: &mut CommandContext, _state: &mut AppState) {
     let Some(boxed) = ctx.data().as_ref() else {
@@ -161,15 +162,15 @@ fn create_split_with_file(
         ev.delegate_mut().set_highlight_word(Some((line as usize, wr.0, wr.1)));
     }
 
-    let title = desktop
+    let label = desktop
         .panel(SlotId::Center as usize)
-        .and_then(|p| p.active_title().map(String::from))
-        .unwrap_or_default();
+        .and_then(|p| p.active_label().cloned())
+        .unwrap_or_else(|| TabLabel::new(""));
 
     if let Some(sp) = desktop.split_panel_mut(SlotId::Center as usize) {
         sp.set_direction(SplitDir::Horizontal);
     }
-    desktop.split_in_place(new_pane, &title);
+    desktop.split_in_place(new_pane, label);
     if let Some(sp) = desktop.split_panel_mut(SlotId::Center as usize) {
         sp.set_focused(0);
     }

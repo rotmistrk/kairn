@@ -14,6 +14,7 @@ use crate::handler_exec_edit::push_status;
 use crate::handler_grep::start_search;
 use crate::root_paths::RootPaths;
 use crate::views::search_replace::SearchReplaceView;
+use txv_widgets::TabLabel;
 
 pub(crate) fn cmd_replace(ctx: &mut CommandContext, state: &mut AppState, arg: &str) {
     let Some((pattern, replacement)) = parse_replace_arg(arg) else {
@@ -41,8 +42,8 @@ pub(crate) fn cmd_replace(ctx: &mut CommandContext, state: &mut AppState, arg: &
     );
     let sink = ctx.sink().clone();
     if let Some(desktop) = downcast_desktop(ctx.desktop_mut()) {
-        let title = format!("replace:{pattern}");
-        try_insert_tab(desktop, state, &sink, SlotId::Tools, title, Box::new(view));
+        let label = TabLabel::named("replace", pattern);
+        try_insert_tab(desktop, state, &sink, SlotId::Tools, label, Box::new(view));
         desktop.focus_panel(SlotId::Tools as usize);
     }
 }

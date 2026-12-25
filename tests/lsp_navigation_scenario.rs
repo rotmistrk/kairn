@@ -63,7 +63,7 @@ fn find_references_single_result_jumps_directly() {
     // Should show lib.rs content directly
     assert!(h.content_contains("pub fn foo()"));
     // Should NOT have a "References" results view
-    assert!(!h.contains("References:"));
+    assert!(!h.contains("References"));
 }
 
 /// Test 6: gr with multiple results opens ResultsView.
@@ -88,10 +88,14 @@ fn find_references_multiple_results_opens_results_view() {
     ];
     h.dispatch_command(
         CM_SHOW_RESULTS,
-        Some(Box::new(("References: foo".to_string(), entries))),
+        Some(Box::new((txv_widgets::TabLabel::named("References", "foo"), entries))),
     );
     h.run_cycles(3);
 
     // The results view should be visible with the title or entries
-    assert!(h.contains("References") || h.content_contains("foo()"));
+    assert!(
+        h.contains(&helpers::tab_text(&["References", "foo"])),
+        "{}",
+        h.screen_text()
+    );
 }

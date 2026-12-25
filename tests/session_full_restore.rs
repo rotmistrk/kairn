@@ -39,7 +39,7 @@ fn session_save_restore_preserves_cursor_positions() {
         &mut desktop,
         &root,
         &registry,
-        &KiroTabRegistry::with_prefix("Claude:"),
+        &KiroTabRegistry::with_kind("Claude"),
         &[],
     )
     .unwrap();

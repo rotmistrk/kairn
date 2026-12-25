@@ -99,8 +99,8 @@ fn restore_tabs_opens_editors() {
 
     assert_eq!(desktop.panel(SlotId::Center as usize).unwrap().tab_count(), 1);
     assert_eq!(
-        desktop.panel(SlotId::Center as usize).unwrap().tab_title(0),
-        Some("foo.rs")
+        desktop.panel(SlotId::Center as usize).unwrap().tab_label(0),
+        Some(&txv_widgets::TabLabel::new("foo.rs"))
     );
 }
 

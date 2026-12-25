@@ -119,9 +119,11 @@ Tab badges show what the program says it is doing:
   ●     exited
 In iTerm2 kairn also shows the Kiro tabs' state in the window's progress
 bar and notifies while it is not focused (terminal.iterm2).
-Kiro tabs add the state as a word (working, waiting, done, idle, error);
-set kiro.tab-status glyph for the badge alone.
-M-x claude starts Claude Code in a tab named like Kiro's (Claude:NAME); it
+A tab shows its index, kind, name, the program's own title, then the state
+word (working, waiting, done, idle, error; Kiro and Claude tabs) and the
+badge: Kiro│review│kiro: …│working ◐. Set kiro.tab-status glyph for the
+badge alone.
+M-x claude starts Claude Code in a tab named like Kiro's (Claude NAME); it
 comes back after a restart with its conversation. Claude sends no terminal
 signals: kairn gives it hooks (a settings file of its own, not yours) that
 report working, waiting for approval and done. claude.cmd and claude.sop

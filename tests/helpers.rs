@@ -235,3 +235,10 @@ fn read_line_number(buf: &txv_core::buffer::Buffer, y: u16, start_x: u16, gutter
     }
     num_str.parse().ok()
 }
+
+/// The text a tab shows for these parts (kind, name, title, status), joined
+/// the way the tab bar joins them.
+#[allow(dead_code)]
+pub fn tab_text(parts: &[&str]) -> String {
+    parts.join(txv_core::glyphs::glyphs().chrome().label_separator())
+}

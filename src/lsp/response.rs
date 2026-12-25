@@ -13,6 +13,7 @@ use crate::views::results::ResultEntry;
 use super::pending::{JdtRequest, PendingKind};
 use super::requests;
 use super::uri;
+use txv_widgets::TabLabel;
 
 pub(super) fn handle_response(kind: PendingKind, result: &serde_json::Value, sink: &EventSink) {
     match kind {
@@ -91,12 +92,12 @@ fn handle_references(result: &serde_json::Value, sink: &EventSink, symbol: &str)
                 }
             })
             .collect();
-        let title = if symbol.is_empty() {
-            "References".to_string()
+        let label = if symbol.is_empty() {
+            TabLabel::new("References")
         } else {
-            format!("References: {symbol}")
+            TabLabel::named("References", symbol)
         };
-        sink.push_command(CM_SHOW_RESULTS, Some(Box::new((title, entries))));
+        sink.push_command(CM_SHOW_RESULTS, Some(Box::new((label, entries))));
     } else {
         sink.push_command(
             txv_widgets::CM_STATUS_MESSAGE,

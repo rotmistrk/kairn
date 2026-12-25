@@ -8,10 +8,12 @@ mod helpers;
 use fixtures::tabs::desktop;
 use helpers::{temp_project, TestHarness};
 use kairn::mcp::commands::{McpAction, McpCommandQueue};
+use kairn::slots::tab_key;
 use kairn::slots::{insert_tab, SlotId};
 use txv_core::run::Waker;
 use txv_widgets::pty_signals::SignalBadge;
 use txv_widgets::PtyTerminal;
+use txv_widgets::TabLabel;
 
 const TITLE: &str = "Claude:a";
 
@@ -21,8 +23,9 @@ fn harness() -> (tempfile::TempDir, TestHarness, String) {
     h.state.set_mcp_commands(McpCommandQueue::new(Waker::noop()));
     let term = PtyTerminal::spawn_command("sh", &["-c", "exec cat"], dir.path(), 80, 24)
         .unwrap_or_else(|e| panic!("spawn: {e}"));
-    insert_tab(desktop(&mut h), SlotId::Tools, TITLE, Box::new(term));
-    let tab = h.state.claude_registry_mut().register(TITLE);
+    let label = TabLabel::named("Claude", "a");
+    insert_tab(desktop(&mut h), SlotId::Tools, label.clone(), Box::new(term));
+    let tab = h.state.claude_registry_mut().register(&label);
     h.run_cycles(2);
     (dir, h, tab)
 }
@@ -42,7 +45,7 @@ fn badge(h: &mut TestHarness) -> (Option<SignalBadge>, Option<String>) {
     let pty = panel
         .and_then(|p| {
             (0..p.tab_count())
-                .find(|&i| p.tab_title(i) == Some(TITLE))
+                .find(|&i| p.tab_label(i).map(tab_key).as_deref() == Some(TITLE))
                 .map(|i| (p, i))
         })
         .and_then(|(p, i)| p.view_at_mut(i))

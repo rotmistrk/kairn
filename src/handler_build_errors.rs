@@ -8,6 +8,7 @@ use crate::commands::{OpenFileRequest, CM_OPEN_FILE_FOCUS};
 use crate::desktop::SlotId;
 use crate::handler::{downcast_desktop, AppState};
 use crate::views::results::{ResultEntry, ResultsView};
+use txv_widgets::TabLabel;
 
 /// Direction through the error list.
 #[derive(Clone, Copy)]
@@ -25,7 +26,7 @@ pub(crate) fn build_errors(desktop: &mut TiledWorkspace, state: &AppState) -> Ve
     let Some(panel) = desktop.panel_mut(SlotId::Tools as usize) else {
         return Vec::new();
     };
-    let idx = (0..panel.tab_count()).find(|&i| panel.tab_title(i) == Some(title));
+    let idx = panel.find_tab(&TabLabel::new(title));
     idx.and_then(|i| panel.view_at_mut(i))
         .and_then(|v| v.as_any_mut())
         .and_then(|a| a.downcast_ref::<ResultsView>())
