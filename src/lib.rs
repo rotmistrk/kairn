@@ -208,6 +208,7 @@ pub mod project_root;
 pub mod query;
 pub mod report_event;
 pub mod root_paths;
+pub mod scan;
 pub mod script_state;
 pub mod scripting;
 pub mod session;
