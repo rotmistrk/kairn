@@ -18,6 +18,7 @@ use txv_core::cell::Color;
 
 use crate::git_repo::discover_git_roots;
 use crate::git_status::{collect_git_status, FileStatus};
+use crate::perf::global as perf;
 
 /// The colour of every path with a git status.
 pub type Colors = HashMap<PathBuf, Color>;
@@ -71,7 +72,7 @@ impl ColorJob {
         let (slot, running) = (Arc::clone(&self.slot), Arc::clone(&self.running));
         thread::spawn(move || {
             // A panicking scan must not leave the job "running" for good.
-            let result = catch_unwind(AssertUnwindSafe(scan));
+            let result = catch_unwind(AssertUnwindSafe(|| perf().time("file tree git scan", scan)));
             match result {
                 Ok(colors) => {
                     if let Ok(mut guard) = slot.lock() {

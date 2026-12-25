@@ -20,6 +20,7 @@ use crate::commands::{RootsChangedData, CM_FS_CHANGED, CM_OPEN_FILES_CHANGED, CM
 use crate::git_status::FileStatus;
 use crate::git_watcher::WatchHandle;
 use crate::keymap::{ClassKeys, KeyDispatch, SharedBindings};
+use crate::perf::global as perf;
 use crate::views::tree_colors::ColorJob;
 use txv_core::keymap::KeyBound;
 
@@ -197,6 +198,7 @@ impl View for FileTreeView {
 
     fn handle(&mut self, event: &Event) -> HandleResult {
         if let Event::Tick = event {
+            let _t = perf().timer("file tree tick");
             return self.handle_tick();
         }
         if let Event::Command {

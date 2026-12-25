@@ -235,6 +235,7 @@ Diagram text has language help without a language server: a block shown as text 
 | `scroll` / `peek` | Terminal scroll mode / show the terminal under kairn |
 | `lsp start\|stop\|restart` | LSP control |
 | `md-tables` / `md-sort` / `md-fmt` | Markdown tables: raw or drawn / sort / align |
+| `perf [show \| on [MS] \| off \| reset]` | Where kairn spends its time: `on` records how long background tasks, ticks, commands and scans take (calls over MS, default 2, are logged at WARN); `show` lists the biggest users with the load and thread count in the message ring (F6) |
 | `fmt!` | Format with the built-in formatter |
 | `welcome` | Welcome screen |
 | *anything else* | Evaluated as Tcl script |

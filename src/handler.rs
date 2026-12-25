@@ -48,6 +48,7 @@ use crate::handler_tabs;
 use crate::handler_terminal_scroll::toggle_terminal_scroll;
 use crate::handler_theme::{handle_set_glyphs, handle_set_syntax_theme, handle_toggle_theme};
 use crate::lsp::handler::{handle_lsp_command, poll_lsp};
+use crate::perf::global as perf;
 use crate::suspend::{peek_screen, suspend_to_shell};
 use crate::views::editor::EditorView;
 use crate::views::notes::NotesView;
@@ -59,9 +60,10 @@ pub fn handle_command(ctx: &mut CommandContext, state: &mut AppState) {
     if intercept_status_message(ctx, state) {
         return;
     }
-    run_background_tasks(ctx, state);
-    run_periodic(ctx, state);
-    dispatch_command(ctx, state);
+    let log = perf();
+    log.time("background tasks", || run_background_tasks(ctx, state));
+    log.time("periodic", || run_periodic(ctx, state));
+    log.time("command", || dispatch_command(ctx, state));
 }
 
 fn intercept_status_message(ctx: &mut CommandContext, state: &mut AppState) -> bool {
@@ -81,23 +83,26 @@ fn intercept_status_message(ctx: &mut CommandContext, state: &mut AppState) -> b
 }
 
 fn run_background_tasks(ctx: &mut CommandContext, state: &mut AppState) {
-    handle_lsp_command(ctx, state);
-    {
+    let log = perf();
+    log.time("lsp command", || handle_lsp_command(ctx, state));
+    log.time("lsp poll", || {
         let sink = ctx.sink().clone();
         poll_lsp(state, &sink);
-    }
-    drain_mcp(ctx, state);
-    drain_renames(ctx, state);
-    auto_close_exited_terminals(ctx, state);
-    check_deleted_files(ctx, state);
-    sync_dirty_badges(ctx);
-    sync_pty_badges(ctx, state);
-    sync_iterm(ctx, state);
-    sync_task_badges(ctx);
-    sync_tab_titles(ctx, state);
-    sync_root_badges(ctx, state);
-    process_kiro_wakes(ctx, state);
-    flush_session(ctx, state);
+    });
+    log.time("drain_mcp", || drain_mcp(ctx, state));
+    log.time("drain_renames", || drain_renames(ctx, state));
+    log.time("auto_close_exited_terminals", || {
+        auto_close_exited_terminals(ctx, state)
+    });
+    log.time("check_deleted_files", || check_deleted_files(ctx, state));
+    log.time("sync_dirty_badges", || sync_dirty_badges(ctx));
+    log.time("sync_pty_badges", || sync_pty_badges(ctx, state));
+    log.time("sync_iterm", || sync_iterm(ctx, state));
+    log.time("sync_task_badges", || sync_task_badges(ctx));
+    log.time("sync_tab_titles", || sync_tab_titles(ctx, state));
+    log.time("sync_root_badges", || sync_root_badges(ctx, state));
+    log.time("process_kiro_wakes", || process_kiro_wakes(ctx, state));
+    log.time("flush_session", || flush_session(ctx, state));
 }
 
 fn dispatch_command(ctx: &mut CommandContext, state: &mut AppState) {

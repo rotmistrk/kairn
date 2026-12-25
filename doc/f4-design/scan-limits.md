@@ -82,9 +82,19 @@ result is shown (the tree title, the Git panel).
 `$XDG_STATE_HOME/kairn/<hash of root>/` instead of the project (like
 `.viminfo`), so kairn-mgr can find every project's state in one place.
 
-## Open questions
+## Decisions
 
-- `ignore` keeps entries listed (folded, marked) and `hide` removes them:
-  is the split wanted, or one list?
-- A project's `.kairn/init.tcl`: may it loosen user limits, or only tighten?
-- Git colours for repos under `~`: on at depth 2, or off?
+- `ignore` keeps entries listed in the tree, folded and marked with a style
+  like a git-ignored file's but not the same; `hide` removes entries.
+- A project's `.kairn/init.tcl` is applied after the user config and may
+  set and remove (loosen as well as tighten).
+- Git colours for repos under `~` stay on, at `repos-depth 2`.
+
+## Measured (quiet machine, `~` with 67 repositories)
+
+`:perf` over 14 s: a Git panel scan 145 ms at most, the tree's colour scan
+145 ms, every UI-thread handler negligible (384 commands: 73 ms in all; the
+largest single tick 10 ms). The runaway of 14 cores seen earlier needed
+load: scans that take far longer than the refresh interval pile up when each
+request starts its own. That is fixed (one scan at a time; see
+`views/tree_colors.rs`); the limits above bound what a scan costs.

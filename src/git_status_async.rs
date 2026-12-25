@@ -9,6 +9,7 @@ use txv_core::run::Waker;
 
 use crate::git_status_nodes::compute_git_nodes;
 use crate::git_status_params::GitStatusParams;
+use crate::perf::global as perf;
 use crate::views::git_changes::change_node::ChangeNode;
 
 /// Shared state for an in-flight git status task.
@@ -46,7 +47,9 @@ pub(crate) fn git_status_async(params: GitStatusParams, waker: Waker) -> Arc<Git
     let task_clone = Arc::clone(&task);
 
     thread::spawn(move || {
-        let nodes = compute_git_nodes(&params, &|| task_clone.is_cancelled());
+        let nodes = perf().time("git panel scan", || {
+            compute_git_nodes(&params, &|| task_clone.is_cancelled())
+        });
         if !task_clone.is_cancelled() {
             if let Ok(mut v) = task_clone.nodes.lock() {
                 *v = nodes;

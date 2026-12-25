@@ -1,4 +1,4 @@
-//! Dispatch table: the Markdown commands (tables and diagrams).
+//! Dispatch table: the Markdown commands (tables and diagrams) and `perf`.
 
 use crate::handler_exec::ExecEntry;
 
@@ -26,5 +26,11 @@ pub static TABLE_MD: &[ExecEntry] = &[
         description: "Align Markdown tables (:fmt in a .md file)",
         requires_arg: false,
         handler: crate::handler_format_md::cmd_fmt,
+    },
+    ExecEntry {
+        names: &["perf"],
+        description: "Where kairn spends its time (perf [show | on [MS] | off | reset])",
+        requires_arg: false,
+        handler: crate::handler_perf::cmd_perf,
     },
 ];

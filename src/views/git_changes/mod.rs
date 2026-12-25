@@ -14,6 +14,7 @@ use crate::git_status_async::{git_status_async, GitStatusTask};
 use crate::git_status_params::GitStatusParams;
 use crate::git_watcher::WatchHandle;
 use crate::keymap::{ClassKeys, KeyDispatch, SharedBindings};
+use crate::perf::global as perf;
 use txv_core::keymap::KeyBound;
 
 pub use self::data::GitChangesData;
@@ -128,6 +129,7 @@ impl View for GitChangesView {
 
     fn handle(&mut self, event: &Event) -> HandleResult {
         if let Event::Tick = event {
+            let _t = perf().timer("git panel tick");
             return self.handle_tick();
         }
         if let Event::Command {
