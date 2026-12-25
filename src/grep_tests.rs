@@ -11,7 +11,8 @@ use crate::task_progress::TaskState;
 use crate::views::results::ResultEntry;
 
 fn start(input: &str, root: &Path) -> Arc<TaskOutput> {
-    grep_async(input, &[root.to_path_buf()], Waker::noop()).unwrap_or_else(|e| panic!("grep {input:?}: {e}"))
+    grep_async(input, &[root.to_path_buf()], &ScanLimits::default(), Waker::noop())
+        .unwrap_or_else(|e| panic!("grep {input:?}: {e}"))
 }
 
 fn wait_done(out: &TaskOutput) {
@@ -194,7 +195,12 @@ fn cancelled_grep_stops_scanning() {
     let out = TaskOutput::new();
     out.cancel();
     let re = parse_pattern("log::info!").unwrap();
-    crate::grep_worker::run(&re, &[dir.path().to_path_buf()], &out, &Waker::noop());
+    crate::grep_worker::run(
+        &re,
+        &[(dir.path().to_path_buf(), Effective::default())],
+        &out,
+        &Waker::noop(),
+    );
     let progress = out.progress();
     assert_eq!((progress.lines(), progress.matches()), (0, 0));
     assert_eq!(progress.state(), TaskState::Stopped);
@@ -204,6 +210,33 @@ fn cancelled_grep_stops_scanning() {
 #[test]
 fn invalid_pattern_is_rejected_up_front() {
     let dir = TempDir::new().unwrap();
-    let err = grep_async("fn (", &[dir.path().to_path_buf()], Waker::noop()).err();
+    let err = grep_async(
+        "fn (",
+        &[dir.path().to_path_buf()],
+        &ScanLimits::default(),
+        Waker::noop(),
+    )
+    .err();
     assert!(err.is_some_and(|e| e.contains("Invalid regex")));
+}
+
+#[test]
+fn grep_skips_the_roots_ignore_entries() {
+    let dir = TempDir::new().unwrap();
+    fs::create_dir_all(dir.path().join("vendor/lib")).unwrap();
+    fs::write(dir.path().join("vendor/lib/a.rs"), "needle\n").unwrap();
+    fs::write(dir.path().join("b.rs"), "needle\n").unwrap();
+    let mut limits = Effective::default();
+    let skip = crate::scan::change::ListOp::Add(vec!["vendor".to_string()]);
+    limits
+        .apply(
+            &crate::scan::change::Change::Ignore(skip),
+            crate::scan::layer::Layer::User,
+        )
+        .unwrap();
+    let out = TaskOutput::new();
+    let re = parse_pattern("needle").unwrap();
+    crate::grep_worker::run(&re, &[(dir.path().to_path_buf(), limits)], &out, &Waker::noop());
+    let files: Vec<_> = out.take_entries().into_iter().map(|e| e.path).collect();
+    assert_eq!(files, [dir.path().join("b.rs")]);
 }

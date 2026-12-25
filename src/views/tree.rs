@@ -21,13 +21,11 @@ use crate::git_status::FileStatus;
 use crate::git_watcher::WatchHandle;
 use crate::keymap::{ClassKeys, KeyDispatch, SharedBindings};
 use crate::perf::global as perf;
+use crate::scan::effective::Effective;
 use crate::scan::limits::ScanLimits;
 use crate::views::tree_colors::ColorJob;
 use crate::views::tree_scan_policy::ScanTreePolicy;
 use txv_core::keymap::KeyBound;
-
-/// The least time between two periodic git colour scans.
-const POLL_COLORS: Duration = Duration::from_secs(10);
 
 pub struct FileTreeView {
     pub(crate) inner: TreeView<FileTreeData>,
@@ -40,6 +38,8 @@ pub struct FileTreeView {
     colors: ColorJob,
     /// What the colour scans may cover (the `scan` command's settings).
     limits: ScanLimits,
+    /// How often to scan for colours without a watcher's word (`poll`; off: never).
+    poll_every: Option<Duration>,
     /// The live `tree` key bindings.
     pub(super) keys: ClassKeys,
 }
@@ -58,6 +58,7 @@ impl FileTreeView {
             marked: HashSet::new(),
             colors: ColorJob::new(),
             limits: ScanLimits::default(),
+            poll_every: Effective::default().poll(),
             keys: ClassKeys::new(Self::binding_class(), bindings),
         };
         view.request_colors();
@@ -68,6 +69,7 @@ impl FileTreeView {
     /// ignored entries are skipped, hidden ones left out (reloads the tree).
     pub fn set_scan_limits(&mut self, limits: ScanLimits) {
         let policy = ScanTreePolicy::new(limits.clone());
+        self.poll_every = limits.for_root(&self.root).poll();
         self.limits = limits;
         self.inner.data_mut().set_entry_policy(Some(Box::new(policy)));
         self.inner.mark_dirty();
@@ -92,6 +94,7 @@ impl FileTreeView {
             marked: HashSet::new(),
             colors: ColorJob::new(),
             limits: ScanLimits::default(),
+            poll_every: Effective::default().poll(),
             keys: ClassKeys::new(Self::binding_class(), bindings),
         };
         view.request_colors();
@@ -105,11 +108,17 @@ impl FileTreeView {
     }
 
     /// The periodic form of [`request_colors`](Self::request_colors): at most
-    /// once per [`POLL_COLORS`], for a tree without a watcher to say when.
+    /// once per the root's `poll` interval, never when it is off.
     pub(super) fn poll_colors(&mut self) {
+        let Some(every) = self.poll_every else {
+            return;
+        };
+        if !self.colors.poll_due(every) {
+            return;
+        }
         let roots = self.color_roots();
         self.colors
-            .request_polled(roots, self.limits.clone(), status_color, POLL_COLORS);
+            .request_polled(roots, self.limits.clone(), status_color, every);
     }
 
     fn color_roots(&mut self) -> Vec<PathBuf> {

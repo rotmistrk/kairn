@@ -21,7 +21,7 @@ use crate::views::results::ResultsView;
 /// Start a search for `re` over all workspace roots, owned by the returned handle.
 pub(crate) fn start_search(state: &AppState, re: Regex) -> Result<TaskHandle, String> {
     let waker = state.ui().waker().clone().unwrap_or_else(Waker::noop);
-    grep_regex(re, &search_roots(state), waker).map(TaskHandle::new)
+    grep_regex(re, &search_roots(state), &state.scripting().scan_limits(), waker).map(TaskHandle::new)
 }
 
 /// `:grep` and Tcl `grep`: start a search and show it in a new results tab.

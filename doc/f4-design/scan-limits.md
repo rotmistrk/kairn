@@ -104,8 +104,13 @@ result is shown (the tree title, the Git panel).
   `ignore` entries listed dim and italic, never loaded by filtering;
   `hide` entries left out; `tree-depth` bounds filtering. A `:scan`
   change broadcasts `CM_SCAN_CHANGED` and both views scan again.
-- Next: `poll`, file finder and grep, the budget and the warning;
-  `state.dir`.
+- Done: `poll` sets how often the tree's colour scan and the Git panel
+  rescan on their own (off: only on file changes); re-reading the listed
+  directories stays every few seconds, it is cheap. Uses the primary
+  root's setting.
+- Done: grep, the file finder and the symbol finder skip `ignore`
+  entries (`scan/walk.rs`, shared with repository discovery).
+- Next: the budget and the warning; `state.dir`.
 
 ## Measured (quiet machine, `~` with 67 repositories)
 

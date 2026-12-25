@@ -9,6 +9,9 @@ use txv_core::complete::{Completer, CompletionVisitor};
 use txv_widgets::fuzzy_match_positions;
 
 use crate::completer_entry::Entry;
+use crate::scan::effective::Effective;
+use crate::scan::limits::ScanLimits;
+use crate::scan::walk::skip_ignored;
 
 /// Completer that fuzzy-matches project file paths.
 pub struct FileFinderCompleter {
@@ -17,7 +20,8 @@ pub struct FileFinderCompleter {
 }
 
 impl FileFinderCompleter {
-    pub fn new(root: PathBuf) -> Self {
+    /// Lists the files of `root` (outside its scan `ignore` list) in the background.
+    pub fn new(root: PathBuf, limits: ScanLimits) -> Self {
         let cache = Arc::new(Mutex::new(Vec::new()));
         let c = Self {
             root: root.clone(),
@@ -25,7 +29,7 @@ impl FileFinderCompleter {
         };
         // Load file list in background
         thread::spawn(move || {
-            let files = collect_files(&root);
+            let files = collect_files(&root, &limits.for_root(&root));
             if let Ok(mut guard) = cache.lock() {
                 *guard = files;
             }
@@ -67,9 +71,11 @@ impl Completer for FileFinderCompleter {
     }
 }
 
-fn collect_files(root: &Path) -> Vec<String> {
+fn collect_files(root: &Path, limits: &Effective) -> Vec<String> {
     let prefix_len = root.to_string_lossy().len() + 1; // +1 for trailing /
-    let walker = WalkBuilder::new(root).hidden(true).build();
+    let mut builder = WalkBuilder::new(root);
+    builder.hidden(true);
+    let walker = skip_ignored(&mut builder, root, limits).build();
     let mut files = Vec::new();
     for entry in walker.flatten() {
         if entry.file_type().is_some_and(|ft| ft.is_file()) {

@@ -8,17 +8,23 @@ use std::thread;
 use txv_core::complete::{Completer, CompletionVisitor};
 
 use crate::completer_entry::Entry;
+use crate::scan::effective::Effective;
+use crate::scan::limits::ScanLimits;
+use crate::scan::walk::skip_ignored;
 
 /// Completer that searches for symbol-like patterns in project files.
 pub struct SymbolFinderCompleter {
     root: PathBuf,
+    /// Files in the root's scan `ignore` list are not searched.
+    limits: ScanLimits,
     results: Arc<Mutex<(String, Vec<String>)>>,
 }
 
 impl SymbolFinderCompleter {
-    pub fn new(root: PathBuf) -> Self {
+    pub fn new(root: PathBuf, limits: ScanLimits) -> Self {
         Self {
             root,
+            limits,
             results: Arc::new(Mutex::new((String::new(), Vec::new()))),
         }
     }
@@ -54,10 +60,11 @@ impl Completer for SymbolFinderCompleter {
         }
         // Fire background search
         let root = self.root.clone();
+        let limits = self.limits.clone();
         let slot = Arc::clone(&self.results);
         let q = query.clone();
         thread::spawn(move || {
-            let results = grep_symbols(&root, &q);
+            let results = grep_symbols(&root, &limits.for_root(&root), &q);
             if let Ok(mut guard) = slot.lock() {
                 *guard = (q, results);
             }
@@ -66,12 +73,14 @@ impl Completer for SymbolFinderCompleter {
     }
 }
 
-fn grep_symbols(root: &Path, query: &str) -> Vec<String> {
+fn grep_symbols(root: &Path, limits: &Effective, query: &str) -> Vec<String> {
     use ignore::WalkBuilder;
 
     let pattern = query.to_lowercase();
     let mut results = Vec::new();
-    let walker = WalkBuilder::new(root).hidden(true).build();
+    let mut builder = WalkBuilder::new(root);
+    builder.hidden(true);
+    let walker = skip_ignored(&mut builder, root, limits).build();
 
     for entry in walker.flatten() {
         if !entry.file_type().is_some_and(|ft| ft.is_file()) {

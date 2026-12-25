@@ -13,6 +13,7 @@ use ignore::WalkBuilder;
 
 use crate::scan::effective::Effective;
 use crate::scan::limits::ScanLimits;
+use crate::scan::walk::is_ignored_below;
 
 /// The repository containing `path`, and `path` relative to its working tree.
 pub(crate) fn repo_for_file(path: &Path) -> Result<(Repository, PathBuf), String> {
@@ -74,7 +75,9 @@ fn repos_below(root: &Path, limits: &Effective) -> Vec<PathBuf> {
         .max_depth(Some(depth))
         .hidden(true)
         .git_ignore(true)
-        .filter_entry(move |e| e.file_type().is_some_and(|t| t.is_dir()) && !is_scan_ignored(&base, e.path(), &ignored))
+        .filter_entry(move |e| {
+            e.file_type().is_some_and(|t| t.is_dir()) && !is_ignored_below(&base, e.path(), &ignored)
+        })
         .build()
         .filter_map(|entry| match entry {
             Ok(e) => Some(e),
@@ -86,13 +89,6 @@ fn repos_below(root: &Path, limits: &Effective) -> Vec<PathBuf> {
         .filter(|e| e.depth() > 0 && e.path().join(".git").exists())
         .map(|e| e.into_path())
         .collect()
-}
-
-/// True when `path` below `root` is in the root's `ignore` list.
-fn is_scan_ignored(root: &Path, path: &Path, limits: &Effective) -> bool {
-    path.strip_prefix(root)
-        .ok()
-        .is_some_and(|rel| limits.is_ignored(&rel.to_string_lossy()))
 }
 
 /// Current branch of the repository holding `path` (a file or directory):

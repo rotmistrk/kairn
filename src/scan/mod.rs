@@ -17,6 +17,7 @@ pub mod pattern;
 mod profiles;
 pub mod rule;
 pub mod state;
+pub mod walk;
 
 #[cfg(test)]
 mod command_tests;

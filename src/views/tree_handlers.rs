@@ -29,11 +29,12 @@ impl FileTreeView {
             self.refresh_counter = 0;
         }
         if self.refresh_counter >= 60 {
+            // Re-reading the listed directories is cheap; git scans follow `poll`.
             self.refresh_counter = 0;
             self.inner.data_mut().refresh();
             self.inner.mark_dirty();
-            self.poll_colors();
         }
+        self.poll_colors();
         HandleResult::Ignored
     }
 

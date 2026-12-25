@@ -8,6 +8,7 @@ use txv_widgets::{ClockView, ConfirmView, InputLine, MessageView, ModalKey};
 
 use crate::commands::*;
 use crate::keymap::SharedBindings;
+use crate::scan::limits::ScanLimits;
 use crate::status_items::{CtxBranchItem, CtxLangItem, CtxModeItem, CtxModifiedItem, CtxPositionItem, LspStatusItem};
 
 use super::keys;
@@ -18,13 +19,14 @@ pub fn build_status_bar(
     completer: Box<dyn Completer>,
     clock_interval: u16,
     root_dir: PathBuf,
+    limits: ScanLimits,
     bindings: &SharedBindings,
     clipboard: txv_core::clipboard_ring::ClipboardHandle,
     command_history: txv_core::shared_history::SharedHistory,
 ) -> StatusBar {
     let mut bar = StatusBar::new();
     keys::add_keys(&mut bar, bindings);
-    add_file_finder(&mut bar, root_dir, clipboard.clone());
+    add_file_finder(&mut bar, root_dir, limits, clipboard.clone());
     add_command_items(&mut bar, completer, clipboard, command_history);
     add_right_side(&mut bar, clock_interval);
     bar
@@ -52,14 +54,20 @@ fn add_command_items(
     bar.add(StatusSlot::new(Box::new(command_line)).priority(10).stretch(1));
 }
 
-fn add_file_finder(bar: &mut StatusBar, root: PathBuf, clipboard: txv_core::clipboard_ring::ClipboardHandle) {
+/// The `file:` and `sym:` finders; both search within the root's scan limits.
+fn add_file_finder(
+    bar: &mut StatusBar,
+    root: PathBuf,
+    limits: ScanLimits,
+    clipboard: txv_core::clipboard_ring::ClipboardHandle,
+) {
     use crate::completer_file_finder::FileFinderCompleter;
     use crate::completer_symbol::SymbolFinderCompleter;
 
     let input = InputLine::new()
         .with_clipboard(clipboard.clone())
         .with_command(CM_FILE_FINDER_OPEN)
-        .with_completer(Box::new(FileFinderCompleter::new(root.clone())))
+        .with_completer(Box::new(FileFinderCompleter::new(root.clone(), limits.clone())))
         .with_constrained();
     let finder = ModalKey::new("", "file: ")
         .trigger_command(CM_FIND_FILE)
@@ -70,7 +78,7 @@ fn add_file_finder(bar: &mut StatusBar, root: PathBuf, clipboard: txv_core::clip
     let sym_input = InputLine::new()
         .with_clipboard(clipboard.clone())
         .with_command(CM_FILE_FINDER_OPEN)
-        .with_completer(Box::new(SymbolFinderCompleter::new(root)))
+        .with_completer(Box::new(SymbolFinderCompleter::new(root, limits)))
         .with_constrained();
     let sym_finder = ModalKey::new("", "sym: ")
         .trigger_command(CM_FIND_SYMBOL)

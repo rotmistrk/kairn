@@ -135,6 +135,7 @@ mod tests {
             )),
             0,
             dir.to_path_buf(),
+            crate::scan::limits::ScanLimits::default(),
             state.bindings(),
             txv_core::clipboard_ring::new_clipboard(50),
             txv_core::shared_history::SharedHistory::new(100),

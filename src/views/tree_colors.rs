@@ -63,7 +63,7 @@ impl ColorJob {
         status_color: fn(FileStatus) -> Color,
         min: Duration,
     ) {
-        if self.last_start.is_some_and(|t| t.elapsed() < min) {
+        if !self.poll_due(min) {
             return;
         }
         self.request(roots, limits, status_color);
@@ -104,6 +104,11 @@ impl ColorJob {
             return true;
         }
         false
+    }
+
+    /// True when no scan started in the last `min`.
+    pub fn poll_due(&self, min: Duration) -> bool {
+        self.last_start.is_none_or(|t| t.elapsed() >= min)
     }
 
     /// True while a scan runs.

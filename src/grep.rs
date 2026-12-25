@@ -13,6 +13,8 @@ use regex::RegexBuilder;
 use txv_core::run::Waker;
 
 use crate::grep_worker;
+use crate::scan::effective::Effective;
+use crate::scan::limits::ScanLimits;
 use crate::task_output::TaskOutput;
 
 /// Parsed grep options.
@@ -91,15 +93,26 @@ pub fn parse_pattern(input: &str) -> Result<regex::Regex, String> {
 
 /// Start a search for a grep command line. Bad flags or an invalid pattern
 /// are reported here, before anything runs.
-pub fn grep_async(input: &str, roots: &[PathBuf], waker: Waker) -> Result<Arc<TaskOutput>, String> {
-    grep_regex(parse_pattern(input)?, roots, waker)
+pub fn grep_async(
+    input: &str,
+    roots: &[PathBuf],
+    limits: &ScanLimits,
+    waker: Waker,
+) -> Result<Arc<TaskOutput>, String> {
+    grep_regex(parse_pattern(input)?, roots, limits, waker)
 }
 
-/// Start a search for `re` across `roots` on a worker thread.
-pub fn grep_regex(re: regex::Regex, roots: &[PathBuf], waker: Waker) -> Result<Arc<TaskOutput>, String> {
+/// Start a search for `re` across `roots` (within their scan limits) on a
+/// worker thread.
+pub fn grep_regex(
+    re: regex::Regex,
+    roots: &[PathBuf],
+    limits: &ScanLimits,
+    waker: Waker,
+) -> Result<Arc<TaskOutput>, String> {
     let out = TaskOutput::new();
     let worker_out = out.clone();
-    let roots = roots.to_vec();
+    let roots: Vec<(PathBuf, Effective)> = roots.iter().map(|r| (r.clone(), limits.for_root(r))).collect();
     thread::Builder::new()
         .name("grep".to_string())
         .spawn(move || grep_worker::run(&re, &roots, &worker_out, &waker))

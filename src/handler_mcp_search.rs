@@ -36,7 +36,7 @@ fn search_start(state: &mut AppState, pattern: &str, all_roots: bool) -> Result<
         vec![state.root_dir().clone()]
     };
     // The MCP thread polls; nothing on the UI side needs waking.
-    let output = grep_regex(re, &roots, Waker::noop())?;
+    let output = grep_regex(re, &roots, &state.scripting().scan_limits(), Waker::noop())?;
     let job = McpSearchJob::new(output, RootPaths::from_roots(state.roots()));
     let max_tasks = state.settings().mcp_search().max_tasks();
     let id = state.mcp_mut().searches_mut().start(job, max_tasks);

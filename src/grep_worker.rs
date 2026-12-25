@@ -11,6 +11,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
 use ignore::WalkBuilder;
+
+use crate::scan::effective::Effective;
+use crate::scan::walk::skip_ignored;
 use regex::Regex;
 use txv_core::run::Waker;
 
@@ -25,9 +28,9 @@ const BATCH: usize = 256;
 const TEXT_CHARS: usize = 200;
 
 /// Search every root, then mark the task done.
-pub(crate) fn run(re: &Regex, roots: &[PathBuf], out: &Arc<TaskOutput>, waker: &Waker) {
-    for root in roots {
-        if !search_root(root, re, out, waker) {
+pub(crate) fn run(re: &Regex, roots: &[(PathBuf, Effective)], out: &Arc<TaskOutput>, waker: &Waker) {
+    for (root, limits) in roots {
+        if !search_root(root, limits, re, out, waker) {
             break;
         }
     }
@@ -35,15 +38,16 @@ pub(crate) fn run(re: &Regex, roots: &[PathBuf], out: &Arc<TaskOutput>, waker: &
     waker.wake();
 }
 
-/// Returns false when cancelled.
-fn search_root(root: &Path, re: &Regex, out: &Arc<TaskOutput>, waker: &Waker) -> bool {
+/// Returns false when cancelled. Entries in the root's `ignore` list are skipped.
+fn search_root(root: &Path, limits: &Effective, re: &Regex, out: &Arc<TaskOutput>, waker: &Waker) -> bool {
     // Sorted walk: results come out in path order on every filesystem and run.
-    let walker = WalkBuilder::new(root)
+    let mut builder = WalkBuilder::new(root);
+    builder
         .hidden(true)
         .git_ignore(true)
         .git_global(true)
-        .sort_by_file_name(|a, b| a.cmp(b))
-        .build();
+        .sort_by_file_name(|a, b| a.cmp(b));
+    let walker = skip_ignored(&mut builder, root, limits).build();
     let mut batch = Vec::new();
     for entry in walker {
         if out.is_cancelled() {

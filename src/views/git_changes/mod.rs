@@ -3,6 +3,7 @@
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use txv_core::prelude::*;
 use txv_core::run::Waker;
@@ -15,6 +16,7 @@ use crate::git_status_params::GitStatusParams;
 use crate::git_watcher::WatchHandle;
 use crate::keymap::{ClassKeys, KeyDispatch, SharedBindings};
 use crate::perf::global as perf;
+use crate::scan::effective::Effective;
 use crate::scan::limits::ScanLimits;
 use txv_core::keymap::KeyBound;
 
@@ -35,7 +37,10 @@ pub struct GitChangesView {
     /// The live `git` key bindings.
     keys: ClassKeys,
     needs_rebuild: bool,
-    tick_counter: u16,
+    /// How often to rescan without a watcher's word (`poll`; off: never).
+    poll_every: Option<Duration>,
+    /// When the last rescan started.
+    last_scan: Option<Instant>,
     /// Cooldown ticks after rebuild to avoid feedback loop (status read triggers watcher).
     cooldown: u16,
     /// Git diff base commits per root.
@@ -59,7 +64,8 @@ impl GitChangesView {
             last_key_was_right: false,
             keys: ClassKeys::new(Self::binding_class(), bindings),
             needs_rebuild: true,
-            tick_counter: 0,
+            poll_every: Effective::default().poll(),
+            last_scan: None,
             cooldown: 0,
             diff_base: HashMap::new(),
             display_title: "Git".to_string(),
@@ -80,7 +86,8 @@ impl GitChangesView {
             last_key_was_right: false,
             keys: ClassKeys::new(Self::binding_class(), bindings),
             needs_rebuild: true,
-            tick_counter: 0,
+            poll_every: Effective::default().poll(),
+            last_scan: None,
             cooldown: 0,
             diff_base: HashMap::new(),
             display_title: "Git".to_string(),
@@ -91,6 +98,7 @@ impl GitChangesView {
 
     /// Use the config's scan limits, starting with a new scan.
     pub fn set_scan_limits(&mut self, limits: ScanLimits) {
+        self.poll_every = limits.for_root(&self.root).poll();
         self.inner.data_mut().set_limits(limits);
         self.needs_rebuild = true;
     }
@@ -155,7 +163,8 @@ impl View for GitChangesView {
                 return HandleResult::Ignored;
             }
             if *id == CM_SCAN_CHANGED {
-                self.needs_rebuild = true;
+                let limits = self.inner.data_mut().limits().clone();
+                self.set_scan_limits(limits);
                 return HandleResult::Ignored;
             }
             if *id == CM_GIT_BASE_CHANGED {
@@ -189,7 +198,6 @@ impl GitChangesView {
     }
 
     fn handle_tick(&mut self) -> HandleResult {
-        self.tick_counter = self.tick_counter.wrapping_add(1);
         // Check if async task completed
         if let Some(task) = &self.task {
             if task.is_done() {
@@ -210,7 +218,9 @@ impl GitChangesView {
             }
             return HandleResult::Ignored;
         }
-        let poll = self.tick_counter.is_multiple_of(60);
+        let poll = self
+            .poll_every
+            .is_some_and(|every| self.last_scan.is_none_or(|t| t.elapsed() >= every));
         let changed = self.needs_rebuild || poll || self.watcher.as_mut().is_some_and(|w| w.has_changes());
         if changed && self.task.is_none() {
             self.needs_rebuild = false;
@@ -223,6 +233,7 @@ impl GitChangesView {
         if let Some(old) = self.task.take() {
             old.cancel();
         }
+        self.last_scan = Some(Instant::now());
         let collapsed = self.inner.data_mut().collapsed_keys();
         let params = GitStatusParams {
             roots: self.roots.clone(),

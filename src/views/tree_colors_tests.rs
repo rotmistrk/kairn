@@ -80,3 +80,13 @@ fn a_poll_inside_the_minimum_interval_does_nothing() {
     wait_until_done(&job);
     assert!(job.take().is_some(), "with no minimum it scans again");
 }
+
+#[test]
+fn a_poll_is_due_before_any_scan_and_after_the_interval() {
+    let mut job = ColorJob::new();
+    assert!(job.poll_due(Duration::from_secs(60)));
+    job.request_with(|| one("/a"));
+    wait_until_done(&job);
+    assert!(!job.poll_due(Duration::from_secs(60)));
+    assert!(job.poll_due(Duration::ZERO));
+}
