@@ -3,6 +3,7 @@
 
 use std::path::Path;
 
+use rusticle::error::TclError;
 use rusticle::interpreter::Interpreter;
 use rusticle::parser::Parser;
 
@@ -19,10 +20,20 @@ pub fn eval_reporting(interp: &mut Interpreter, path: &Path, content: &str) -> V
         let end = starts.get(i + 1).map_or(lines.len() + 1, |next| *next);
         let chunk = lines.get(start - 1..end - 1).unwrap_or(&[]).join("\n");
         if let Err(e) = interp.eval(&chunk) {
-            errors.push(format!("{}:{start}: {}", path.display(), e.message));
+            errors.push(format!("{}:{}: {}", path.display(), error_line(*start, &e), e.message));
         }
     }
     errors
+}
+
+/// The file line of `e` raised by the command starting at line `start`: the
+/// line of the innermost failing command (counted inside the command), else
+/// the command's first line.
+fn error_line(start: usize, e: &TclError) -> usize {
+    match e.location.as_ref().map(|l| l.line) {
+        Some(line) if line > 0 => start + line - 1,
+        _ => start,
+    }
 }
 
 /// The 1-based lines where top-level commands start (each once, in order).
@@ -32,3 +43,7 @@ fn command_lines(content: &str) -> Result<Vec<usize>, String> {
     starts.dedup();
     Ok(starts)
 }
+
+#[cfg(test)]
+#[path = "load_report_tests.rs"]
+mod tests;
