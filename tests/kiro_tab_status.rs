@@ -111,3 +111,28 @@ fn the_tab_keeps_its_name_beside_the_programs_title_and_ends_with_the_state() {
     let line = wait_until_line(&mut h, &want, with_badge);
     assert!(with_badge(&line), "name, title, state, then the badge: {line:?}");
 }
+
+/// The foreground of the first cell of `text` on screen.
+fn fg_of(h: &TestHarness, text: &str) -> Option<txv_core::cell::Color> {
+    let buf = h.backend.buffer()?;
+    let width = text.chars().count();
+    (0..buf.height()).find_map(|y| {
+        let row: Vec<char> = (0..buf.width()).map(|x| buf.cell(x, y).ch()).collect();
+        let col = row.windows(width).position(|w| w.iter().collect::<String>() == text)?;
+        Some(buf.cell(u16::try_from(col).ok()?, y).style().fg())
+    })
+}
+
+#[test]
+fn the_state_word_has_the_badges_colour() {
+    let (dir, mut h) = harness();
+    tab_reporting(
+        &mut h,
+        dir.path(),
+        TabLabel::named("Kiro", "review"),
+        "blocked:kind=permission",
+    );
+    wait_for_line(&mut h, &tab_text(&["Kiro", "review"]), "waiting");
+    let (word, badge) = (fg_of(&h, "waiting"), fg_of(&h, "⏸"));
+    assert!(word.is_some() && word == badge, "word {word:?} badge {badge:?}");
+}

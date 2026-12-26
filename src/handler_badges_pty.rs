@@ -96,20 +96,20 @@ fn scroll_badge(panel: &mut TabPanel, i: usize) -> Option<&'static str> {
 /// Set tab `i`'s badge and, on agent tabs, its status word.
 fn apply_pty_badge(panel: &mut TabPanel, state: &AppState, i: usize, now: Instant, idle_dur: Duration, spinner: char) {
     let words = status_words(state, panel.tab_label(i));
-    let (badge, word) = match pty_badge(panel, state, i, (now, idle_dur), spinner) {
-        Some((text, style, word)) => ((Some(text), Some(style)), word),
+    let (badge, style, word) = match pty_badge(panel, state, i, (now, idle_dur), spinner) {
+        Some((text, style, word)) => (Some(text), Some(style), word),
         // Neither busy nor idle yet: no badge (also clears a scroll badge).
-        None => ((None, None), ""),
+        None => (None, None, ""),
     };
-    panel.bar_mut().set_badge_styled(i, badge.0, badge.1);
-    panel.set_status(
-        i,
-        if words {
-            word
-        } else {
-            ""
-        },
-    );
+    panel.bar_mut().set_badge_styled(i, badge, style);
+    // The word says what the badge shows, in the badge's colour.
+    let word = if words {
+        word
+    } else {
+        ""
+    };
+    panel.set_status(i, word);
+    panel.bar_mut().set_status_style(i, style);
 }
 
 /// Badge glyph, style and state word of terminal tab `i`; `None`: no badge.
