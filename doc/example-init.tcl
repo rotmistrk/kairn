@@ -188,6 +188,10 @@ set tabs.max 10
 # set mcp.search-wait-ms 3000
 # set mcp.search-limit 500
 # set mcp.search-tasks 8
+# Scripts agents run with eval_tcl stop after this many commands or this
+# much time (an endless loop from an agent cannot freeze kairn).
+# set mcp.eval-commands 1000000
+# set mcp.eval-ms 2000
 
 # ─── Clock ───────────────────────────────────────────────────────────────────
 # Status bar clock update interval in seconds (0 = disabled)

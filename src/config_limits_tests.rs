@@ -3,7 +3,7 @@ use std::fs;
 use std::time::Duration;
 
 use crate::config::load_config_from;
-use crate::settings::{AppSettings, LogPages, McpSearchSettings};
+use crate::settings::{AppSettings, EvalLimits, LogPages, McpSearchSettings};
 
 fn load(script: &str) -> AppSettings {
     let dir = tempfile::tempdir().unwrap_or_else(|e| panic!("tempdir: {e}"));
@@ -64,4 +64,11 @@ fn zero_means_the_smallest_useful_value() {
     assert_eq!(s.log_pages().first(), 1);
     assert_eq!(s.mcp_search().wait(), Duration::ZERO);
     assert_eq!(s.mcp_search().max_tasks(), 1);
+}
+
+#[test]
+fn the_eval_limits_are_read_from_the_config() {
+    assert_eq!(load("").mcp_eval(), EvalLimits::default());
+    let s = load("set mcp.eval-commands 5000\nset mcp.eval-ms 250\n");
+    assert_eq!(s.mcp_eval(), EvalLimits::new(5000, Duration::from_millis(250)));
 }

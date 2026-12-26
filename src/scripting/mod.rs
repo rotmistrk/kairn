@@ -16,6 +16,7 @@ mod bridge_system;
 mod bridge_todo;
 mod bridge_view;
 mod commands;
+pub mod eval_limits;
 pub mod hook_registry;
 pub mod hooks;
 mod load_report;
@@ -29,11 +30,13 @@ use std::fs;
 use std::mem;
 use std::path::Path;
 use std::sync::{Arc, Mutex};
+use std::time::Instant;
 
 use rusticle::error::TclError;
 use rusticle::interpreter::Interpreter;
 use rusticle::value::TclValue;
 
+use self::eval_limits::EvalLimits;
 use crate::commands::ViewContext;
 use crate::lsp::config_commands::register_lsp_commands;
 use crate::mcp::permissions::PermissionHandle;
@@ -119,6 +122,19 @@ impl ScriptEngine {
             .eval(script)
             .map(|v| v.as_str().into_owned())
             .map_err(|e| e.message)
+    }
+
+    /// Evaluate a script someone else wrote (an agent, over MCP) within
+    /// `limits`: past them it fails with "command limit exceeded" or "time
+    /// limit exceeded". The limits end with the script, so configs, hooks and
+    /// the user's own commands stay unlimited.
+    pub fn eval_limited(&mut self, script: &str, limits: EvalLimits) -> Result<String, String> {
+        self.interp.set_command_limit(Some(limits.commands()));
+        self.interp.set_deadline(Some(Instant::now() + limits.time()));
+        let result = self.eval(script);
+        self.interp.set_command_limit(None);
+        self.interp.set_deadline(None);
+        result
     }
 
     /// Perform Tcl substitution (variable + command) without executing as a command.

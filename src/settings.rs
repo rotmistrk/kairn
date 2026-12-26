@@ -12,6 +12,7 @@ pub use crate::editor_settings::{CursorStyle, EditorSettings};
 pub use crate::git_log_pages::LogPages;
 pub use crate::kiro_settings::{KiroEvict, KiroLaunchSettings, KiroRestore};
 pub use crate::mcp_search_settings::McpSearchSettings;
+pub use crate::scripting::eval_limits::EvalLimits;
 
 /// Global application settings.
 #[derive(Debug, Clone)]
@@ -54,6 +55,8 @@ pub struct AppSettings {
     pub(crate) structured_max_mb: u64,
     pub(crate) log_pages: LogPages,
     pub(crate) mcp_search: McpSearchSettings,
+    /// Limits of scripts agents run (`mcp.eval-commands`, `mcp.eval-ms`).
+    pub(crate) mcp_eval: EvalLimits,
     /// Autosave of CSV tables in tabular mode (`csv.autosave`).
     pub(crate) csv_autosave: AutosaveSettings,
     /// Autosave of JSON trees (`json.autosave`).
@@ -94,6 +97,7 @@ impl Default for AppSettings {
             structured_max_mb: 10,
             log_pages: LogPages::new(200, 400),
             mcp_search: McpSearchSettings::new(Duration::from_millis(3000), 500, 8),
+            mcp_eval: EvalLimits::default(),
             csv_autosave: AutosaveSettings::new(false, Duration::from_secs(5)),
             json_autosave: AutosaveSettings::new(false, Duration::from_secs(5)),
         }
@@ -180,12 +184,6 @@ impl AppSettings {
     pub fn log_pages(&self) -> LogPages {
         self.log_pages
     }
-    pub fn mcp_search(&self) -> McpSearchSettings {
-        self.mcp_search
-    }
-    pub fn set_mcp_search(&mut self, v: McpSearchSettings) {
-        self.mcp_search = v;
-    }
     pub fn terminal_auto_close(&self) -> bool {
         self.terminal_auto_close
     }
@@ -250,3 +248,6 @@ impl AppSettings {
         self.terminal_page_keys = v;
     }
 }
+
+#[path = "settings_mcp.rs"]
+mod mcp;

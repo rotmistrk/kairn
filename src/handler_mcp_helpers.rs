@@ -187,8 +187,10 @@ pub(crate) fn mcp_undo_redo(
     Ok(serde_json::json!({"action": label}))
 }
 
+/// Run an agent's script within the `mcp.eval-*` limits.
 pub(crate) fn mcp_eval_tcl(state: &mut AppState, script: &str) -> Result<serde_json::Value, String> {
-    match state.scripting_mut().script_mut().eval(script) {
+    let limits = state.settings().mcp_eval();
+    match state.scripting_mut().script_mut().eval_limited(script, limits) {
         Ok(result) => Ok(serde_json::json!({"result": result})),
         Err(e) => Err(format!("Tcl error: {e}")),
     }

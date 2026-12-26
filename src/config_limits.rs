@@ -1,4 +1,4 @@
-//! Config: memory and size limits, Log tab paging, MCP search.
+//! Config: memory and size limits, Log tab paging, MCP search and eval.
 //!
 //! Every value is a non-negative integer. A value that is not one is
 //! reported (logged at WARN) and the default stays.
@@ -7,7 +7,7 @@ use std::time::Duration;
 
 use rusticle::interpreter::Interpreter;
 
-use crate::settings::{AppSettings, LogPages, McpSearchSettings};
+use crate::settings::{AppSettings, EvalLimits, LogPages, McpSearchSettings};
 
 /// Read the limit settings set by the config script.
 pub(crate) fn extract_limit_settings(interp: &Interpreter, settings: &mut AppSettings) {
@@ -27,6 +27,11 @@ pub(crate) fn extract_limit_settings(interp: &Interpreter, settings: &mut AppSet
         count(interp, "mcp.search-wait-ms").map_or(search.wait(), Duration::from_millis),
         count(interp, "mcp.search-limit").map_or(search.reply_limit(), |n| n as usize),
         count(interp, "mcp.search-tasks").map_or(search.max_tasks(), |n| n as usize),
+    );
+    let eval = settings.mcp_eval;
+    settings.mcp_eval = EvalLimits::new(
+        count(interp, "mcp.eval-commands").unwrap_or(eval.commands()),
+        count(interp, "mcp.eval-ms").map_or(eval.time(), Duration::from_millis),
     );
 }
 

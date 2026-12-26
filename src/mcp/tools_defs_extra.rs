@@ -78,7 +78,9 @@ fn undo_and_eval_definitions() -> Vec<Value> {
         }),
         json!({
             "name": "eval_tcl",
-            "description": "Evaluate a Tcl script in the kairn scripting engine",
+            "description": "Evaluate a Tcl script in the kairn scripting engine. A script may run at most \
+                mcp.eval-commands commands (default 1000000) for mcp.eval-ms ms (default 2000); past that it \
+                fails with \"command limit exceeded\" or \"time limit exceeded\".",
             "inputSchema": {
                 "type": "object",
                 "properties": {
