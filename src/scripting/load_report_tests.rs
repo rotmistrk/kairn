@@ -22,3 +22,11 @@ fn a_one_line_error_keeps_its_line() {
     assert_eq!(errors.len(), 1, "{errors:?}");
     assert!(errors[0].starts_with("x.tcl:3: "), "{errors:?}");
 }
+
+#[test]
+fn a_mistyped_word_alone_is_reported() {
+    let mut interp = Interpreter::new();
+    let errors = eval_reporting(&mut interp, Path::new("x.tcl"), "set a 1\nsett_b\nset c 3\n");
+    assert_eq!(errors, ["x.tcl:2: invalid command name \"sett_b\""]);
+    assert!(interp.get_var("c").is_some(), "the rest of the file still runs");
+}

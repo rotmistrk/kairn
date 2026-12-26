@@ -1821,7 +1821,7 @@ dependencies = [
 [[package]]
 name = "rusticle"
 version = "0.1.0"
-source = "git+https://github.com/rotmistrk/rusticle.git#cd1f64307ef551e2440fef52073597b58daa9aeb"
+source = "git+https://github.com/rotmistrk/rusticle.git#256d31d3641c4765930bdaa8da9ba1ebbb67810b"
 dependencies = [
  "serde_json",
 ]
