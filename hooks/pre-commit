@@ -6,7 +6,7 @@ set -e
 echo "🔍 Running pre-commit checks..."
 
 # Build output goes outside the checkout (hooks/build-dir.sh).
-"$(dirname "$0")/build-dir.sh" > /dev/null
+"$(dirname "$(readlink -f "$0")")/build-dir.sh" > /dev/null
 
 # 1. Format check
 echo "  fmt..."
