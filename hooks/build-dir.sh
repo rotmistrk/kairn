@@ -10,11 +10,17 @@
 # missing (after a reboot empties /tmp), so run this before cargo; make and
 # the pre-commit hook do.
 #
+# Usage: build-dir.sh [PROJECT]: the directory holding Cargo.toml and
+# target (default: the checkout this script is in).
 # Prints the build directory. A real ./target directory is left alone with a
 # warning: delete it to move the build out.
 set -euo pipefail
 
-root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
+if [ $# -gt 0 ]; then
+    root=$(cd "$1" && pwd)
+else
+    root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
+fi
 build_root=${BUILD_ROOT:-${TMPDIR:-/tmp}/build}
 package=$(awk '/^\[package\]/ { inside = 1; next }
                /^\[/ { inside = 0 }
