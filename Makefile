@@ -47,6 +47,9 @@ verify: fmt clippy test
 
 # ── Build ───────────────────────────────────────────────
 
+# Build output goes outside the checkout: ./target links to it (hooks/build-dir.sh).
+BUILD_DIR := $(shell hooks/build-dir.sh)
+
 BINARY := target/release/kairn
 SOURCES := $(shell find src -name '*.rs') \
            $(if $(wildcard ../txv),$(shell find ../txv -name '*.rs' -not -path '*/target/*')) \

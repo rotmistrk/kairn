@@ -47,3 +47,8 @@ tempfile = "3.15"
 # debugger uses `cargo build` (the dev profile), which keeps full debug info.
 [profile.test]
 debug = "line-tables-only"
+
+# Dependencies' debug info in every test binary: about a third of its size,
+# and rarely what a test failure needs.
+[profile.test.package."*"]
+debug = false

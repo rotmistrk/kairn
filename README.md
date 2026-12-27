@@ -20,6 +20,12 @@ make release
 ./target/release/kairn
 ```
 
+Build output does not stay in the checkout: `target` is a link to
+`$BUILD_ROOT/kairn/<checkout>`, `BUILD_ROOT` defaulting to
+`${TMPDIR:-/tmp}/build` (set either in your environment to build elsewhere).
+`make` and the pre-commit hook create it, also after a reboot empties
+`/tmp`; before a bare `cargo build` there, run `hooks/build-dir.sh`.
+
 Press `F1` for interactive help. Press `M-x` (Alt-x) for command mode.
 
 ## Documentation
